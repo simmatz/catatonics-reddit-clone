@@ -1,95 +1,196 @@
-# catDevOps26
+# catDevOps26 (team catatonics)
 
+We're building a minimal Reddit-like platform (subreddits, posts, comments, votes, notifications, media uploads) as a set of independently
+deployable services in a single repository.
 
+## Tech stack
 
-## Getting started
+| Concern          | Choice                                                                                                                                     | Notes                                                                                                                                                                                                                                                                         |
+|------------------|--------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Backend          | Java + Spring Boot                                                                                                                         | Two services: `reddit-api` (posts, subreddits, votes) and `notification-service-api` (async notifications)                                                                                                                                                                    |
+| Frontend         | Angular (TypeScript)                                                                                                                       | SPA, talks to backend services directly over REST + JWT                                                                                                                                                                                                                       |
+| Database         | PostgreSQL                                                                                                                                 | Owned by `reddit-api`; Keycloak uses its own schema/DB                                                                                                                                                                                                                        |
+| Messaging        | RabbitMQ                                                                                                                                   | Async event bus between `reddit-api` and `notification-service-api`                                                                                                                                                                                                           |
+| Identity/Auth    | Keycloak (OIDC)                                                                                                                            | Handles login/registration/token issuance - no custom auth service                                                                                                                                                                                                            |
+| Object storage   | Silo                                                                                                                                       | S3-compatible, self-hosted, for images/gifs/videos (5 MB limit). MinIO's own repo went maintenance-only/archived, so we use this actively maintained fork instead                                                                                                             |
+| Reverse proxy    | Traefik                                                                                                                                    | Routing + TLS termination only - no auth logic in the proxy. Works with a local self-signed cert now and switches to real Let's Encrypt certs later (if we get a real domain) by adding a `certResolver` + one label - no tooling change needed either way                    |
+| Containerization | Docker + docker-compose                                                                                                                    | One Dockerfile per deployable service (backend/frontend Dockerfiles not written yet - only infra runs in containers today)                                                                                                                                                    |
+| Build tooling    | Gradle (wrapper committed) for `reddit-api`/`notification-service-api`; npm + Angular CLI for `reddit-app`                                 | Each backend service is its own independent Gradle build (own `gradlew`/`settings.gradle`), not a multi-module build - see "Running locally"                                                                                                                                  |
+| Code quality     | Spotless + google-java-format (AOSP, 4-space) for Java, ESLint (`@angular-eslint`) + Prettier for Angular/TS, `.editorconfig` at repo root | See "Code quality" section below                                                                                                                                                                                                                                              |
+| Testing          | JUnit + Mockito (backend), Jasmine/Karma or Jest (frontend)                                                                                | Unit tests per service                                                                                                                                                                                                                                                        |
+| Observability    | Spring Boot Actuator + Micrometer → Prometheus → Grafana; Loki for logs; OpenTelemetry for tracing                                         | All fully open-source and self-hosted - no license/subscription needed. Not added to `docker-compose.yml` yet - deferred until `reddit-api`/`notification-service-api` exist and actually emit metrics, so there's something real to scrape/dashboard instead of empty graphs |
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Project structure decisions
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+**Monorepo**, not multi-repo. Independent release cadence per service is achieved through path-based CI triggers (`rules: changes:` in
+GitLab CI) rather than separate repositories - a commit touching only `frontend/` builds and deploys only the frontend image; `backend/` is
+unaffected, and vice versa. This avoids keeping API contracts in sync across repos while still giving each service its own build/test/deploy
+pipeline.
 
-## Add your files
+**Frontend and backend are separated**, not a monolith - Angular SPA is one deployable; the backend is further split into two independently
+deployable services (`reddit-api`, `notification-service-api`), each with its own lifecycle, container, and CI pipeline.
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+**Systems modeling done before deciding**, which drove the structure above:
+
+- Two network zones: a **public zone** (Angular SPA, Keycloak, Traefik) and an **internal zone** not reachable from outside (`reddit-api`,
+  `notification-service-api`, Postgres, RabbitMQ, Silo). Traefik is the only entry point, and each internal service still independently
+  validates JWTs against Keycloak's JWKS (defense in depth - not relying on network isolation alone).
+- `reddit-api` (sync REST) and `notification-service-api` (async, consumes RabbitMQ events) have different scaling/deployment needs, hence
+  separate deployables instead of one Spring Boot app.
+- No custom auth/gateway service - Keycloak is the identity provider; Traefik stays a pure routing/TLS layer.
+
+## Architecture - C4 container diagram
+
+```mermaid
+flowchart TD
+    User(["User<br/><small>Browser client</small>"]):::person
+
+    subgraph Public["Public network (internet-facing)"]
+        direction LR
+        SPA["Angular SPA<br/><small>TypeScript, Angular</small>"]:::container
+        KC["Keycloak<br/><small>Identity provider, OIDC</small>"]:::container
+        TR["Traefik<br/><small>Reverse proxy, TLS</small>"]:::container
+    end
+
+    subgraph Internal["Internal network (not publicly reachable)"]
+        direction TB
+        API["Reddit API<br/><small>Spring Boot, validates JWT</small>"]:::container
+        NOTIF["Notification Service<br/><small>Spring Boot, validates JWT</small>"]:::container
+        DB[("Postgres<br/><small>Data store</small>")]:::db
+        MQ{{"RabbitMQ<br/><small>Message broker</small>"}}:::db
+        SILO[("Silo<br/><small>S3-compatible, media files</small>")]:::db
+    end
+
+    User --> SPA
+    SPA -->|OIDC login| KC
+    SPA -->|HTTPS + JWT| TR
+    TR --> API
+    TR -->|"GET /notifications, poll"| NOTIF
+    API --> DB
+    API --> MQ
+    MQ --> NOTIF
+    NOTIF -->|"own schema"| DB
+    API -->|S3 API| SILO
+
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef db fill:#2e6295,stroke:#1c3f5c,color:#fff
+```
+
+Traefik is the only container exposed publicly alongside Keycloak and the SPA - `reddit-api`, `notification-service-api`, Postgres, RabbitMQ and
+Silo have no public port. Each backend service still validates the JWT itself against Keycloak's JWKS endpoint, so a network-isolation
+misconfiguration alone isn't enough to grant access without a valid token.
+
+**Notification delivery**: `reddit-api` publishes a domain event (`post.liked`, `post.commented`) to RabbitMQ instead of calling
+`notification-service-api` directly - this keeps the like/comment request fast and independent of whether `notification-service-api` is up.
+`notification-service-api` consumes the event and persists a row per recipient in its own schema on the same Postgres instance (no separate DB
+container needed). The frontend polls `GET /notifications` through Traefik (same JWT) to render the notifications panel - simpler to build
+and observe than WebSocket/SSE push for an MVP; real-time push is a possible later upgrade, independent of the RabbitMQ decision above.
+
+## Repository layout
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26.git
-git branch -M main
-git push -uf origin main
+catdevops26/
+├── backend/
+│   ├── reddit-api/                  # Spring Boot, own Gradle build - posts, subreddits, votes, validates JWT
+│   └── notification-service-api/    # Spring Boot, own Gradle build - consumes RabbitMQ, validates JWT
+├── frontend/
+│   └── reddit-app/                  # Angular SPA (Angular CLI project)
+├── infra/
+│   ├── docker-compose.yml           # postgres, rabbitmq, keycloak, traefik, silo (reddit-api/notification-service-api/frontend not containerized yet)
+│   └── keycloak/                    # realm/client import config
+├── .editorconfig                    # one root config for the whole monorepo, per-filetype sections
+├── .env.example                     # template for secrets - copy to .env and fill in
+├── .gitlab-ci.yml                   # stages: lint → test → build → deploy, rules:changes per folder (pipeline not written yet)
+└── README.md
 ```
 
-## Integrate with your tools
+Each top-level folder under `backend/` and `frontend/` is an independent deployable unit meant to get its own Dockerfile and CI pipeline
+within this one repository.
 
-* [Set up project integrations](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26/-/settings/integrations)
+## Code quality
 
-## Collaborate with your team
+**`.editorconfig`** (repo root) sets the baseline for every editor/IDE regardless of file type - indentation, charset, line endings,
+trailing whitespace. One file for the whole monorepo (`root = true`), with per-filetype sections (Java, Gradle, TS/HTML/SCSS, YAML,
+Markdown).
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+**Backend (`reddit-api`, `notification-service-api`)** - [Spotless](https://github.com/diffplug/spotless) with
+`google-java-format` in **AOSP style**.
+Configured independently in each service's `build.gradle`. `check` depends on `spotlessCheck`, so a normal `./gradlew check` (or `build`) fails on unformatted code.
 
-## Test and Deploy
+```bash
+cd backend/reddit-api
+./gradlew spotlessCheck   # fails the build if formatting is off
+./gradlew spotlessApply   # auto-fixes it
+```
 
-Use the built-in continuous integration in GitLab.
+**Frontend (`reddit-app`)** - [ESLint](https://eslint.org/) via `@angular-eslint/schematics and Prettier for formatting.
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+```bash
+cd frontend/reddit-app
+npm run lint
+```
 
-***
+## Running locally
 
-# Editing this README
+**1. Infra** (Postgres, RabbitMQ, Keycloak, Traefik, Silo). `.env` lives at the repo root (not in `infra/`) so it can hold future
+frontend/backend variables too, not just infra ones. Docker Compose only auto-loads a `.env` from the compose file's own directory, so from
+the repo root you need to point it at the root `.env` explicitly:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```bash
+cp .env.example .env   # first time only - fill in real values
+docker compose -f infra/docker-compose.yml --env-file .env up -d
+```
 
-## Suggestions for a good README
+**2. Backend services** - each is an independent Gradle build, run separately:
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```bash
+cd backend/reddit-api && ./gradlew bootRun               # http://localhost:8081
+cd backend/notification-service-api && ./gradlew bootRun # http://localhost:8082
+```
 
-## Name
-Choose a self-explaining name for your project.
+Swagger UI / OpenAPI docs (public, no auth needed):
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+- reddit-api: http://localhost:8081/swagger-ui/index.html
+- notification-service-api: http://localhost:8082/swagger-ui/index.html
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+**3. Frontend**:
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```bash
+cd frontend/reddit-app
+npm install    # first time only
+npm start      # http://localhost:4200
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+All three (backend services + frontend) currently run as local processes, not containers - only the infra layer in step 1 is
+containerized so far.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## Auth (JWT via Keycloak)
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Both `reddit-api` and `notification-service-api` validate JWTs as OAuth2 resource servers (`spring-boot-starter-oauth2-resource-server`),
+independently, against the same Keycloak realm - the shared piece isn't a shared code module, it's a single source of truth for the *value*: the `KEYCLOAK_ISSUER_URI`
+env var, set once in the root `.env`, that both services' `application.yml` read via
+`${KEYCLOAK_ISSUER_URI:http://localhost:8888/realms/reddit}` (the fallback default is why this works even when running as local Gradle
+processes that don't load `.env` themselves).
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+The `reddit` realm is provisioned automatically on Keycloak startup via `infra/keycloak/realm-reddit.json`
+(`start-dev --import-realm`) - no manual admin-console clicking required. It includes:
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+- a public client `reddit-app` (for the future Angular SPA login flow, redirect to `http://localhost:4200`)
+- a test user (`testuser` / `testuser`) for local testing of protected endpoints without building the login flow first
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+Only `/actuator/health` and Swagger are public - everything else needs a Bearer token.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## Get auth token
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8888/realms/reddit/protocol/openid-connect/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=password&client_id=reddit-app&username=testuser&password=testuser" | jq -r .access_token)
+```
 
-## License
-For open source projects, say how it is licensed.
+## Make a request with token
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
-
-This is a test edit.
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8081/api/v1/whatever
+```
