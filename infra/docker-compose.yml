@@ -1,0 +1,136 @@
+name: catdevops26
+
+services:
+  reddit_db:
+    container_name: reddit_db
+    image: postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATA: /data/postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - reddit_db:/data/postgres
+    ports:
+      - "5332:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -d postgres" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - reddit
+
+  rabbitmq:
+    image: rabbitmq
+    container_name: reddit-rabbitmq
+    command: rabbitmq-server
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: [ "CMD", "nc", "-z", "localhost", "5672" ]
+      interval: 5s
+      timeout: 15s
+      retries: 1
+    networks:
+      - reddit
+
+  reddit-keycloak:
+    image: quay.io/keycloak/keycloak
+    container_name: reddit-keycloak
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://reddit_keycloak_db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PORT: 8080
+      KC_HOSTNAME_STRICT: false
+      KC_HOSTNAME_STRICT_HTTPS: false
+
+      KC_LOG_LEVEL: info
+      KC_METRICS_ENABLED: true
+      KC_HEALTH_ENABLED: true
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    command: start-dev --import-realm
+    restart: unless-stopped
+    depends_on:
+      - reddit_keycloak_db
+    volumes:
+      - "./keycloak/realm-reddit.json:/opt/keycloak/data/import/realm-reddit.json:ro"
+    ports:
+      - "8888:8080"
+    networks:
+      - reddit
+
+  reddit_keycloak_db:
+    image: postgres:18
+    container_name: reddit_keycloak_db
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+    networks:
+      - reddit
+
+  traefik:
+    image: traefik
+    container_name: "traefik"
+    restart: unless-stopped
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    networks:
+      - reddit
+
+  whoami:
+    image: "containous/whoami"
+    container_name: "whoami"
+    restart: unless-stopped
+    networks:
+      - reddit
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.whoami.rule=Host(`whoami.localhost`)"
+      - "traefik.http.routers.whoami.entrypoints=web"
+
+  silo:
+    image: pgsty/silo
+    container_name: silo
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    ports: [ "9000:9000", "9001:9001" ]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - silo_data:/data
+    healthcheck:
+      test: [ "CMD", "silo", "healthcheck", "ready" ]
+      interval: 30s
+    networks:
+      - reddit
+
+networks:
+  reddit:
+    name: reddit
+
+volumes:
+  reddit_db:
+  postgres_data:
+  silo_data:
