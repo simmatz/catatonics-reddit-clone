@@ -1,15 +1,49 @@
 # Running locally
 
-**1. Infra** (Postgres, RabbitMQ, Keycloak, Traefik, Silo). `.env` lives at the repo root (not in `infra/`) so it can hold future
-frontend/backend variables too, not just infra ones. Docker Compose only auto-loads a `.env` from the compose file's own directory, so from
-the repo root you need to point it at the root `.env` explicitly:
+First time only:
 
 ```bash
-cp .env.example .env   # first time only - fill in real values
+cp .env.example .env   # fill in real values
+```
+
+## 1. Export environment variables
+
+A plain JVM process (Gradle `bootRun`) doesn't load `.env` on its own, so export it into your shell first - both Docker
+Compose and the backend services read from the same root `.env`.
+
+Linux/macOS:
+
+```bash
+export $(xargs < .env)
+```
+
+Windows (PowerShell):
+
+```powershell
+Get-Content .env | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [System.Environment]::SetEnvironmentVariable($matches[1], $matches[2]) } }
+```
+
+## 2. Start infrastructure containers
+
+Postgres, RabbitMQ, Keycloak, Traefik, Silo. Docker Compose only auto-loads a `.env` from the compose file's own directory,
+so from the repo root you need to point it at the root `.env` explicitly:
+
+```bash
 docker compose -f infra/docker-compose.yml --env-file .env up -d
 ```
 
-**2. Backend services** - each is an independent Gradle build, run separately:
+This also creates the per-service database roles and schemas automatically (see [Database roles](#database-roles) below) -
+but only on a **fresh** `reddit_db` volume. If you already have one from before role separation was introduced, wipe it once:
+
+```bash
+docker compose -f infra/docker-compose.yml --env-file .env down -v
+docker compose -f infra/docker-compose.yml --env-file .env up -d
+```
+
+## 3. Start backend services
+
+Each is an independent Gradle build, run separately. Liquibase applies the existing migrations automatically on startup -
+no manual step needed for that.
 
 ```bash
 cd backend/reddit-api && ./gradlew bootRun               # http://localhost:8081
@@ -21,16 +55,50 @@ Swagger UI / OpenAPI docs (public, no auth needed):
 - reddit-api: http://localhost:8081/swagger-ui/index.html
 - notification-service-api: http://localhost:8082/swagger-ui/index.html
 
-**3. Frontend**:
+## 4. Start the frontend
 
 ```bash
 cd frontend/reddit-app
-npm install    # first time only
-npm start      # http://localhost:4200
+npm install
+npm start
 ```
 
-All three (backend services + frontend) currently run as local processes, not containers - only the infra layer in step 1 is
-containerized so far.
+- reddit-app: http://localhost:4200
+
+---
+
+## Working with migrations
+
+Migrations already in the repo apply themselves - the following is only for when *you* are adding a new one.
+
+To create a new changeset, run `createChangeDir` with a short description of what it does:
+
+```bash
+./gradlew createChangeDir -Pid=<short-description>   # e.g. -Pid=add-comments-table
+```
+
+It creates an empty, correctly-named SQL file under `src/main/resources/db/changelog/<year>/`, with the Liquibase
+formatted-SQL header (author, taken from `git config user.name`) already filled in - just add your `CREATE TABLE`/`ALTER
+TABLE`/etc. statements below it.
+
+## Database roles
+
+`reddit_db` uses one Postgres user per service, split into a **migrator** role (DDL - creates/alters schema and tables, used
+only by Liquibase) and an **app** role (DML only - `SELECT`/`INSERT`/`UPDATE`/`DELETE`, used by the running application). This
+way a bug or a compromised endpoint in `reddit-api` can never touch schema structure, or reach into
+`notification-service-api`'s tables (and vice versa) - each app role only has grants on its own service's schema.
+
+Roles/schemas are created once by [`infra/postgres/init-roles.sh`](../../infra/postgres/init-roles.sh), mounted into
+`/docker-entrypoint-initdb.d/` - like all Postgres init scripts, it only runs the *first* time the `reddit_db` volume is
+initialized (see the note in step 2 above if you already have an older volume).
+
+| Service                  | Schema                 | Migrator role            | App role            |
+|--------------------------|------------------------|--------------------------|---------------------|
+| reddit-api               | `reddit`               | `reddit_migrator`        | `reddit_app`        |
+| notification-service-api | `reddit_notifications` | `notifications_migrator` | `notifications_app` |
+
+Each service's `application-local.yml` points `spring.datasource.*` at the app role and `spring.liquibase.*` at the migrator
+role - two separate JDBC connections to the same database, used for two different purposes.
 
 ## Auth (JWT via Keycloak)
 
@@ -48,7 +116,7 @@ The `reddit` realm is provisioned automatically on Keycloak startup via `infra/k
 
 Only `/actuator/health` and Swagger are public - everything else needs a Bearer token.
 
-## Get auth token
+### Get auth token
 
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:8888/realms/reddit/protocol/openid-connect/token \
@@ -56,7 +124,7 @@ TOKEN=$(curl -s -X POST http://localhost:8888/realms/reddit/protocol/openid-conn
   -d "grant_type=password&client_id=reddit-app&username=testuser&password=testuser" | jq -r .access_token)
 ```
 
-## Make a request with token
+### Make a request with token
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" http://localhost:8081/api/v1/whatever

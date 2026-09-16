@@ -1,12 +1,15 @@
+import java.nio.file.Files
+import java.time.Year
+
 plugins {
-	id 'java'
-	id 'org.springframework.boot' version '4.1.1'
-	id 'io.spring.dependency-management' version '1.1.7'
-	id 'com.diffplug.spotless' version '8.10.2'
+	id "java"
+	id "org.springframework.boot" version "4.1.1"
+	id "io.spring.dependency-management" version "1.1.7"
+	id "com.diffplug.spotless" version "8.10.2"
 }
 
-group = 'devops.cs.ut.ee'
-version = '0.0.1-SNAPSHOT'
+group = "devops.cs.ut.ee"
+version = "0.0.1-SNAPSHOT"
 
 java {
 	toolchain {
@@ -19,32 +22,74 @@ repositories {
 }
 
 dependencies {
-	implementation 'org.springframework.boot:spring-boot-starter-actuator'
-	implementation 'org.springframework.boot:spring-boot-starter-amqp'
-//	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-	implementation 'org.springframework.boot:spring-boot-starter-security'
-	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
-	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
-	compileOnly 'org.projectlombok:lombok'
-	runtimeOnly 'org.postgresql:postgresql'
-	annotationProcessor 'org.projectlombok:lombok'
-	testImplementation 'org.springframework.boot:spring-boot-starter-amqp-test'
-//	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
-	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
-	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-	testCompileOnly 'org.projectlombok:lombok'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-	testAnnotationProcessor 'org.projectlombok:lombok'
+	implementation "org.springframework.boot:spring-boot-starter-actuator"
+	implementation "org.springframework.boot:spring-boot-starter-amqp"
+	implementation "org.springframework.boot:spring-boot-starter-data-jpa"
+	implementation "org.springframework.boot:spring-boot-starter-liquibase"
+	implementation "org.springframework.boot:spring-boot-starter-security"
+	implementation "org.springframework.boot:spring-boot-starter-oauth2-resource-server"
+	implementation "org.springframework.boot:spring-boot-starter-webmvc"
+	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0"
+	compileOnly "org.projectlombok:lombok"
+	runtimeOnly "org.postgresql:postgresql"
+	annotationProcessor "org.projectlombok:lombok"
+	testImplementation "org.springframework.boot:spring-boot-starter-amqp-test"
+	testImplementation "org.springframework.boot:spring-boot-starter-data-jpa-test"
+	testImplementation "org.springframework.boot:spring-boot-starter-liquibase-test"
+	testImplementation "org.springframework.boot:spring-boot-starter-security-test"
+	testImplementation "org.springframework.boot:spring-boot-starter-webmvc-test"
+	testCompileOnly "org.projectlombok:lombok"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+	testAnnotationProcessor "org.projectlombok:lombok"
 }
 
-tasks.named('test') {
+tasks.register("createChangeDir") {
+	group = "liquibase"
+	description = "Creates an empty SQL file for liquibase migration"
+
+	def currentYear = Year.now().value
+	def changesetId = project.findProperty("id")
+
+	if (changesetId == null) {
+		throw new GradleException(
+			"Missing required project property 'id'. Run with: ./gradlew createChangeDir -Pid=<short-description>"
+		)
+	}
+
+	def gitUserName = providers.exec {
+		commandLine "git", "config", "user.name"
+	}.standardOutput.asText
+
+	def changelogDir = projectDir.toPath().resolve("src/main/resources/db/changelog/${currentYear}")
+
+	doLast {
+		def author = gitUserName.get().trim()
+		if (author.isBlank()) {
+			throw new GradleException("git config user.name is not set. Run: git config user.name '<Your Name>'")
+		}
+
+		Files.createDirectories(changelogDir)
+
+		def filename = "${System.currentTimeMillis()}-${changesetId}.sql"
+		def newFilePath = changelogDir.resolve(filename)
+
+		Files.writeString(
+			newFilePath,
+			"-- liquibase formatted sql logicalFilePath:classpath:/db/changelog/${currentYear}/${filename}\n" +
+				"-- changeset ${author}:${changesetId}\n"
+		)
+
+		logger.quiet("Created a new file: $newFilePath")
+	}
+}
+
+tasks.named("test") {
 	useJUnitPlatform()
 }
 
 spotless {
 	java {
-		target 'src/**/*.java'
+		target "src/**/*.java"
 		googleJavaFormat().aosp()
 		removeUnusedImports()
 		trimTrailingWhitespace()
@@ -52,6 +97,6 @@ spotless {
 	}
 }
 
-tasks.named('check') {
-	dependsOn 'spotlessCheck'
+tasks.named("check") {
+	dependsOn "spotlessCheck"
 }

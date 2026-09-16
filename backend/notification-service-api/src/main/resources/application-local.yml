@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5332/${POSTGRES_DB}
+    username: notifications_app
+    password: ${NOTIFICATIONS_APP_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  liquibase:
+    url: jdbc:postgresql://localhost:5332/${POSTGRES_DB}
+    user: notifications_migrator
+    password: ${NOTIFICATIONS_MIGRATOR_PASSWORD}

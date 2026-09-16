@@ -11,6 +11,7 @@
       "directAccessGrantsEnabled": true,
       "redirectUris": [
         "http://localhost:4200/*"
+        // TODO: no wildcard atm, must be a specific URL when auth flow implemented (https://github.com/keycloak/keycloak/issues/49109)
       ],
       "webOrigins": [
         "http://localhost:4200"
