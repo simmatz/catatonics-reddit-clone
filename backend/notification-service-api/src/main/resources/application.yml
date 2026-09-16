@@ -1,3 +1,4 @@
+server.port: 8082
 spring:
   application:
     name: notification-service-api
@@ -6,7 +7,27 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8888/realms/reddit}
-server.port: 8082
+  web:
+    error:
+      include-message: always
+      include-binding-errors: always
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        show_sql: true
+        use_sql_comments: false
+        format_sql: false
+        default_schema: reddit_notifications
+  liquibase:
+    # No tables designed yet - schema itself is created once by infra/postgres/init-roles.sh.
+    # Flip to true once the first real migration (an actual table) is added here.
+    enabled: false
+    change-log: classpath:db/changelog/master.yml
+    default-schema: reddit_notifications
+
 management:
   endpoint:
     health:

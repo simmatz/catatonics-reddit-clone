@@ -1,9 +1,9 @@
 stages:
-    - hello
+  - hello
 
 hello_world:
-    stage: hello
-    script:
-        - echo "Hello World!"
-    rules:
-        - if: '$CI_COMMIT_BRANCH == "main"'
+  stage: hello
+  script:
+    - echo "Hello World!"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'

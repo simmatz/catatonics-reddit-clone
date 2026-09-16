@@ -3,29 +3,29 @@
 We're building a minimal Reddit-like platform as a set of independently deployable services in a single repository.
 
 ## Features
+
 - subreddits
 - posts
 - media uploads
 - comments and up-/downvotes
 - notifications
 
-
 ## Tech stack and Structure
 
-| Concern      | Choice |
-|------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| Backend          | Java + Spring Boot     |
-| Frontend         | Angular (TypeScript)   |
-| Database         | PostgreSQL             |
-| Messaging        | RabbitMQ               |
-| Identity/Auth    | Keycloak (OIDC)        |
-| Object storage   | Silo                   |
-| Reverse proxy    | Traefik                |
-| Containerization | Docker + docker-compose|
-| Build tooling    | Gradle (wrapper committed) for `reddit-api`/`notification-service-api` <br> npm + Angular CLI for `reddit-app`| 
+| Concern          | Choice                                                                                                                                             |
+|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| Backend          | Java + Spring Boot                                                                                                                                 |
+| Frontend         | Angular (TypeScript)                                                                                                                               |
+| Database         | PostgreSQL                                                                                                                                         |
+| Messaging        | RabbitMQ                                                                                                                                           |
+| Identity/Auth    | Keycloak (OIDC)                                                                                                                                    |
+| Object storage   | Silo                                                                                                                                               |
+| Reverse proxy    | Traefik                                                                                                                                            |
+| Containerization | Docker + docker-compose                                                                                                                            |
+| Build tooling    | Gradle (wrapper committed) for `reddit-api`/`notification-service-api` <br> npm + Angular CLI for `reddit-app`                                     | 
 | Code quality     | Spotless + google-java-format (AOSP, 4-space) for Java <br> ESLint (`@angular-eslint`) + Prettier for Angular/TS <br> `.editorconfig` at repo root |
-| Testing          | JUnit + Mockito (backend) <br> Jasmine/Karma or Jest (frontend) |
-| Observability    | Spring Boot Actuator + Micrometer → Prometheus → Grafana <br> Loki for logs <br> OpenTelemetry for tracing |
+| Testing          | JUnit + Mockito (backend) <br> Jasmine/Karma or Jest (frontend)                                                                                    |
+| Observability    | Spring Boot Actuator + Micrometer → Prometheus → Grafana <br> Loki for logs <br> OpenTelemetry for tracing                                         |
 
 For sturcture we decided on using a **Monorepo** with **separated frontend and backend**. We´ll also go with two separate network zones (**public and internal**) and wont use a custom auth/gateway service.
 
@@ -68,6 +68,7 @@ flowchart TD
     classDef container fill:#438dd5,stroke:#2e6295,color:#fff
     classDef db fill:#2e6295,stroke:#1c3f5c,color:#fff
 ```
+
 ## Repository layout
 
 ```
@@ -97,6 +98,7 @@ Each top-level folder under `backend/` and `frontend/` is an independent deploya
 within this one repository.
 
 ## Running locally
+
 see [setup](./docs/development/setup.md)
 
 (might later add a quickstart guide and prerequisites(jdk, docker, nodejs))
