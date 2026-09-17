@@ -14,6 +14,13 @@ ij_smart_tabs = false
 ij_visual_guides = none
 ij_wrap_on_typing = false
 
+[*.java]
+indent_style = space
+indent_size = 4
+max_line_length = 100
+ij_java_indent_size = 4
+ij_java_continuation_indent_size = 4
+
 [*.gradle]
 indent_style = tab
 
