@@ -1,0 +1,58 @@
+package devops.cs.ut.ee.mappers;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import devops.cs.ut.ee.dto.request.CreatePostRequest;
+import devops.cs.ut.ee.entity.Post;
+import devops.cs.ut.ee.entity.Subreddit;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class PostMapperTest {
+
+    private final PostMapper postMapper = new PostMapper();
+
+    @Test
+    void toEntity_mapsAllFieldsFromRequestAndArgs() {
+        var subreddit = new Subreddit();
+        subreddit.setId(1L);
+        subreddit.setName("gradle");
+        var authorId = UUID.randomUUID();
+        var request = new CreatePostRequest("Title", "Body", 1L);
+
+        var post = postMapper.toEntity(request, subreddit, authorId);
+
+        assertThat(post.getTitle()).isEqualTo("Title");
+        assertThat(post.getBody()).isEqualTo("Body");
+        assertThat(post.getSubreddit()).isSameAs(subreddit);
+        assertThat(post.getAuthorId()).isEqualTo(authorId);
+    }
+
+    @Test
+    void toResponse_mapsPostAndHardcodesZeroVoteCount() {
+        var subreddit = new Subreddit();
+        subreddit.setName("gradle");
+        var authorId = UUID.randomUUID();
+        var createdAt = LocalDateTime.now();
+        var post =
+            Post.builder()
+                .title("Title")
+                .body("Body")
+                .subreddit(subreddit)
+                .authorId(authorId)
+                .build();
+        post.setId(42L);
+        post.setCreatedAt(createdAt);
+
+        var response = postMapper.toResponse(post);
+
+        assertThat(response.id()).isEqualTo(42L);
+        assertThat(response.title()).isEqualTo("Title");
+        assertThat(response.body()).isEqualTo("Body");
+        assertThat(response.authorId()).isEqualTo(authorId);
+        assertThat(response.subredditName()).isEqualTo("gradle");
+        assertThat(response.voteCount()).isZero();
+        assertThat(response.createdAt()).isEqualTo(createdAt);
+    }
+}

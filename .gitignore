@@ -1,7 +1,9 @@
 # --- OS / editor ---
 .DS_Store
 Thumbs.db
-.idea/
+.idea/*
+!.idea/codeStyles/
+!.idea/codeStyles/**
 .vscode/
 *.iml
 *.swp
