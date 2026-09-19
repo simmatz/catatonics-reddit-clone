@@ -13,6 +13,7 @@ public record CreatePostRequest(
         String title,
     @Schema(description = "Post body text", example = "Curious what people prefer these days.")
         @NotBlank
+        @Size(max = 20000)
         String body,
     @Schema(description = "Id of the subreddit this post is created in", example = "1")
         @NotNull

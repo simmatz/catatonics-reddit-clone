@@ -15,13 +15,20 @@ import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.mappers.PostMapper;
 import devops.cs.ut.ee.repository.PostRepository;
 import devops.cs.ut.ee.repository.SubredditRepository;
+import devops.cs.ut.ee.repository.VoteRepository;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.ScrollPosition;
+import org.springframework.data.domain.Window;
 
 @ExtendWith(MockitoExtension.class)
 class PostServiceTest {
@@ -33,6 +40,9 @@ class PostServiceTest {
     private SubredditRepository subredditRepository;
 
     @Mock
+    private VoteRepository voteRepository;
+
+    @Spy
     private PostMapper postMapper;
 
     @InjectMocks
@@ -54,23 +64,97 @@ class PostServiceTest {
 
     @Test
     void createPost_savesAndReturnsMappedResponse_whenSubredditExists() {
-        var request = new CreatePostRequest("Title", "Body", 1L);
-        var authorId = UUID.randomUUID();
         var subreddit = new Subreddit();
+        var authorId = UUID.randomUUID();
+        var request = new CreatePostRequest("Title", "Body", 1L);
         var entityToSave = Post.builder().title("Title").body("Body").build();
         var savedEntity = Post.builder().title("Title").body("Body").build();
         var expectedResponse = PostResponse.builder().id(42L).title("Title").body("Body").build();
 
         subreddit.setId(1L);
+        subreddit.setName("test");
+
         savedEntity.setId(42L);
+        savedEntity.setSubreddit(subreddit);
 
         when(subredditRepository.findById(1L)).thenReturn(Optional.of(subreddit));
         when(postMapper.toEntity(request, subreddit, authorId)).thenReturn(entityToSave);
         when(postRepository.save(entityToSave)).thenReturn(savedEntity);
-        when(postMapper.toResponse(savedEntity)).thenReturn(expectedResponse);
+        when(postMapper.toResponse(savedEntity, 0L)).thenReturn(expectedResponse);
 
         var result = postService.createPost(request, authorId);
 
         assertThat(result).isEqualTo(expectedResponse);
+    }
+
+    @Test
+    void getPost_returnsMappedResponse_whenExists() {
+        var subreddit = new Subreddit();
+        var post = Post.builder().title("Title").body("Body").build();
+        var expectedResponse = PostResponse.builder().id(1L).build();
+
+        subreddit.setId(1L);
+        subreddit.setName("test");
+        post.setId(1L);
+        post.setSubreddit(subreddit);
+
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+        when(voteRepository.sumValueByPostId(1L)).thenReturn(5L);
+        when(postMapper.toResponse(post, 5L)).thenReturn(expectedResponse);
+
+        var result = postService.getPost(1L);
+
+        assertThat(result).isEqualTo(expectedResponse);
+    }
+
+    @Test
+    void getPost_throwsEntityNotFoundException_whenMissing() {
+        when(postRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> postService.getPost(1L))
+            .isInstanceOf(EntityNotFoundException.class)
+            .hasMessage("Post 1 not found");
+    }
+
+    @Test
+    void listPosts_returnsMappedPageWithNextCursor_whenThereAreMorePosts() {
+        var subreddit = new Subreddit();
+        var post = Post.builder().title("Title").body("Body").build();
+        var expectedResponse = PostResponse.builder().id(1L).build();
+
+        subreddit.setId(1L);
+        subreddit.setName("test");
+
+        post.setId(1L);
+        post.setSubreddit(subreddit);
+        post.setCreatedAt(LocalDateTime.now());
+
+        var window = Window.from(
+            List.of(post),
+            idx -> ScrollPosition.forward(Map.of("createdAt", post.getCreatedAt(), "id", post.getId())), true
+        );
+
+        when(postRepository.findByOrderByCreatedAtDescIdDesc(any(), any())).thenReturn(window);
+        when(voteRepository.sumValuesByPostIds(List.of(1L))).thenReturn(List.of());
+        when(postMapper.toResponse(post, 0L)).thenReturn(expectedResponse);
+
+        var result = postService.listPosts(null, 20);
+
+        assertThat(result.posts()).containsExactly(expectedResponse);
+        assertThat(result.hasMore()).isTrue();
+        assertThat(result.nextCursor()).isNotNull();
+    }
+
+    @Test
+    void listPosts_returnsNullCursorAndEmptyList_whenNoPostsLeft() {
+        Window<Post> window = Window.from(List.of(), idx -> ScrollPosition.keyset(), false);
+
+        when(postRepository.findByOrderByCreatedAtDescIdDesc(any(), any())).thenReturn(window);
+
+        var result = postService.listPosts(null, 20);
+
+        assertThat(result.posts()).isEmpty();
+        assertThat(result.hasMore()).isFalse();
+        assertThat(result.nextCursor()).isNull();
     }
 }
