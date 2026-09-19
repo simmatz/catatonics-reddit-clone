@@ -1,0 +1,15 @@
+.post-item {
+  padding: 1rem;
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
+
+  &__title {
+    margin: 0 0 0.5rem;
+    font-size: 1.125rem;
+  }
+
+  &__body {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+}

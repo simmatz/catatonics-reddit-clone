@@ -1,0 +1,32 @@
+<div class="home-layout">
+  <aside class="home-layout__side"></aside>
+
+  <div class="home-layout__main">
+    @if (posts().length > 0) {
+      <ul class="post-list">
+        @for (post of posts(); track post.id) {
+          <li>
+            <app-post-item [post]="post"/>
+          </li>
+        }
+      </ul>
+    } @else if (!loading() && !error()) {
+      <p class="post-list__empty">No posts yet.</p>
+    }
+
+    @if (loading()) {
+      <p class="post-list__loading">Loading...</p>
+    }
+
+    @if (error()) {
+      <div class="post-list__error">
+        <p>Failed to load posts.</p>
+        <button (click)="retry()" type="button">Retry</button>
+      </div>
+    }
+
+    <div #sentinel class="post-list__sentinel"></div>
+  </div>
+
+  <aside class="home-layout__side"></aside>
+</div>
