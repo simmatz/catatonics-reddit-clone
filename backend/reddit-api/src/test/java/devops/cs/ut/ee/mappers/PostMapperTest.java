@@ -19,7 +19,7 @@ class PostMapperTest {
         subreddit.setId(1L);
         subreddit.setName("gradle");
         var authorId = UUID.randomUUID();
-        var request = new CreatePostRequest("Title", "Body", 1L);
+        var request = new CreatePostRequest("Title", "Body", 1L, "user");
 
         var post = postMapper.toEntity(request, subreddit, authorId);
 

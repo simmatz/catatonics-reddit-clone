@@ -12,6 +12,7 @@ public record CreatePostRequest(
     @NotBlank
     @Size(max = 300)
     String title,
+
     @Schema(
         description = "Post body text; may be omitted or empty, but not whitespace-only",
         example = "Curious what people prefer these days."
@@ -19,7 +20,12 @@ public record CreatePostRequest(
     @Pattern(regexp = "^(?:[\\s\\S]*\\S[\\s\\S]*)?$", message = "must not be whitespace-only")
     @Size(max = 20000)
     String body,
+
     @Schema(description = "Id of the subreddit this post is created in", example = "1")
     @NotNull
-    Long subredditId) {
+    Long subredditId,
+
+    @Schema(description = "Optional display name", example = "user")
+    @Size(max = 25)
+    String authorName) {
 }

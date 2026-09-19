@@ -10,40 +10,52 @@
     </div>
 
     <div class="create-post__field">
+      <label for="username">Username (optional)</label>
+      <input
+          id="username"
+          name="username"
+          type="text"
+          maxlength="25"
+          placeholder="Username (optional)"
+          [(ngModel)]="username"
+      />
+    </div>
+
+    <div class="create-post__field">
       <label for="title">Title</label>
       <input
-        id="title"
-        name="title"
-        type="text"
-        maxlength="300"
-        placeholder="Title"
-        required
-        [(ngModel)]="title"
-        #titleModel="ngModel"
+          id="title"
+          name="title"
+          type="text"
+          maxlength="300"
+          placeholder="Title"
+          required
+          [(ngModel)]="title"
+          #titleModel="ngModel"
       />
       @if (titleModel.invalid && (titleModel.touched || createPostForm.submitted)) {
-        <p class="create-post__error">Title is required.</p>
+      <p class="create-post__error">Title is required.</p>
       }
     </div>
 
     <div class="create-post__field">
       <label for="body">Text (optional)</label>
       <textarea
-        id="body"
-        name="body"
-        maxlength="20000"
-        placeholder="What's on your mind?"
-        pattern="^(?:[\s\S]*\S[\s\S]*)?$"
-        [(ngModel)]="body"
-        #bodyModel="ngModel"
+          id="body"
+          name="body"
+          maxlength="20000"
+          placeholder="What's on your mind?"
+          pattern="^(?:[\s\S]*\S[\s\S]*)?$"
+          [(ngModel)]="body"
+          #bodyModel="ngModel"
       ></textarea>
       @if (bodyModel.invalid && (bodyModel.touched || createPostForm.submitted)) {
-        <p class="create-post__error">Text can't be just whitespace.</p>
+      <p class="create-post__error">Text can't be just whitespace.</p>
       }
     </div>
 
     @if (errorMessage()) {
-      <p class="create-post__error">{{ errorMessage() }}</p>
+    <p class="create-post__error">{{ errorMessage() }}</p>
     }
 
     <button type="submit" class="create-post__submit" [disabled]="submitting()">

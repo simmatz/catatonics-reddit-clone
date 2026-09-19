@@ -15,6 +15,7 @@ import lombok.Builder;
 
 @Getter
 @Setter
+@Builder
 @Entity
 @Table(name = "votes", uniqueConstraints = @UniqueConstraint(columnNames = {"post_id", "user_id"}))
 public class Vote extends BaseEntity {

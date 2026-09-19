@@ -13,6 +13,12 @@ import org.springframework.stereotype.Component;
 public class PostMapper {
 
     public Post toEntity(CreatePostRequest request, Subreddit subreddit, UUID authorId) {
+        String authorName = request.authorName();
+        if (authorName == null || authorName.isBlank()) {
+            authorName = "anonymous";
+        } else {
+            authorName = authorName.trim();
+        }
         return Post.builder()
             .subreddit(subreddit)
             .authorId(authorId)
@@ -27,6 +33,7 @@ public class PostMapper {
             .title(post.getTitle())
             .body(post.getBody())
             .authorId(post.getAuthorId())
+            .authorName(post.getAuthorName())
             .subredditName(post.getSubreddit().getName())
             .voteCount(voteCount)
             .createdAt(post.getCreatedAt())

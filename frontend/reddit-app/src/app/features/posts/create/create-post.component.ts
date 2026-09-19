@@ -14,6 +14,7 @@ export class CreatePostComponent {
   // Hardcoded subbredit ID as for now subreddit category functionality is yet not implemented.
   readonly allSubredditId = 1;
 
+  username = '';
   title = '';
   body = null;
   subredditId = this.allSubredditId;
@@ -33,7 +34,7 @@ export class CreatePostComponent {
     this.errorMessage.set(null);
 
     this.postService
-      .createPost({ title: this.title, body: this.body, subredditId: this.subredditId })
+      .createPost({ title: this.title, body: this.body, subredditId: this.subredditId, authorName: this.username.trim() || null, })
       .subscribe({
         next: () => {
           this.router.navigateByUrl('/');
