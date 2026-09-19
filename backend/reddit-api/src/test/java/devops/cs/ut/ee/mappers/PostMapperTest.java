@@ -30,7 +30,7 @@ class PostMapperTest {
     }
 
     @Test
-    void toResponse_mapsPostAndHardcodesZeroVoteCount() {
+    void toResponse_mapsPostAndPassesThroughVoteCount() {
         var subreddit = new Subreddit();
         subreddit.setName("gradle");
         var authorId = UUID.randomUUID();
@@ -45,14 +45,14 @@ class PostMapperTest {
         post.setId(42L);
         post.setCreatedAt(createdAt);
 
-        var response = postMapper.toResponse(post);
+        var response = postMapper.toResponse(post, 7L);
 
         assertThat(response.id()).isEqualTo(42L);
         assertThat(response.title()).isEqualTo("Title");
         assertThat(response.body()).isEqualTo("Body");
         assertThat(response.authorId()).isEqualTo(authorId);
         assertThat(response.subredditName()).isEqualTo("gradle");
-        assertThat(response.voteCount()).isZero();
+        assertThat(response.voteCount()).isEqualTo(7L);
         assertThat(response.createdAt()).isEqualTo(createdAt);
     }
 }

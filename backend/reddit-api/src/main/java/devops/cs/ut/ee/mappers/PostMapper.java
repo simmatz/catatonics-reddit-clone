@@ -1,9 +1,11 @@
 package devops.cs.ut.ee.mappers;
 
 import devops.cs.ut.ee.dto.request.CreatePostRequest;
+import devops.cs.ut.ee.dto.response.PostPageResponse;
 import devops.cs.ut.ee.dto.response.PostResponse;
 import devops.cs.ut.ee.entity.Post;
 import devops.cs.ut.ee.entity.Subreddit;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -19,17 +21,27 @@ public class PostMapper {
             .build();
     }
 
-    // voteCount is hardcoded to 0 - only used for freshly created posts so far. Revisit once
-    // there's a read path that needs the real vote sum.
-    public PostResponse toResponse(Post post) {
+    public PostResponse toResponse(Post post, long voteCount) {
         return PostResponse.builder()
             .id(post.getId())
             .title(post.getTitle())
             .body(post.getBody())
             .authorId(post.getAuthorId())
             .subredditName(post.getSubreddit().getName())
-            .voteCount(0L)
+            .voteCount(voteCount)
             .createdAt(post.getCreatedAt())
+            .build();
+    }
+
+    public PostPageResponse toPageResponse(
+        List<PostResponse> posts,
+        String nextCursor,
+        boolean hasMore
+    ) {
+        return PostPageResponse.builder()
+            .posts(posts)
+            .nextCursor(nextCursor)
+            .hasMore(hasMore)
             .build();
     }
 }

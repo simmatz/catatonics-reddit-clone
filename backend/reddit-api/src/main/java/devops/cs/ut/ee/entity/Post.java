@@ -15,10 +15,10 @@ import lombok.Setter;
 
 @Getter
 @Setter
+@Entity
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Entity
 @Table(name = "posts")
 public class Post extends BaseEntity {
 
