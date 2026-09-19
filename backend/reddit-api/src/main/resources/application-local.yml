@@ -1,3 +1,5 @@
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5332/${POSTGRES_DB}

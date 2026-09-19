@@ -1,0 +1,22 @@
+import {HttpClient, HttpParams} from '@angular/common/http';
+import {inject, Injectable} from '@angular/core';
+import {Observable} from 'rxjs';
+import {environment} from '../../../environments/environment';
+import {PostPageResponse} from '../../shared/models/post.model';
+
+@Injectable({providedIn: 'root'})
+export class PostService {
+  private readonly LIMIT_PARAM = 'limit';
+  private readonly CURSOR_PARAM = 'cursor';
+
+  private readonly http = inject(HttpClient);
+
+  listPosts(cursor: string | null, limit = 20): Observable<PostPageResponse> {
+    let params = new HttpParams().set(this.LIMIT_PARAM, limit);
+    if (cursor) {
+      params = params.set(this.CURSOR_PARAM, cursor);
+    }
+
+    return this.http.get<PostPageResponse>(`${environment.apiBaseUrl}/posts`, {params});
+  }
+}

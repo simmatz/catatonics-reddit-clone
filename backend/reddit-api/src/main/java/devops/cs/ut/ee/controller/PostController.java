@@ -91,13 +91,13 @@ public class PostController {
     })
     public PostPageResponse listPosts(
         @Parameter(description = "Opaque cursor from a previous response's 'nextCursor'")
-            @RequestParam(required = false)
-            String cursor,
+        @RequestParam(required = false)
+        String cursor,
         @Parameter(description = "Max posts to return")
-            @RequestParam(defaultValue = "20")
-            @Min(1)
-            @Max(100)
-            int limit
+        @RequestParam(defaultValue = "20")
+        @Min(1)
+        @Max(100)
+        int limit
     ) {
         return postService.listPosts(cursor, limit);
     }

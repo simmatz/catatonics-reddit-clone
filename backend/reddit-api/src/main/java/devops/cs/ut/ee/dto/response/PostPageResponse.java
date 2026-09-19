@@ -9,6 +9,6 @@ import lombok.Builder;
 public record PostPageResponse(
     @Schema(description = "Posts in this page, newest first") List<PostResponse> posts,
     @Schema(description = "Opaque cursor to fetch the next page; null if there is no next page")
-        String nextCursor,
+    String nextCursor,
     @Schema(description = "Whether there are more posts after this page") boolean hasMore) {
 }

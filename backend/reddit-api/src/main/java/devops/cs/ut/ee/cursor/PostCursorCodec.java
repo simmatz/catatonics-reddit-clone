@@ -15,7 +15,8 @@ public final class PostCursorCodec {
     private static final String CREATED_AT_KEY = "createdAt";
     private static final String ID_KEY = "id";
 
-    private PostCursorCodec() {}
+    private PostCursorCodec() {
+    }
 
     public static String encode(ScrollPosition position) {
         if (!(position instanceof KeysetScrollPosition keysetPosition)) {
