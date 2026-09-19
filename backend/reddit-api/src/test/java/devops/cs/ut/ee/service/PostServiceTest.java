@@ -13,6 +13,7 @@ import devops.cs.ut.ee.entity.Post;
 import devops.cs.ut.ee.entity.Subreddit;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.mappers.PostMapper;
+import devops.cs.ut.ee.projection.PostVoteTotal;
 import devops.cs.ut.ee.repository.PostRepository;
 import devops.cs.ut.ee.repository.SubredditRepository;
 import devops.cs.ut.ee.repository.VoteRepository;
@@ -91,7 +92,6 @@ class PostServiceTest {
     void getPost_returnsMappedResponse_whenExists() {
         var subreddit = new Subreddit();
         var post = Post.builder().title("Title").body("Body").build();
-        var expectedResponse = PostResponse.builder().id(1L).build();
 
         subreddit.setId(1L);
         subreddit.setName("test");
@@ -100,11 +100,11 @@ class PostServiceTest {
 
         when(postRepository.findById(1L)).thenReturn(Optional.of(post));
         when(voteRepository.sumValueByPostId(1L)).thenReturn(5L);
-        when(postMapper.toResponse(post, 5L)).thenReturn(expectedResponse);
 
         var result = postService.getPost(1L);
 
-        assertThat(result).isEqualTo(expectedResponse);
+        assertThat(result.voteCount()).isEqualTo(5L);
+        verify(voteRepository).sumValueByPostId(1L);
     }
 
     @Test
@@ -156,5 +156,53 @@ class PostServiceTest {
         assertThat(result.posts()).isEmpty();
         assertThat(result.hasMore()).isFalse();
         assertThat(result.nextCursor()).isNull();
+    }
+
+    @Test
+    void listPosts_returnsCorrectVoteCounts() {
+        var subreddit = new Subreddit();
+        subreddit.setName("test");
+
+        var firstPost = Post.builder()
+            .title("First post")
+            .subreddit(subreddit)
+            .build();
+        firstPost.setId(1L);
+
+        var secondPost = Post.builder()
+            .title("Second post")
+            .subreddit(subreddit)
+            .build();
+        secondPost.setId(2L);
+
+        var window = Window.from(
+            List.of(firstPost, secondPost),
+            idx -> ScrollPosition.keyset(),
+            false
+        );
+
+        PostVoteTotal firstPostVotes = new PostVoteTotal() {
+            @Override
+            public Long getPostId() {
+                return 1L;
+            }
+
+            @Override
+            public Long getTotal() {
+                return 5L;
+            }
+        };
+
+        when(postRepository.findByOrderByCreatedAtDescIdDesc(any(), any()))
+            .thenReturn(window);
+
+        when(voteRepository.sumValuesByPostIds(List.of(1L, 2L)))
+            .thenReturn(List.of(firstPostVotes));
+
+        var result = postService.listPosts(null, 20);
+
+        assertThat(result.posts()).hasSize(2);
+        assertThat(result.posts().get(0).voteCount()).isEqualTo(5L);
+        assertThat(result.posts().get(1).voteCount()).isZero();
     }
 }

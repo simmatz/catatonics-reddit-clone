@@ -22,6 +22,7 @@ public class PostMapper {
         return Post.builder()
             .subreddit(subreddit)
             .authorId(authorId)
+            .authorName(authorName)
             .title(request.title())
             .body(request.body())
             .build();
