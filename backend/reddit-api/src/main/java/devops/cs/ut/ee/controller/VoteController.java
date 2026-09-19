@@ -1,72 +1,45 @@
 package devops.cs.ut.ee.controller;
 
-import devops.cs.ut.ee.entity.Post;
-import devops.cs.ut.ee.entity.Vote;
-import devops.cs.ut.ee.repository.PostRepository;
-import devops.cs.ut.ee.repository.VoteRepository;
+import devops.cs.ut.ee.dto.response.VoteCountResponse;
+import devops.cs.ut.ee.service.VoteService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import java.util.Objects;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
-import java.util.Optional;
-import java.util.UUID;
-
 @RestController
+@RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
+@RequestMapping("/api/v1/posts/{postId}")
 public class VoteController {
-    private final VoteRepository voteRepository;
-    private final PostRepository postRepository;
 
-    public VoteController(VoteRepository voteRepository, PostRepository postRepository) {
-        this.voteRepository = voteRepository;
-        this.postRepository = postRepository;
+    private final VoteService voteService;
+
+    @PostMapping("/upvote")
+    @Operation(summary = "Upvote a post")
+    public VoteCountResponse upvote(@PathVariable Long postId, @AuthenticationPrincipal Jwt jwt) {
+        var userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
+        return voteService.upvote(postId, userId);
     }
 
-    @PostMapping("/{postId}/upvote")
-    public void upvotePost(@AuthenticationPrincipal Jwt jwt, @PathVariable Long postId) {
-        UUID userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
-
-        Post post = postRepository.findById(postId).orElseThrow();
-
-        Optional<Vote> existingVote = voteRepository.findByPostIdAndUserId(postId, userId);
-
-        if (existingVote.isPresent()) {
-            existingVote.get().setValue((short) 1);
-            voteRepository.save(existingVote.get());
-        } else {
-            Vote vote = new Vote();
-            vote.setPost(post);
-            vote.setUserId(userId);
-            vote.setValue((short) 1);
-            voteRepository.save(vote);
-        }
+    @PostMapping("/downvote")
+    @Operation(summary = "Downvote a post")
+    public VoteCountResponse downvote(@PathVariable Long postId, @AuthenticationPrincipal Jwt jwt) {
+        var userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
+        return voteService.downvote(postId, userId);
     }
 
-    @PostMapping("/{postId}/downvote")
-    public void downvotePost(@AuthenticationPrincipal Jwt jwt, @PathVariable Long postId) {
-        UUID userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
-
-        Post post = postRepository.findById(postId).orElseThrow();
-
-        Optional<Vote> existingVote = voteRepository.findByPostIdAndUserId(postId, userId);
-
-        if (existingVote.isPresent()) {
-            existingVote.get().setValue((short) -1);
-            voteRepository.save(existingVote.get());
-        } else {
-            Vote vote = new Vote();
-            vote.setPost(post);
-            vote.setUserId(userId);
-            vote.setValue((short) -1);
-            voteRepository.save(vote);
-        }
-    }
-
-    @GetMapping("/{postId}/count")
-    public Long getVoteCount(@PathVariable Long postId) {
-        return voteRepository.sumValueByPostId(postId);
+    @GetMapping("/votes/count")
+    @Operation(summary = "Get the net vote count for a post")
+    public VoteCountResponse getVoteCount(@PathVariable Long postId) {
+        return voteService.getVoteCount(postId);
     }
 }
