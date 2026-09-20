@@ -2,4 +2,10 @@
   <p class="post-item__author">Posted by {{ post().authorName }}</p>
   <h2 class="post-item__title">{{ post().title }}</h2>
   <p class="post-item__body">{{ post().body }}</p>
+
+  <div class="post-item__votes">
+    <button type="button" [disabled]="voting()" (click)="upvote()">▲</button>
+    <span>{{ voteCount() ?? post().voteCount }}</span>
+    <button type="button" [disabled]="voting()" (click="downvote()">▼</button>
+  </div>
 </article>

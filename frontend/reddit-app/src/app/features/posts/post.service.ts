@@ -35,4 +35,18 @@ export class PostService {
       }
     );
   }
+
+  upvote(postId: number): Observable<{ count: number }> {
+    return this.http.post<{ count: number }>(
+      `${environment.apiBaseUrl}/posts/${postId}/upvote`,
+      {}
+     );
+   }
+
+  downvote(postId: number): Observable<{ count: number }> {
+    return this.http.post<{ count: number }>(
+      `${environment.apiBaseUrl}/posts/${postId}/downvote`,
+      {}
+     );
+   }
 }
