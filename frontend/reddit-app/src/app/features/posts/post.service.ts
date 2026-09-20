@@ -1,10 +1,10 @@
-import {HttpClient, HttpParams} from '@angular/common/http';
-import {inject, Injectable} from '@angular/core';
-import {Observable} from 'rxjs';
-import {environment} from '../../../environments/environment';
-import {PostPageResponse} from '../../shared/models/post.model';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import {CreatePostRequest, PostPageResponse, PostResponse} from '../../shared/models/post.model';
 
-@Injectable({providedIn: 'root'})
+@Injectable({ providedIn: 'root' })
 export class PostService {
   private readonly LIMIT_PARAM = 'limit';
   private readonly CURSOR_PARAM = 'cursor';
@@ -17,6 +17,10 @@ export class PostService {
       params = params.set(this.CURSOR_PARAM, cursor);
     }
 
-    return this.http.get<PostPageResponse>(`${environment.apiBaseUrl}/posts`, {params});
+    return this.http.get<PostPageResponse>(`${environment.apiBaseUrl}/posts`, { params });
+  }
+
+  createPost(request: CreatePostRequest): Observable<PostResponse> {
+    return this.http.post<PostResponse>(`${environment.apiBaseUrl}/posts`, request);
   }
 }

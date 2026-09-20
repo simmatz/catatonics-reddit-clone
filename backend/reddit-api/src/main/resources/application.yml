@@ -27,6 +27,9 @@ spring:
     enabled: true
     change-log: classpath:db/changelog/master.yml
     default-schema: reddit
+    # Excludes context:demo changesets (dummy seed data) by default; a changeset
+    # with no context tag still always runs regardless of this filter.
+    contexts: "!development"
 
 management:
   endpoint:

@@ -1,1 +1,53 @@
-<p>TODO: create-post form (separate task).</p>
+<div class="create-post">
+  <h1 class="create-post__heading">Create post</h1>
+
+  <form #createPostForm="ngForm" (ngSubmit)="onSubmit(createPostForm)" novalidate>
+    <div class="create-post__field">
+      <label for="community">Community</label>
+      <select id="community" name="community" [(ngModel)]="subredditId">
+        <option [value]="allSubredditId">all</option>
+      </select>
+    </div>
+
+    <div class="create-post__field">
+      <label for="title">Title</label>
+      <input
+        id="title"
+        name="title"
+        type="text"
+        maxlength="300"
+        placeholder="Title"
+        required
+        [(ngModel)]="title"
+        #titleModel="ngModel"
+      />
+      @if (titleModel.invalid && (titleModel.touched || createPostForm.submitted)) {
+        <p class="create-post__error">Title is required.</p>
+      }
+    </div>
+
+    <div class="create-post__field">
+      <label for="body">Text (optional)</label>
+      <textarea
+        id="body"
+        name="body"
+        maxlength="20000"
+        placeholder="What's on your mind?"
+        pattern="^(?:[\s\S]*\S[\s\S]*)?$"
+        [(ngModel)]="body"
+        #bodyModel="ngModel"
+      ></textarea>
+      @if (bodyModel.invalid && (bodyModel.touched || createPostForm.submitted)) {
+        <p class="create-post__error">Text can't be just whitespace.</p>
+      }
+    </div>
+
+    @if (errorMessage()) {
+      <p class="create-post__error">{{ errorMessage() }}</p>
+    }
+
+    <button type="submit" class="create-post__submit" [disabled]="submitting()">
+      {{ submitting() ? 'Posting...' : 'Post' }}
+    </button>
+  </form>
+</div>
