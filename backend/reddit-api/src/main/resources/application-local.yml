@@ -11,3 +11,4 @@ spring:
     url: jdbc:postgresql://localhost:5332/${POSTGRES_DB}
     user: reddit_migrator
     password: ${REDDIT_MIGRATOR_PASSWORD}
+    contexts: development

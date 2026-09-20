@@ -1,3 +1,9 @@
+export interface CreatePostRequest {
+  title: string;
+  body: string | null;
+  subredditId: number;
+}
+
 export interface PostResponse {
   id: number;
   title: string;

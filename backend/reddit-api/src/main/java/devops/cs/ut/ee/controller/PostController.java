@@ -54,7 +54,8 @@ public class PostController {
             content = @Content(schema = @Schema(implementation = PostResponse.class))),
         @ApiResponse(
             responseCode = "400",
-            description = "Validation failed (blank title/body, missing subredditId, etc.)",
+            description =
+                "Validation failed (blank title, whitespace-only body, missing subredditId, etc.)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
         @ApiResponse(
             responseCode = "401",
