@@ -17,28 +17,34 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@SecurityRequirement(name = "bearerAuth")
 @RequestMapping("/api/v1/posts/{postId}")
 public class VoteController {
 
     private final VoteService voteService;
 
     @PostMapping("/vote/up")
-    @Operation(summary = "Upvote a post")
+    @Operation(
+        summary = "Upvote a post",
+        security = @SecurityRequirement(name = "bearerAuth"))
     public VoteCountResponse upvote(@PathVariable Long postId, @AuthenticationPrincipal Jwt jwt) {
         var userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
         return voteService.upvote(postId, userId);
     }
 
     @PostMapping("/vote/down")
-    @Operation(summary = "Downvote a post")
+    @Operation(
+        summary = "Downvote a post",
+        security = @SecurityRequirement(name = "bearerAuth"))
     public VoteCountResponse downvote(@PathVariable Long postId, @AuthenticationPrincipal Jwt jwt) {
         var userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
         return voteService.downvote(postId, userId);
     }
 
     @GetMapping("/votes/count")
-    @Operation(summary = "Get the net vote count for a post")
+    @Operation(
+        summary = "Get the net vote count for a post",
+        description = "Returns upvotes minus downvotes. Authentication is not required.",
+        security = {})
     public VoteCountResponse getVoteCount(@PathVariable Long postId) {
         return voteService.getVoteCount(postId);
     }

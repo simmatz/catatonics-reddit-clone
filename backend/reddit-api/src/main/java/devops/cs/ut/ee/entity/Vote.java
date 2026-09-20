@@ -6,7 +6,6 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
 import jakarta.persistence.UniqueConstraint;
 import java.util.UUID;
 import lombok.Getter;
@@ -29,13 +28,4 @@ public class Vote extends BaseEntity {
 
     @Column(nullable = false)
     private Short value;
-
-    @Transient
-    public VoteType getVoteType() {
-        return value == 1 ? VoteType.UPVOTE : VoteType.DOWNVOTE;
-    }
-
-    public void setVoteType(VoteType voteType) {
-        this.value = (short) (voteType == VoteType.UPVOTE ? 1 : -1);
-    }
 }

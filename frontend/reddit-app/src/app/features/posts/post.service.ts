@@ -24,18 +24,6 @@ export class PostService {
     return this.http.post<PostResponse>(`${environment.apiBaseUrl}/posts`, request);
   }
 
-  createPost(title: string, body: string, authorName: string, subredditId: number): Observable<unknown> {
-    return this.http.post(
-      `${environment.apiBaseUrl}/posts`,
-      {
-        title,
-        body,
-        authorName: authorName.trim() || 'anonymous',
-        subredditId,
-      }
-    );
-  }
-
   upvote(postId: number): Observable<{ count: number }> {
     return this.http.post<{ count: number }>(
       `${environment.apiBaseUrl}/posts/${postId}/vote/up`,

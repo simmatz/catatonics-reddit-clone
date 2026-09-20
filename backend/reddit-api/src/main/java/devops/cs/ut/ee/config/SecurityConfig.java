@@ -30,6 +30,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_GET_ENDPOINTS = {
         "/api/v1/posts",
         "/api/v1/posts/*",
+        "/api/v1/posts/*/votes/count",
     };
 
     private static final List<String> ALLOWED_METHODS = List.of("GET", "POST");

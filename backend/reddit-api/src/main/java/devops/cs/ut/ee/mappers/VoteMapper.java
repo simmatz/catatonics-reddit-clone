@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 public class VoteMapper {
 
     public VoteCountResponse toCountResponse(long count) {
-        return VoteCountResponse.builder().
-            count(count)
+        return VoteCountResponse.builder()
+            .count(count)
             .build();
     }
 }
