@@ -1,7 +1,6 @@
 package devops.cs.ut.ee.service;
 
 import devops.cs.ut.ee.dto.response.VoteCountResponse;
-import devops.cs.ut.ee.entity.Vote;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.mappers.VoteMapper;
 import devops.cs.ut.ee.repository.PostRepository;
@@ -37,18 +36,11 @@ public class VoteService {
     }
 
     private VoteCountResponse castVote(Long postId, UUID userId, short value) {
-        var post =
-            postRepository
-                .findById(postId)
-                .orElseThrow(
-                    () -> new EntityNotFoundException(String.format("Post %s not found", postId)));
+        if (!postRepository.existsById(postId)) {
+            throw new EntityNotFoundException(String.format("Post %s not found", postId));
+        }
 
-        var vote =
-            voteRepository
-                .findByPostIdAndUserId(postId, userId)
-                .orElseGet(() -> Vote.builder().post(post).userId(userId).build());
-        vote.setValue(value);
-        voteRepository.save(vote);
+        voteRepository.upsertVote(postId, userId, value);
 
         return voteMapper.toCountResponse(voteRepository.sumValueByPostId(postId));
     }

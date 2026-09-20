@@ -3,6 +3,8 @@ package devops.cs.ut.ee.controller;
 import devops.cs.ut.ee.dto.response.VoteCountResponse;
 import devops.cs.ut.ee.service.VoteService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.util.Objects;
 import java.util.UUID;
@@ -26,6 +28,11 @@ public class VoteController {
     @Operation(
         summary = "Upvote a post",
         security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Post upvoted successfully"),
+        @ApiResponse(responseCode = "401", description = "Authentication required"),
+        @ApiResponse(responseCode = "404", description = "Post not found")
+    })
     public VoteCountResponse upvote(@PathVariable Long postId, @AuthenticationPrincipal Jwt jwt) {
         var userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
         return voteService.upvote(postId, userId);
@@ -35,6 +42,11 @@ public class VoteController {
     @Operation(
         summary = "Downvote a post",
         security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Post downvoted successfully"),
+        @ApiResponse(responseCode = "401", description = "Authentication required"),
+        @ApiResponse(responseCode = "404", description = "Post not found")
+    })
     public VoteCountResponse downvote(@PathVariable Long postId, @AuthenticationPrincipal Jwt jwt) {
         var userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
         return voteService.downvote(postId, userId);
@@ -45,6 +57,9 @@ public class VoteController {
         summary = "Get the net vote count for a post",
         description = "Returns upvotes minus downvotes. Authentication is not required.",
         security = {})
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Vote count retrieved successfully")
+    })
     public VoteCountResponse getVoteCount(@PathVariable Long postId) {
         return voteService.getVoteCount(postId);
     }

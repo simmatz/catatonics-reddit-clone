@@ -2,12 +2,15 @@ package devops.cs.ut.ee.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import devops.cs.ut.ee.entity.Post;
 import devops.cs.ut.ee.entity.Vote;
+import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.mappers.VoteMapper;
 import devops.cs.ut.ee.repository.PostRepository;
 import devops.cs.ut.ee.repository.VoteRepository;
@@ -44,59 +47,17 @@ class VoteServiceTest {
     void upvoteCreatesNewVote() {
         Long postId = 1L;
         UUID userId = UUID.randomUUID();
-        Post post = Post.builder().build();
 
-        when(postRepository.findById(postId))
-            .thenReturn(Optional.of(post));
-
-        when(voteRepository.findByPostIdAndUserId(postId, userId))
-            .thenReturn(Optional.empty());
+        when(postRepository.existsById(postId))
+            .thenReturn(true);
 
         when(voteRepository.sumValueByPostId(postId))
             .thenReturn(1L);
 
         var response = voteService.upvote(postId, userId);
 
-        ArgumentCaptor<Vote> voteCaptor =
-            ArgumentCaptor.forClass(Vote.class);
-
-        verify(voteRepository).save(voteCaptor.capture());
-
-        Vote savedVote = voteCaptor.getValue();
-
-        assertSame(post, savedVote.getPost());
-        assertEquals(userId, savedVote.getUserId());
-        assertEquals((short) 1, savedVote.getValue());
+        verify(voteRepository).upsertVote(postId, userId, (short) 1);
         assertEquals(1L, response.count());
-    }
-
-    @Test
-    void downvoteChangesExistingVote() {
-        Long postId = 1L;
-        UUID userId = UUID.randomUUID();
-        Post post = Post.builder().build();
-
-        Vote existingVote = Vote.builder()
-            .post(post)
-            .userId(userId)
-            .value((short) 1)
-            .build();
-
-        when(postRepository.findById(postId))
-            .thenReturn(Optional.of(post));
-
-        when(voteRepository.findByPostIdAndUserId(postId, userId))
-            .thenReturn(Optional.of(existingVote));
-
-        when(voteRepository.sumValueByPostId(postId))
-            .thenReturn(-1L);
-
-        var response = voteService.downvote(postId, userId);
-
-        verify(voteRepository).save(existingVote);
-
-        assertEquals((short) -1, existingVote.getValue());
-        assertEquals(-1L, response.count());
     }
 
     @Test
@@ -109,5 +70,21 @@ class VoteServiceTest {
         var response = voteService.getVoteCount(postId);
 
         assertEquals(3L, response.count());
+    }
+
+    @Test
+    void upvoteNonexistentPostThrowsException() {
+        Long postId = 999L;
+        UUID userId = UUID.randomUUID();
+
+        when(postRepository.existsById(postId))
+            .thenReturn(false);
+
+        assertThrows(
+            EntityNotFoundException.class,
+            () -> voteService.upvote(postId, userId)
+        );
+        verify(voteRepository, never())
+            .upsertVote(postId, userId, (short) 1);
     }
 }

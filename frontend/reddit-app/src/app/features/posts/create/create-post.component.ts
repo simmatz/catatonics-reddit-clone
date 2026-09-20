@@ -12,6 +12,7 @@ import { PostService } from '../post.service';
 })
 export class CreatePostComponent {
   // Hardcoded subbredit ID as for now subreddit category functionality is yet not implemented.
+  // TODO: Replace with selected subreddit when subreddit picker is implemented
   readonly allSubredditId = 1;
 
   authorName = '';
