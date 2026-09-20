@@ -23,14 +23,14 @@ public class VoteController {
 
     private final VoteService voteService;
 
-    @PostMapping("/upvote")
+    @PostMapping("/vote/up")
     @Operation(summary = "Upvote a post")
     public VoteCountResponse upvote(@PathVariable Long postId, @AuthenticationPrincipal Jwt jwt) {
         var userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
         return voteService.upvote(postId, userId);
     }
 
-    @PostMapping("/downvote")
+    @PostMapping("/vote/down")
     @Operation(summary = "Downvote a post")
     public VoteCountResponse downvote(@PathVariable Long postId, @AuthenticationPrincipal Jwt jwt) {
         var userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));

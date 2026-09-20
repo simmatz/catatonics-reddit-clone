@@ -38,14 +38,14 @@ export class PostService {
 
   upvote(postId: number): Observable<{ count: number }> {
     return this.http.post<{ count: number }>(
-      `${environment.apiBaseUrl}/posts/${postId}/upvote`,
+      `${environment.apiBaseUrl}/posts/${postId}/vote/up`,
       {}
      );
    }
 
   downvote(postId: number): Observable<{ count: number }> {
     return this.http.post<{ count: number }>(
-      `${environment.apiBaseUrl}/posts/${postId}/downvote`,
+      `${environment.apiBaseUrl}/posts/${postId}/vote/down`,
       {}
      );
    }

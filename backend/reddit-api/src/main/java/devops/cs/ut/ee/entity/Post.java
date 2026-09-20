@@ -29,8 +29,9 @@ public class Post extends BaseEntity {
     @Column(name = "author_id", nullable = false)
     private UUID authorId;
 
-    @Column(name = "author_name", nullable = false, length = 20)
-    private String authorName;
+    @Builder.Default
+    @Column(name = "author_name", nullable = false, length = 25)
+    private String authorName = "anonymous";
 
     @Column(nullable = false, length = 300)
     private String title;
