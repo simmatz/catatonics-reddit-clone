@@ -14,8 +14,8 @@ formatting by hand or via your IDE.
 cd backend/reddit-api
 ./gradlew checkstyleMain checkstyleTest
 ```
-
-**Frontend (`reddit-app`)** - [ESLint](https://eslint.org/) via `@angular-eslint/schematics and Prettier for formatting.
+##Frontend
+**(`reddit-app`)** - [ESLint](https://eslint.org/) via `@angular-eslint/schematics and Prettier for formatting.
 
 ```bash
 cd frontend/reddit-app
