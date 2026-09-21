@@ -82,7 +82,7 @@ To start up the underlying infrastructure of the system to be precise Postgres, 
 docker compose -f infra/docker-compose.yml --env-file .env up -d
 ```
 Since docker Compose only autoloads a `.env` from the compose file's own directory, you need to point at the root `.env` explicitly.
-This also creates the per-service database roles and schemas automatically (see [Database roles](#database-roles) below) -
+This also creates the per-service database roles and schemas automatically (see [Database roles](/docs/development/devInfos.md) below) -
 but only on a **fresh** `reddit_db` volume. If you already have one from before role separation was introduced, wipe it once:
 
 ```bash
