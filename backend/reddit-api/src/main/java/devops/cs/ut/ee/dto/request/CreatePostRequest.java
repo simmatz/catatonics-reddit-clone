@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
 public record CreatePostRequest(
     @Schema(description = "Post title", example = "What's your favorite build tool?")
     @NotBlank
-    @Size(max = 300)
+    @Size(max = 100)
     String title,
 
     @Schema(
