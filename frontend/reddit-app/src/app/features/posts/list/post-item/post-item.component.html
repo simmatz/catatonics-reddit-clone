@@ -6,6 +6,6 @@
   <div class="post-item__votes">
     <button type="button" [disabled]="voting()" (click)="upvote()">▲</button>
     <span>{{ voteCount() ?? post().voteCount }}</span>
-    <button type="button" [disabled]="voting()" (click="downvote()">▼</button>
+    <button type="button" [disabled]="voting()" (click)="downvote()">▼</button>
   </div>
 </article>

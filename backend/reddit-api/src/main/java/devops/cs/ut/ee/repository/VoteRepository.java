@@ -24,7 +24,7 @@ public interface VoteRepository extends JpaRepository<Vote, Long> {
     @Modifying
     @Query(
         value = """
-            INSERT INTO votes (post_id, user_id, value, created_at, updated_at)
+            INSERT INTO reddit.votes (post_id, user_id, value, created_at, updated_at)
             VALUES (:postId, :userId, :value, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
             ON CONFLICT (post_id, user_id)
             DO UPDATE SET 

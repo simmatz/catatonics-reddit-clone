@@ -40,8 +40,12 @@ public class VoteService {
             throw new EntityNotFoundException(String.format("Post %s not found", postId));
         }
 
-        voteRepository.upsertVote(postId, userId, value);
-
+        var existingVote = voteRepository.findByPostIdAndUserId(postId, userId);
+        if (existingVote.isPresent() && existingVote.get().getValue() == value) {
+            voteRepository.delete(existingVote.get());
+        } else {
+            voteRepository.upsertVote(postId, userId, value);
+        }
         return voteMapper.toCountResponse(voteRepository.sumValueByPostId(postId));
     }
 }

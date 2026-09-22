@@ -55,8 +55,7 @@ public class VoteController {
     @GetMapping("/votes/count")
     @Operation(
         summary = "Get the net vote count for a post",
-        description = "Returns upvotes minus downvotes. Authentication is not required.",
-        security = {})
+        description = "Returns upvotes minus downvotes. Authentication is not required.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Vote count retrieved successfully")
     })
