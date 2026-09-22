@@ -38,6 +38,4 @@ public class Post extends BaseEntity {
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String body;
-
-    
 }

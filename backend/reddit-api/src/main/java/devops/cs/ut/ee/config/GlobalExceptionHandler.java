@@ -1,11 +1,14 @@
 package devops.cs.ut.ee.config;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 import devops.cs.ut.ee.dto.response.ErrorResponse;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
+import devops.cs.ut.ee.exception.ForbiddenException;
 import devops.cs.ut.ee.exception.InvalidCursorException;
+import devops.cs.ut.ee.exception.InvalidFileException;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -44,6 +48,27 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(BAD_REQUEST)
             .contentType(MediaType.APPLICATION_JSON)
             .body(ErrorResponse.of(ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidFileException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidFile(InvalidFileException ex) {
+        return ResponseEntity.status(BAD_REQUEST)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(ErrorResponse.of(ex.getMessage()));
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException ex) {
+        return ResponseEntity.status(FORBIDDEN)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(ErrorResponse.of(ex.getMessage()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(ErrorResponse.of("File exceeds the maximum allowed size"));
     }
 
     @ExceptionHandler(RuntimeException.class)

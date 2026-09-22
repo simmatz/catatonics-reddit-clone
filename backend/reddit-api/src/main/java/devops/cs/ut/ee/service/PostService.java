@@ -8,10 +8,12 @@ import devops.cs.ut.ee.entity.Post;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.mappers.PostMapper;
 import devops.cs.ut.ee.projection.PostVoteTotal;
+import devops.cs.ut.ee.repository.PostImageRepository;
 import devops.cs.ut.ee.repository.PostRepository;
 import devops.cs.ut.ee.repository.SubredditRepository;
 import devops.cs.ut.ee.repository.VoteRepository;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ public class PostService {
     private final PostRepository postRepository;
     private final SubredditRepository subredditRepository;
     private final VoteRepository voteRepository;
+    private final PostImageRepository postImageRepository;
     private final PostMapper postMapper;
 
     @Transactional
@@ -40,8 +43,9 @@ public class PostService {
 
         var saved = postRepository.save(postMapper.toEntity(request, subreddit, authorId));
 
-        // A post can't have votes before it exists, so this is always 0 right after creation.
-        return postMapper.toResponse(saved, 0L);
+        // A post can't have votes or an image before it exists, so both start at their
+        // empty defaults; the image is attached via a separate follow-up call.
+        return postMapper.toResponse(saved, 0L, false);
     }
 
     @Transactional(readOnly = true)
@@ -49,7 +53,9 @@ public class PostService {
         var post = postRepository.findById(postId)
             .orElseThrow(() -> new EntityNotFoundException(String.format("Post %s not found", postId)));
 
-        return postMapper.toResponse(post, voteRepository.sumValueByPostId(postId));
+        var hasImage = postImageRepository.findByPostId(postId).isPresent();
+
+        return postMapper.toResponse(post, voteRepository.sumValueByPostId(postId), hasImage);
     }
 
     @Transactional(readOnly = true)
@@ -65,8 +71,16 @@ public class PostService {
             .stream()
             .collect(Collectors.toMap(PostVoteTotal::getPostId, PostVoteTotal::getTotal));
 
-        var posts = window.getContent().stream()
-            .map(post -> postMapper.toResponse(post, voteCounts.getOrDefault(post.getId(), defaultValue)))
+        var postIdsWithImage = postIds.isEmpty()
+            ? Set.of()
+            : postImageRepository.findPostIdsWithImage(Set.copyOf(postIds));
+
+        var posts = window.getContent()
+            .stream()
+            .map(post -> postMapper.toResponse(
+                post,
+                voteCounts.getOrDefault(post.getId(), defaultValue),
+                postIdsWithImage.contains(post.getId())))
             .toList();
 
         var hasMore = window.hasNext();

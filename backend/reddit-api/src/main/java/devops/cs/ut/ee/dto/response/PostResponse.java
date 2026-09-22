@@ -17,5 +17,6 @@ public record PostResponse(
     @Schema(description = "Name of the subreddit this post belongs to", example = "gradle")
     String subredditName,
     @Schema(description = "Net vote count (upvotes minus downvotes)", example = "0") long voteCount,
+    @Schema(description = "Whether this post has an attached image") boolean hasImage,
     @Schema(description = "When the post was created") LocalDateTime createdAt) {
 }

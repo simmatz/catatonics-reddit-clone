@@ -14,6 +14,7 @@ import devops.cs.ut.ee.entity.Subreddit;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.mappers.PostMapper;
 import devops.cs.ut.ee.projection.PostVoteTotal;
+import devops.cs.ut.ee.repository.PostImageRepository;
 import devops.cs.ut.ee.repository.PostRepository;
 import devops.cs.ut.ee.repository.SubredditRepository;
 import devops.cs.ut.ee.repository.VoteRepository;
@@ -21,6 +22,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,6 +44,9 @@ class PostServiceTest {
 
     @Mock
     private VoteRepository voteRepository;
+
+    @Mock
+    private PostImageRepository postImageRepository;
 
     @Spy
     private PostMapper postMapper;
@@ -81,7 +86,7 @@ class PostServiceTest {
         when(subredditRepository.findById(1L)).thenReturn(Optional.of(subreddit));
         when(postMapper.toEntity(request, subreddit, authorId)).thenReturn(entityToSave);
         when(postRepository.save(entityToSave)).thenReturn(savedEntity);
-        when(postMapper.toResponse(savedEntity, 0L)).thenReturn(expectedResponse);
+        when(postMapper.toResponse(savedEntity, 0L, false)).thenReturn(expectedResponse);
 
         var result = postService.createPost(request, authorId);
 
@@ -92,6 +97,10 @@ class PostServiceTest {
     void getPost_returnsMappedResponse_whenExists() {
         var subreddit = new Subreddit();
         var post = Post.builder().title("Title").body("Body").build();
+        var expectedResponse = PostResponse.builder()
+            .id(1L)
+            .voteCount(5L)
+            .build();
 
         subreddit.setId(1L);
         subreddit.setName("test");
@@ -100,6 +109,8 @@ class PostServiceTest {
 
         when(postRepository.findById(1L)).thenReturn(Optional.of(post));
         when(voteRepository.sumValueByPostId(1L)).thenReturn(5L);
+        when(postImageRepository.findByPostId(1L)).thenReturn(Optional.empty());
+        when(postMapper.toResponse(post, 5L, false)).thenReturn(expectedResponse);
 
         var result = postService.getPost(1L);
 
@@ -136,7 +147,8 @@ class PostServiceTest {
 
         when(postRepository.findByOrderByCreatedAtDescIdDesc(any(), any())).thenReturn(window);
         when(voteRepository.sumValuesByPostIds(List.of(1L))).thenReturn(List.of());
-        when(postMapper.toResponse(post, 0L)).thenReturn(expectedResponse);
+        when(postImageRepository.findPostIdsWithImage(Set.of(1L))).thenReturn(Set.of());
+        when(postMapper.toResponse(post, 0L, false)).thenReturn(expectedResponse);
 
         var result = postService.listPosts(null, 20);
 

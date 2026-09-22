@@ -4,7 +4,7 @@
   <form #createPostForm="ngForm" (ngSubmit)="onSubmit(createPostForm)" novalidate>
     <div class="create-post__field">
       <label for="community">Community</label>
-      <select id="community" name="community" [(ngModel)]="subredditId">
+      <select [(ngModel)]="subredditId" id="community" name="community">
         <option [value]="allSubredditId">all</option>
       </select>
     </div>
@@ -12,53 +12,67 @@
     <div class="create-post__field">
       <label for="authorName">Author name (optional)</label>
       <input
-        id="authorName"
-        name="authorName"
-        type="text"
-        placeholder="Enter your author name (optional)"
-        maxlength="25"
-        [(ngModel)]="authorName"
+          [(ngModel)]="authorName"
+          id="authorName"
+          maxlength="25"
+          name="authorName"
+          placeholder="Enter your author name (optional)"
+          type="text"
       />
     </div>
 
     <div class="create-post__field">
       <label for="title">Title</label>
       <input
+          #titleModel="ngModel"
+          [(ngModel)]="title"
           id="title"
-          name="title"
-          type="text"
           maxlength="300"
+          name="title"
           placeholder="Title"
           required
-          [(ngModel)]="title"
-          #titleModel="ngModel"
+          type="text"
       />
       @if (titleModel.invalid && (titleModel.touched || createPostForm.submitted)) {
-      <p class="create-post__error">Title is required.</p>
+        <p class="create-post__error">Title is required.</p>
       }
     </div>
 
     <div class="create-post__field">
       <label for="body">Text (optional)</label>
       <textarea
-          id="body"
-          name="body"
-          maxlength="20000"
-          placeholder="What's on your mind?"
-          pattern="^(?:[\s\S]*\S[\s\S]*)?$"
-          [(ngModel)]="body"
           #bodyModel="ngModel"
+          [(ngModel)]="body"
+          id="body"
+          maxlength="20000"
+          name="body"
+          pattern="^(?:[\s\S]*\S[\s\S]*)?$"
+          placeholder="What's on your mind?"
       ></textarea>
       @if (bodyModel.invalid && (bodyModel.touched || createPostForm.submitted)) {
-      <p class="create-post__error">Text can't be just whitespace.</p>
+        <p class="create-post__error">Text can't be just whitespace.</p>
+      }
+    </div>
+
+    <div class="create-post__field">
+      <label for="image">Image (optional — JPG, PNG or GIF)</label>
+      <input
+          (change)="onImageSelected($event)"
+          accept="image/jpeg,image/png,image/gif"
+          id="image"
+          name="image"
+          type="file"
+      />
+      @if (imageError()) {
+        <p class="create-post__error">{{ imageError() }}</p>
       }
     </div>
 
     @if (errorMessage()) {
-    <p class="create-post__error">{{ errorMessage() }}</p>
+      <p class="create-post__error">{{ errorMessage() }}</p>
     }
 
-    <button type="submit" class="create-post__submit" [disabled]="submitting()">
+    <button [disabled]="submitting()" class="create-post__submit" type="submit">
       {{ submitting() ? 'Posting...' : 'Post' }}
     </button>
   </form>

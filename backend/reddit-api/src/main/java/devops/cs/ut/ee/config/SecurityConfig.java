@@ -26,11 +26,13 @@ public class SecurityConfig {
         "/.well-known/**",
     };
 
-    // Browsing posts is public; creating/voting on them still requires a JWT.
+    // Browsing posts is public; creating them or attaching an image still requires a JWT.
+    // "/api/v1/posts/*" only matches one path segment, so the image route needs its own entry.
     private static final String[] PUBLIC_GET_ENDPOINTS = {
         "/api/v1/posts",
         "/api/v1/posts/*",
         "/api/v1/posts/*/votes/count",
+        "/api/v1/posts/*/image",
     };
 
     private static final List<String> ALLOWED_METHODS = List.of("GET", "POST");

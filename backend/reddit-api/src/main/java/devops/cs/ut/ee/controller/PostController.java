@@ -78,7 +78,8 @@ public class PostController {
     @Operation(
         summary = "List posts",
         description =
-            "Cursor-paginated feed of posts, newest first. Pass the previous response's "
+            "Public, no bearer token required. Cursor-paginated feed of posts, newest first."
+                + " Pass the previous response's "
                 + "'nextCursor' to fetch the next page; omit it to get the first page.")
     @ApiResponses({
         @ApiResponse(
@@ -104,7 +105,9 @@ public class PostController {
     }
 
     @GetMapping("/{postId}")
-    @Operation(summary = "Get a single post by id")
+    @Operation(
+        summary = "Get a single post by id",
+        description = "Public, no bearer token required. Returns single post by post id.")
     @ApiResponses({
         @ApiResponse(
             responseCode = "200",

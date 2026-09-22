@@ -47,7 +47,7 @@ class PostMapperTest {
         post.setId(42L);
         post.setCreatedAt(createdAt);
 
-        var response = postMapper.toResponse(post, 7L);
+        var response = postMapper.toResponse(post, 7L, true);
 
         assertThat(response.id()).isEqualTo(42L);
         assertThat(response.title()).isEqualTo("Title");
@@ -56,6 +56,7 @@ class PostMapperTest {
         assertThat(response.authorName()).isEqualTo("user");
         assertThat(response.subredditName()).isEqualTo("gradle");
         assertThat(response.voteCount()).isEqualTo(7L);
+        assertThat(response.hasImage()).isTrue();
         assertThat(response.createdAt()).isEqualTo(createdAt);
     }
 
