@@ -1,9 +1,46 @@
-stages:
-  - hello
-
-hello_world:
-  stage: hello
-  script:
-    - echo "Hello World!"
+workflow:
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+stages:
+  - trigger
+
+trigger:reddit-api:
+  stage: trigger
+  rules:
+    - changes:
+        - backend/reddit-api/**/*
+  trigger:
+    include: backend/reddit-api/.gitlab-ci.yml
+    strategy: depend
+
+trigger:notification-service-api:
+  stage: trigger
+  rules:
+    - changes:
+        - backend/notification-service-api/**/*
+  trigger:
+    include: backend/notification-service-api/.gitlab-ci.yml
+    strategy: depend
+
+trigger:reddit-app:
+  stage: trigger
+  rules:
+    - changes:
+        - frontend/reddit-app/**/*
+  trigger:
+    include: frontend/reddit-app/.gitlab-ci.yml
+    strategy: depend
+
+no-relevant-changes:
+  stage: trigger
+  rules:
+    - changes:
+        - backend/reddit-api/**/*
+        - backend/notification-service-api/**/*
+        - frontend/reddit-app/**/*
+      when: never
+    - when: always
+  script:
+    - echo "No changes in reddit-api, notification-service-api, or reddit-app — nothing to run."
