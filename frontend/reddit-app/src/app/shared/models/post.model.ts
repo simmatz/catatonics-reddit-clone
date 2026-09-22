@@ -13,6 +13,7 @@ export interface PostResponse {
   authorName: string;
   subredditName: string;
   voteCount: number;
+  hasImage: boolean;
   createdAt: string;
 }
 

@@ -1,10 +1,10 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import {HttpClient, HttpParams} from '@angular/common/http';
+import {inject, Injectable} from '@angular/core';
+import {Observable} from 'rxjs';
+import {environment} from '../../../environments/environment';
 import {CreatePostRequest, PostPageResponse, PostResponse} from '../../shared/models/post.model';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({providedIn: 'root'})
 export class PostService {
   private readonly LIMIT_PARAM = 'limit';
   private readonly CURSOR_PARAM = 'cursor';
@@ -17,7 +17,7 @@ export class PostService {
       params = params.set(this.CURSOR_PARAM, cursor);
     }
 
-    return this.http.get<PostPageResponse>(`${environment.apiBaseUrl}/posts`, { params });
+    return this.http.get<PostPageResponse>(`${environment.apiBaseUrl}/posts`, {params});
   }
 
   createPost(request: CreatePostRequest): Observable<PostResponse> {
@@ -26,15 +26,26 @@ export class PostService {
 
   upvote(postId: number): Observable<{ count: number }> {
     return this.http.post<{ count: number }>(
-      `${environment.apiBaseUrl}/posts/${postId}/vote/up`,
-      {}
-     );
-   }
+        `${environment.apiBaseUrl}/posts/${postId}/vote/up`,
+        {}
+    );
+  }
 
   downvote(postId: number): Observable<{ count: number }> {
     return this.http.post<{ count: number }>(
-      `${environment.apiBaseUrl}/posts/${postId}/vote/down`,
-      {}
-     );
-   }
+        `${environment.apiBaseUrl}/posts/${postId}/vote/down`,
+        {}
+    );
+  }
+
+  uploadPostImage(postId: number, file: File): Observable<void> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return this.http.post<void>(`${environment.apiBaseUrl}/posts/${postId}/image`, formData);
+  }
+
+  getPostImageUrl(postId: number): string {
+    return `${environment.apiBaseUrl}/posts/${postId}/image`;
+  }
 }

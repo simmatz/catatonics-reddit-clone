@@ -2,11 +2,16 @@ server.port: 8082
 spring:
   application:
     name: notification-service-api
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${POSTGRES_DB}
+    username: notifications_app
+    password: ${NOTIFICATIONS_APP_PASSWORD}
+    driver-class-name: org.postgresql.Driver
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8888/realms/reddit}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
   web:
     error:
       include-message: always
@@ -27,6 +32,9 @@ spring:
     enabled: false
     change-log: classpath:db/changelog/master.yml
     default-schema: reddit_notifications
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${POSTGRES_DB}
+    user: notifications_migrator
+    password: ${NOTIFICATIONS_MIGRATOR_PASSWORD}
 
 management:
   endpoint:

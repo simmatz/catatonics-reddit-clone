@@ -28,7 +28,7 @@ public class PostMapper {
             .build();
     }
 
-    public PostResponse toResponse(Post post, long voteCount) {
+    public PostResponse toResponse(Post post, long voteCount, boolean hasImage) {
         return PostResponse.builder()
             .id(post.getId())
             .title(post.getTitle())
@@ -37,6 +37,7 @@ public class PostMapper {
             .authorName(post.getAuthorName())
             .subredditName(post.getSubreddit().getName())
             .voteCount(voteCount)
+            .hasImage(hasImage)
             .createdAt(post.getCreatedAt())
             .build();
     }
