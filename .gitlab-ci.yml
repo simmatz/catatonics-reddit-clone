@@ -32,3 +32,15 @@ trigger:reddit-app:
   trigger:
     include: frontend/reddit-app/.gitlab-ci.yml
     strategy: depend
+
+no-relevant-changes:
+  stage: trigger
+  rules:
+    - changes:
+        - backend/reddit-api/**/*
+        - backend/notification-service-api/**/*
+        - frontend/reddit-app/**/*
+      when: never
+    - when: always
+  script:
+    - echo "No changes in reddit-api, notification-service-api, or reddit-app — nothing to run."
