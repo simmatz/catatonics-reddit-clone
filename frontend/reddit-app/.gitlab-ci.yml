@@ -1,0 +1,37 @@
+stages:
+  - lint
+  - build
+  - test
+
+variables:
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm-cache"
+
+.npm-job:
+  image: node:22-alpine
+  cache:
+    key:
+      files:
+        - frontend/reddit-app/package-lock.json
+    paths:
+      - .npm-cache/
+  before_script:
+    - cd frontend/reddit-app
+    - npm ci --prefer-offline
+
+lint:
+  extends: .npm-job
+  stage: lint
+  script:
+    - npm run lint
+
+build:
+  extends: .npm-job
+  stage: build
+  script:
+    - npm run build
+
+test:
+  extends: .npm-job
+  stage: test
+  script:
+    - npm test

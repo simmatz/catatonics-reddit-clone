@@ -1,0 +1,37 @@
+stages:
+  - checkstyle
+  - assemble
+  - test
+
+variables:
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+
+.gradle-job:
+  image: eclipse-temurin:25-jdk
+  cache:
+    key:
+      files:
+        - backend/reddit-api/build.gradle
+    paths:
+      - .gradle-home/
+
+checkstyle:
+  extends: .gradle-job
+  stage: checkstyle
+  script:
+    - cd backend/reddit-api
+    - ./gradlew --no-daemon --console=plain checkstyleMain checkstyleTest
+
+assemble:
+  extends: .gradle-job
+  stage: assemble
+  script:
+    - cd backend/reddit-api
+    - ./gradlew --no-daemon --console=plain clean assemble
+
+test:
+  extends: .gradle-job
+  stage: test
+  script:
+    - cd backend/reddit-api
+    - ./gradlew --no-daemon --console=plain test
