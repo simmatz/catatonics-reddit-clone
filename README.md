@@ -35,6 +35,8 @@ The application itself consists out of three independently deployable services:
 - notification-api (backend): asynchronous notification service
 - reddit-app (frontend): Angular SPA
 
+Supporting infrastructure is provided through Docker Compose.
+
 For more detailed infos about techstack and structure see [here](docs/project/techstack_and_structure.md)
 
 ## Architecture
