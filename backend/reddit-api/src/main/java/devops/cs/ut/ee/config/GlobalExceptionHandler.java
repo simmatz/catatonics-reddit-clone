@@ -33,21 +33,21 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of(message));
+            .body(ErrorResponse.of("VALIDATION_ERROR", message));
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleEntityNotFound(EntityNotFoundException ex) {
         return ResponseEntity.status(NOT_FOUND)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of(ex.getMessage()));
+            .body(ErrorResponse.of("ENTITY_NOT_FOUND", ex.getMessage()));
     }
 
     @ExceptionHandler(InvalidCursorException.class)
     public ResponseEntity<ErrorResponse> handleInvalidCursor(InvalidCursorException ex) {
         return ResponseEntity.status(BAD_REQUEST)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of(ex.getMessage()));
+            .body(ErrorResponse.of("INVALID_CURSOR", ex.getMessage()));
     }
 
     @ExceptionHandler(InvalidFileException.class)
@@ -77,6 +77,6 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of("Internal server error"));
+            .body(ErrorResponse.of("INTERNAL_SERVER_ERROR", "Internal server error"));
     }
 }

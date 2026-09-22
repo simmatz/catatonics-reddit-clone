@@ -1,10 +1,16 @@
 package devops.cs.ut.ee.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDateTime;
 
-public record ErrorResponse(LocalDateTime timestamp, String message) {
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record ErrorResponse(LocalDateTime timestamp, String code, String message, Object details) {
 
-    public static ErrorResponse of(String message) {
-        return new ErrorResponse(LocalDateTime.now(), message);
+    public static ErrorResponse of(String code, String message) {
+        return new ErrorResponse(LocalDateTime.now(), code, message, null);
+    }
+
+    public static ErrorResponse of(String code, String message, Object details) {
+        return new ErrorResponse(LocalDateTime.now(), code, message, details);
     }
 }
