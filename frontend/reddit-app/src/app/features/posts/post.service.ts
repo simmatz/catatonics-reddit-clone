@@ -23,4 +23,18 @@ export class PostService {
   createPost(request: CreatePostRequest): Observable<PostResponse> {
     return this.http.post<PostResponse>(`${environment.apiBaseUrl}/posts`, request);
   }
+
+  upvote(postId: number): Observable<{ count: number }> {
+    return this.http.post<{ count: number }>(
+      `${environment.apiBaseUrl}/posts/${postId}/vote/up`,
+      {}
+     );
+   }
+
+  downvote(postId: number): Observable<{ count: number }> {
+    return this.http.post<{ count: number }>(
+      `${environment.apiBaseUrl}/posts/${postId}/vote/down`,
+      {}
+     );
+   }
 }

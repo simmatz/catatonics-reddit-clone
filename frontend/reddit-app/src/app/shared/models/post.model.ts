@@ -2,6 +2,7 @@ export interface CreatePostRequest {
   title: string;
   body: string | null;
   subredditId: number;
+  authorName?: string;
 }
 
 export interface PostResponse {
@@ -9,6 +10,7 @@ export interface PostResponse {
   title: string;
   body: string;
   authorId: string;
+  authorName: string;
   subredditName: string;
   voteCount: number;
   createdAt: string;
