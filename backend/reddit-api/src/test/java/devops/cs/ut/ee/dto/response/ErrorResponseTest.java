@@ -3,9 +3,9 @@ package devops.cs.ut.ee.dto.response;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class ErrorResponseTest {
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
