@@ -52,7 +52,9 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8081/api/v1/whatever
 The Reddit API provides functionality for creating, listing and retrieving posts.
 
 Base URL: http://localhost:8081/api/v1
-### Create Post
+### Posts
+
+#### <u>Create post</u>
 Creates a new post for an authenticated user.
 
 **Endpoint**: 
@@ -69,45 +71,50 @@ Example request schema:
 { 
   "title": "What's your favorite build tool?", 
   "body": "Curious what people prefer these days.", 
-  "subredditId": 1
+  "subredditId": 1,
+  "authorName": "ExampleUser"
 }
 ````
 
 **Request fields**
 
-| Field       | Type   | Description                                 | Required |
-|-------------|--------|---------------------------------------------|----------|
-| title       | string | Title of the post                           | yes      |
-| body        | string | text body containing posts content          | no       |
-| subredditId | long   | Id of the subreddit the post gets posted in | yes      |
-
+| Field        | Type   | Description                                                        | Required |
+|--------------|--------|--------------------------------------------------------------------|----------|
+| title        | string | Title of the post                                                  | yes      |
+| body         | string | text body containing posts content                                 | no       |
+| subredditId  | long   | Id of the subreddit the post gets posted in                        | yes      |
+| authorName   | String | Display name of the author. Has a maximum length of 25 characters. | no       |
 
 **Response**
 Example response Schema
 ````JSON
 { 
-  "id": 1,
+  "id": 42,
   "title": "What's your favorite build tool?",
   "body": "Curious what people prefer these days.",
   "authorId": "550e8400-e29b-41d4-a716-446655440000",
+  "authorName": "ExampleUser",
   "subredditName": "gradle",
-  "voteCount": 0, 
+  "voteCount": 0,
+  "hasImage": true,
   "createdAt": "2026-09-22T14:30:00"
 }
 ````
 **Response fields**
 
-| Field         | Type   | Description                                |
-|---------------|--------|--------------------------------------------|
-| id            | long   | PostId                                     |
-| title         | string | Title of the post                          |
-| body          | string | text body containing posts content         |
-| authorId      | UUID   | Id of the authoring user                   |
-| subredditName | string | Name of the subreddit this post belongs to |
-| voteCount     | long   | Upvotes - downvotes                        |
-| createdAt     | string | When the post was created                  |
+| Field         | Type    | Description                                         |
+|---------------|---------|-----------------------------------------------------|
+| id            | long    | PostId                                              |
+| title         | string  | Title of the post                                   |
+| body          | string  | text body containing posts content                  |
+| authorId      | UUID    | Id of the authoring user                            |
+| authorName    | string  | Display name of the author, if provided             |
+| subredditName | string  | Name of the subreddit this post belongs to          |
+| voteCount     | long    | Upvotes - downvotes                                 |
+| hasImage      | boolean | Indicates whether the post has an associated image  |
+| createdAt     | string  | When the post was created                           |
 
-### List Posts
+#### <u>List Posts</u>
 Returns a cursor-paginated list of posts, showing newest posts on top.
 
 **Endpoint**:
@@ -141,13 +148,15 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
 ```JSON
 { 
   "posts": [ 
-    { 
+    {
       "id": 42,
       "title": "What's your favorite build tool?",
       "body": "Curious what people prefer these days.",
       "authorId": "550e8400-e29b-41d4-a716-446655440000",
+      "authorName": "ExampleUser",
       "subredditName": "gradle",
-      "voteCount": 5,
+      "voteCount": 0,
+      "hasImage": true,
       "createdAt": "2026-09-22T14:30:00"
     }, 
     {
@@ -155,8 +164,10 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
       "title": "Gradle vs Maven",
       "body": "Which one do you prefer?",
       "authorId": "660e8400-e29b-41d4-a716-446655440000",
+      "authorName": "ExampleUser2",
       "subredditName": "gradle",
       "voteCount": 2,
+      "hasImage": false,
       "createdAt": "2026-09-22T13:45:00"
     }
   ],
@@ -167,13 +178,13 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
 
 **Response fields** 
 
-| Field      | Type                                | Description                                           |
-|------------|-------------------------------------|-------------------------------------------------------|
-| posts      | array<[postResponse](#create-post)> | Posts on current page, newest first                   |
-| nextCursor | string/null                         | cursor for getting next page, null if none            |
-| hasMore    | bool                                | **true** if there is another page <br> else **false** |
+| Field      | Type                  | Description                                           |
+|------------|-----------------------|-------------------------------------------------------|
+| posts      | array of postResponse | Posts on current page, newest first                   |
+| nextCursor | string/null           | cursor for getting next page, null if none            |
+| hasMore    | bool                  | **true** if there is another page <br> else **false** |
 
-### Get Post
+#### <u>Get Post</u>
 Retrieved single post by ID
 
 **Endpoint**: 
@@ -196,29 +207,114 @@ GET /api/v1/posts/42
 
 **Response**
 ````JSON
-{ 
+{
   "id": 42,
   "title": "What's your favorite build tool?",
   "body": "Curious what people prefer these days.",
   "authorId": "550e8400-e29b-41d4-a716-446655440000",
+  "authorName": "ExampleUser",
   "subredditName": "gradle",
-  "voteCount": 5,
+  "voteCount": 0,
+  "hasImage": true,
   "createdAt": "2026-09-22T14:30:00"
 }
 ````
 
 **Response fields**
 
-| Field         | Type   | Description                                |
-|---------------|--------|--------------------------------------------|
-| id            | long   | PostId                                     |
-| title         | string | Title of the post                          |
-| body          | string | text body containing posts content         |
-| authorId      | UUID   | Id of the authoring user                   |
-| subredditName | string | Name of the subreddit this post belongs to |
-| voteCount     | long   | Upvotes - downvotes                        |
-| createdAt     | string | When the post was created                  |
+| Field         | Type    | Description                                         |
+|---------------|---------|-----------------------------------------------------|
+| id            | long    | PostId                                              |
+| title         | string  | Title of the post                                   |
+| body          | string  | text body containing posts content                  |
+| authorId      | UUID    | Id of the authoring user                            |
+| subredditName | string  | Name of the subreddit this post belongs to          |
+| authorName    | string  | Display name of the author, if provided             |
+| voteCount     | long    | Upvotes - downvotes                                 |
+| hasImage      | boolean | Indicates whether the post has an associated image  |
+| createdAt     | string  | When the post was created                           |
 
+
+### Images
+The Image endpoints provide functionality for uploading and retrieving images associated with posts.
+Images are stored separately from the post data using the application's object storage. The database stores the image metadata and a reference to the stored object, while the actual image data is stored in Silo using its S3-compatible object storage interface.
+The application detects the actual file format from the file content instead of relying only on the declared Content-Type.
+
+#### <u>Upload image</u>
+Uploads an image for an existing post. Allowed image formats are JPEG, PNG and GIF. Maximum file size is 5 MB
+
+**Endpoint**: 
+```http
+POST /api/v1/posts/{postID}/image
+```
+**Authentication**: Required
+
+**Path parameters**:
+
+| Parameter | Type | Description                              |
+|-----------|------|------------------------------------------|
+| postId    | long | Unique ID of the post to upload an image |
+
+**Example request**
+```http
+POST /api/v1/posts/42/image
+```
+
+No response body will be returned.
+
+#### <u>Get image</u>
+Returns the image of the existing post
+
+**Endpoint**:
+```http
+GET /api/v1/posts/{postID}/image
+```
+**Authentication**: not required
+
+**Path parameters**:
+
+| Parameter | Type | Description                              |
+|-----------|------|------------------------------------------|
+| postId    | long | Unique ID of the post to upload an image |
+
+**Example request**
+```http
+GET /api/v1/posts/42/image
+```
+
+The image is returned as raw image data with the detected Content-Type
+
+### Votes
+#### <u>Upvote post</u>
+Adds upvote option to a post for an authenticated user.
+
+**Endpoint**:
+```http
+POST /api/v1/posts/{postID}/vote/up
+```
+**Authentication**: Required
+
+**Path parameters**:
+
+| Parameter | Type | Description                      |
+|-----------|------|----------------------------------|
+| postId    | long | Unique ID of the post to vote on |
+
+**Example request**
+```http
+POST /api/v1/posts/42/vote/up
+```
+
+**Example response**
+````json
+{
+  "count": 6
+}    
+````
+**Response fields**
+| Field | Type | Description         |
+|-------|------|---------------------|
+| count | long | Upvotes - downvotes |
 
 ## Notification API
 The notification API is intended to be responsible for any notification functionality in this project.

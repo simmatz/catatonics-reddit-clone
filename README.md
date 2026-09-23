@@ -24,7 +24,7 @@ We're building a minimal Reddit-like platform as a set of independently deployab
 | Containerization | Docker + docker-compose                                                                                                                    |
 | Build tooling    | Gradle (wrapper committed) for `reddit-api`/`notification-service-api` <br> npm + Angular CLI for `reddit-app`                             | 
 | Code quality     | Checkstyle + Google ruleset (4-space) for Java <br> ESLint (`@angular-eslint`) + Prettier for Angular/TS <br> `.editorconfig` at repo root |
-| Testing          | JUnit + Mockito (backend) <br> Jasmine/Karma or Jest (frontend)                                                                            |
+| Testing          | JUnit + Mockito (backend) <br> Vitest                                                                                                      |
 | Observability    | Spring Boot Actuator + Micrometer → Prometheus → Grafana <br> Loki for logs <br> OpenTelemetry for tracing                                 |
 
 For sturcture we decided on using a **Monorepo** with **separated frontend and backend**. 
