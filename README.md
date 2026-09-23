@@ -37,7 +37,7 @@ The application itself consists out of three independently deployable services:
 
 Supporting infrastructure is provided through Docker Compose.
 
-For more detailed infos about techstack and structure see [here](docs/project/techstack_and_structure.md)
+For more detailed infos about techstack and structure see [here](docs/project/techstackAndStructure.md)
 
 ## Architecture
 
@@ -129,10 +129,12 @@ docker compose -f infra/docker-compose.yml --env-file .env up -d
 after that start every service below in a separate terminal to get front- and backend running:
 ```bash
 cd backend/reddit-api 
+./gradlew clean build
 ./gradlew bootRun               # http://localhost:8081
 ```
 ```bash
 cd backend/notification-service-api
+./gradlew clean build
 ./gradlew bootRun               # http://localhost:8082
 ```
 ```bash

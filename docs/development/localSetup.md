@@ -96,10 +96,12 @@ Each service is an independent Gradle build, so they need to be run in separate 
 
 ```bash
 cd backend/reddit-api 
+./gradlew clean build
 ./gradlew bootRun               # http://localhost:8081
 ```
 ```bash
 cd backend/notification-service-api
+./gradlew clean build
 ./gradlew bootRun               # http://localhost:8082
 ```
 

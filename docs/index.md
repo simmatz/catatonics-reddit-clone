@@ -1,5 +1,8 @@
 # Index
 
+### ai
+&emsp;&emsp;[aiUsage](./ai/aiUsage.md)
+
 ### api <br>
 &emsp;&emsp;[APIs](./api/APIs.md)
 
@@ -16,4 +19,4 @@
 &emsp;&emsp;[testing](./development/testing.md)<br>
 
 ### project <br>
-&emsp;&emsp;[techstack_and_structure](./project/techstack_and_structure.md)
+&emsp;&emsp;[techstackAndStructure](project/techstackAndStructure.md)

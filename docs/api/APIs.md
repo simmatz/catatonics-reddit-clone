@@ -27,7 +27,7 @@ This project uses two different independent APIs in its backend. Both communicat
 Both `reddit-api` and `notification-service-api` validate JWTs as OAuth2 resource servers (`spring-boot-starter-oauth2-resource-server`),
 independently, against the same Keycloak realm - the shared piece isn't a shared code module, it's a single source of truth for the *value*: the `KEYCLOAK_ISSUER_URI`
 env var, set once in the root `.env`, that both services' `application.yml` read via
-`${KEYCLOAK_ISSUER_URI:http://localhost:8888/realms/reddit}` (the fallback default is why this works even when running as local Gradle
+`${KEYCLOAK_ISSUER_URI}` (the fallback default is why this works even when running as local Gradle
 processes that don't load `.env` themselves).
 
 The `reddit` realm is provisioned automatically on Keycloak startup via `infra/keycloak/realm-reddit.json`
@@ -81,12 +81,12 @@ Example request schema:
 
 **Request fields**
 
-| Field        | Type   | Description                                                        | Required |
-|--------------|--------|--------------------------------------------------------------------|----------|
-| title        | string | Title of the post                                                  | yes      |
-| body         | string | text body containing posts content                                 | no       |
-| subredditId  | long   | Id of the subreddit the post gets posted in                        | yes      |
-| authorName   | string | Display name of the author. Has a maximum length of 25 characters. | no       |
+| Field       | Type   | Description                                                         | Required |
+|-------------|--------|---------------------------------------------------------------------|----------|
+| title       | string | Title of the post                                                   | yes      |
+| body        | string | text body containing posts content                                  | no       |
+| subredditId | long   | Id of the subreddit the post gets posted in                         | yes      |
+| authorName  | string | Display name of the author. Has a maximum length of 100 characters. | no       |
 
 **Response**
 Example response Schema
@@ -130,10 +130,10 @@ GET /api/v1/posts
 
 **Query parameters**:
 
-| parameter | type    | Description                                            |
-|-----------|---------|--------------------------------------------------------|
-| cursor    | string  | Opaque cursor returned as nextCursor by prev. response |
-| limit     | integer | Max number of posts to return (limits: 1 to 100)       |
+| parameter | type    | Description                                                   |
+|-----------|---------|---------------------------------------------------------------|
+| cursor    | string  | Opaque cursor returned as nextCursor by prev. response        |
+| limit     | integer | Max number of posts to return (limits: 1 to 100, default: 20) |
 
 The posts are ordered by descending creation time first and descending id second.
 The given opaque cursor should stay unchanged by clients.

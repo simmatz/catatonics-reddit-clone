@@ -24,7 +24,7 @@ Root pipeline
     └── test
 ```
 As you can see there is a single root pipeline with the corresponding child pipelines per application component. 
-The root pipeline only triggers on merge whereas the child pipelines trigger when something inside their respective component gets changed. 
+The root pipeline triggers on merge and merge requests whereas the child pipelines trigger when something inside their respective component gets changed. 
 
 You can find the configurations inside the .gitlab.ci.yml files
 
