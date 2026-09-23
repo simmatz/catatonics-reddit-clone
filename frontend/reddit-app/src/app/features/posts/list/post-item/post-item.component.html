@@ -10,8 +10,10 @@
     @if (authenticated()) {
     <button (click)="upvote()" [disabled]="voting()" type="button">▲</button>
     <button (click)="downvote()" [disabled]="voting()" type="button">▼</button>
+
+    <span>{{ voteCount() ?? post().voteCount }}</span>
+    
     } @else {
-      <span>{{ voteCount() ?? post().voteCount }}</span>
       <span>Log in to vote</span>
     }
   </div>
