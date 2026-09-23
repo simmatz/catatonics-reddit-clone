@@ -85,11 +85,12 @@ catdevops26/
 │   ├── reddit-api/                  # Spring Boot, own Gradle build - posts, subreddits, votes, validates JWT
 │   └── notification-service-api/    # Spring Boot, own Gradle build - consumes RabbitMQ, validates JWT
 ├── docs/
+|   ├── ai/                          # documentation about ai usage
+|   ├── analysis/                    # analysis tasks
 |   ├── api/                         # Infos about used apis, how they work and how theyre used
 |   ├── architecture/                # Detailed overview over the applications Architecture
 |   ├── cicd/                        # Manual of the CI/CD pipeline, job overview, architecture, ...
 |   ├── development/                 # General development topics like guidelines, testing, setup
-|   ├── opeations/                   # Infos about deployment, observability and configs
 |   └── project/                     # organisational documentation about scope, requirements, progess, problems and solutions
 ├── frontend/
 │   └── reddit-app/                  # Angular SPA (Angular CLI project)

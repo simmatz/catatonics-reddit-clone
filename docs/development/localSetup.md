@@ -35,7 +35,6 @@ The backend runs on Java so a jdk is required.
 | Windows                                                                                        | MacOS                                                                                      | Linux                                                                                        |
 |------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
 | [Installation Guide](https://www.oracle.com/europe/java/technologies/downloads/#jdk25-windows) | [Installation Guide](https://www.oracle.com/europe/java/technologies/downloads/#jdk25-mac) | [Installation Guide](https://www.oracle.com/europe/java/technologies/downloads/#jdk25-linux) |
-On Windows: make sure to use the WSL 2 backend
 
 ### Node.js
 To run the apps frontend you need to install Node.js from [here](https://nodejs.org/en/download)
