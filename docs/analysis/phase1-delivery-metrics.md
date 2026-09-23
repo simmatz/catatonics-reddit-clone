@@ -6,4 +6,3 @@
 | Time to restore service | Not measurable in phase 1               | -                                                                | Requires a live, monitored service that can actually go down. Nothing runs in production yet, so there's no "restore" to time.                                                                                                                                                                                                            | 
 
 
-

@@ -21,7 +21,7 @@
   |                  | OpenTelemetry for tracing                                              | no vendor lock in, unified signals and data collection,                                                                                                                                                                         | Jaeger                 | vendor dependant                                                                                                                    |
   |                  | Loki for logs                                                          | free, alerting, s3 compatibility                                                                                                                                                                                                | Elastic Stack          | infrastructure/resource heavy, loki integrates with Grafana                                                                         |
 ## What we expect to be difficult in phase 3
-1 container network configuration. why: multiple services communicating with each other
-2 traefik proxy configuration. why: certificate config, validation that internal processes are only accessible by proxy
-3 environment variable configuration. why: easy to make typos , missing variables
+1. container network configuration. why: multiple services communicating with each other <br>
+2. traefik proxy configuration. why: certificate config, validation that internal processes are only accessible by proxy <br>
+3. environment variable configuration. why: easy to make typos, missing variables<br>
 
