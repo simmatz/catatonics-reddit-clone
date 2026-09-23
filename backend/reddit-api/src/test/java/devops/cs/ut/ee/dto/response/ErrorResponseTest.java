@@ -1,6 +1,5 @@
 package devops.cs.ut.ee.dto.response;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,7 +13,7 @@ public class ErrorResponseTest {
     @Test
     void errorResponseContainsCodeAndMessage() throws Exception {
         ErrorResponse response = ErrorResponse.of(
-            "ENTITY_NOT_FOUND",
+            ErrorCode.ENTITY_NOT_FOUND,
             "Post 123 not found"
         );
 
@@ -28,14 +27,14 @@ public class ErrorResponseTest {
     @Test
     void errorResponseContainsDetailsWhenProvided() throws Exception {
         ErrorResponse response = ErrorResponse.of(
-            "IMAGE_TOO_LARGE",
+            ErrorCode.MAX_UPLOAD_SIZE_EXCEEDED,
             "The uploaded image is too large",
             Map.of("maxFileSize", 5242880)
         );
 
         String json = objectMapper.writeValueAsString(response);
 
-        assertTrue(json.contains("\"code\":\"IMAGE_TOO_LARGE\""));
+        assertTrue(json.contains("\"code\":\"MAX_UPLOAD_SIZE_EXCEEDED\""));
         assertTrue(json.contains("\"details\""));
         assertTrue(json.contains("\"maxFileSize\":5242880"));
     }

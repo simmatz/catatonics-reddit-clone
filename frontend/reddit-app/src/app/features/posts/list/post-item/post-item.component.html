@@ -7,8 +7,12 @@
   }
 
   <div class="post-item__votes">
+    @if (authenticated()) {
     <button (click)="upvote()" [disabled]="voting()" type="button">▲</button>
-    <span>{{ voteCount() ?? post().voteCount }}</span>
     <button (click)="downvote()" [disabled]="voting()" type="button">▼</button>
+    } @else {
+      <span>{{ voteCount() ?? post().voteCount }}</span>
+      <span>Log in to vote</span>
+    }
   </div>
 </article>

@@ -9,6 +9,7 @@ import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
+import devops.cs.ut.ee.dto.response.ErrorCode;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.exception.InvalidCursorException;
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ public class GlobalExceptionHandlerTest {
 
         var body = response.getBody();
         assertNotNull(body);
-        assertEquals("ENTITY_NOT_FOUND", body.code());
+        assertEquals(ErrorCode.ENTITY_NOT_FOUND, body.code());
         assertEquals("Post 123 not found", body.message());
         assertNull(body.details());
     }
@@ -45,7 +46,7 @@ public class GlobalExceptionHandlerTest {
 
         var body = response.getBody();
         assertNotNull(body);
-        assertEquals("INVALID_CURSOR", body.code());
+        assertEquals(ErrorCode.INVALID_CURSOR, body.code());
         assertEquals("Invalid cursor", body.message());
         assertNull(body.details());
     }
@@ -60,7 +61,7 @@ public class GlobalExceptionHandlerTest {
 
         var body = response.getBody();
         assertNotNull(body);
-        assertEquals("INTERNAL_SERVER_ERROR", body.code());
+        assertEquals(ErrorCode.INTERNAL_SERVER_ERROR, body.code());
         assertEquals("Internal server error", body.message());
         assertNull(body.details());
     }
@@ -88,7 +89,7 @@ public class GlobalExceptionHandlerTest {
 
         var body = response.getBody();
         assertNotNull(body);
-        assertEquals("VALIDATION_ERROR", body.code());
+        assertEquals(ErrorCode.VALIDATION_ERROR, body.code());
         assertEquals(
             "authorName: size must be between 0 and 25",
             body.message()

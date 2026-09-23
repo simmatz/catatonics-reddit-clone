@@ -8,8 +8,9 @@ export class ErrorService {
 
   show(message: string): void {
     this.message.set(message);
-    }
+  }
+
   dismiss(): void {
     this.message.set(null);
-    }
   }
+}
