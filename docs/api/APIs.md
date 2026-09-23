@@ -4,6 +4,9 @@
 [Overview](#overview)<br>
 [Authentication](#authentication-jwt-via-keycloak)<br>
 [Reddit API](#reddit-api)<br>
+[Posts](#posts)<br>
+[Images](#images)<br>
+[Votes](#votes)<br>
 [Notification API](#notification-api)<br>
 [Error handling](#error-handling)<br>
 [Interactive documentation](#interactive-documentation)
@@ -83,7 +86,7 @@ Example request schema:
 | title        | string | Title of the post                                                  | yes      |
 | body         | string | text body containing posts content                                 | no       |
 | subredditId  | long   | Id of the subreddit the post gets posted in                        | yes      |
-| authorName   | String | Display name of the author. Has a maximum length of 25 characters. | no       |
+| authorName   | string | Display name of the author. Has a maximum length of 25 characters. | no       |
 
 **Response**
 Example response Schema
@@ -189,16 +192,16 @@ Retrieved single post by ID
 
 **Endpoint**: 
 ```http
-GET /api/v1/posts/{postID}
+GET /api/v1/posts/{postId}
 ```
 
 **Authentication**: Not required
 
-**Path Parameters**:
+**Path parameters**:
 
 | Parameter | Type | Description                  |
 |-----------|------|------------------------------|
-| postID    | long | Unique ID of the post to get |
+| postId    | long | Unique ID of the post to get |
 
 **Example request**
 ```http request
@@ -228,8 +231,8 @@ GET /api/v1/posts/42
 | title         | string  | Title of the post                                   |
 | body          | string  | text body containing posts content                  |
 | authorId      | UUID    | Id of the authoring user                            |
-| subredditName | string  | Name of the subreddit this post belongs to          |
 | authorName    | string  | Display name of the author, if provided             |
+| subredditName | string  | Name of the subreddit this post belongs to          |
 | voteCount     | long    | Upvotes - downvotes                                 |
 | hasImage      | boolean | Indicates whether the post has an associated image  |
 | createdAt     | string  | When the post was created                           |
@@ -245,7 +248,7 @@ Uploads an image for an existing post. Allowed image formats are JPEG, PNG and G
 
 **Endpoint**: 
 ```http
-POST /api/v1/posts/{postID}/image
+POST /api/v1/posts/{postId}/image
 ```
 **Authentication**: Required
 
@@ -256,6 +259,9 @@ POST /api/v1/posts/{postID}/image
 | postId    | long | Unique ID of the post to upload an image |
 
 **Example request**
+The request uses multipart/form-data with the form field file.
+
+
 ```http
 POST /api/v1/posts/42/image
 ```
@@ -267,15 +273,15 @@ Returns the image of the existing post
 
 **Endpoint**:
 ```http
-GET /api/v1/posts/{postID}/image
+GET /api/v1/posts/{postId}/image
 ```
-**Authentication**: not required
+**Authentication**: Not required
 
 **Path parameters**:
 
-| Parameter | Type | Description                              |
-|-----------|------|------------------------------------------|
-| postId    | long | Unique ID of the post to upload an image |
+| Parameter | Type | Description                               |
+|-----------|------|-------------------------------------------|
+| postId    | long | Unique ID of the post to get the image of |
 
 **Example request**
 ```http
@@ -290,7 +296,7 @@ Adds upvote option to a post for an authenticated user.
 
 **Endpoint**:
 ```http
-POST /api/v1/posts/{postID}/vote/up
+POST /api/v1/posts/{postId}/vote/up
 ```
 **Authentication**: Required
 
@@ -312,14 +318,80 @@ POST /api/v1/posts/42/vote/up
 }    
 ````
 **Response fields**
+
 | Field | Type | Description         |
 |-------|------|---------------------|
 | count | long | Upvotes - downvotes |
 
+#### <u>Downvote post</u>
+Adds downvote option to a post for an authenticated user.
+
+**Endpoint**:
+```http
+POST /api/v1/posts/{postId}/vote/down
+```
+**Authentication**: Required
+
+**Path parameters**:
+
+| Parameter | Type | Description                      |
+|-----------|------|----------------------------------|
+| postId    | long | Unique ID of the post to vote on |
+
+**Example request**
+```http
+POST /api/v1/posts/42/vote/down
+```
+
+**Example response**
+````json
+{
+  "count": 4
+}    
+````
+**Response fields**
+
+| Field | Type | Description         |
+|-------|------|---------------------|
+| count | long | Upvotes - downvotes |
+
+#### <u> Get vote count</u>
+Returns the current vote count of an existing post
+
+**Endpoint**:
+```http
+GET /api/v1/posts/{postId}/votes/count
+```
+**Authentication**: Not required
+
+**Path parameters**:
+
+| Parameter | Type | Description                                    |
+|-----------|------|------------------------------------------------|
+| postId    | long | Unique ID of the post to get the vote count of |
+
+**Example request**
+```http
+GET /api/v1/posts/42/votes/count
+```
+
+**Example response**
+````json
+{
+  "count": 4
+}    
+````
+**Response fields**
+
+| Field | Type | Description         |
+|-------|------|---------------------|
+| count | long | Upvotes - downvotes |
+
+
 ## Notification API
 The notification API is intended to be responsible for any notification functionality in this project.
 
-As of now (End of week 2) it is not used and will be documented as soon as these endpoints are implemented.
+As of now (End of phase 1) it is not used and will be documented as soon as these endpoints are implemented.
 
 ## Error handling
 
@@ -346,7 +418,9 @@ The Reddit API includes its own GlobalExceptionHandler which handles the followi
 
 **400**: Bad request - returns when request data is invalid. (failed request validation, value outside of limit ranges)
 
-**404**: Not Found - requested resource does not exist. (Non-existing postID)
+**404**: Not Found - requested resource does not exist. (Non-existing postId)
+
+**413**: Content too large - upload exceeds maximum size limit.
 
 **500**: Internal Server Error - unexpected runtime error. (not exposed to client)
 
