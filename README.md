@@ -24,14 +24,22 @@ We're building a minimal Reddit-like platform as a set of independently deployab
 | Containerization | Docker + docker-compose                                                                                                                    |
 | Build tooling    | Gradle (wrapper committed) for `reddit-api`/`notification-service-api` <br> npm + Angular CLI for `reddit-app`                             | 
 | Code quality     | Checkstyle + Google ruleset (4-space) for Java <br> ESLint (`@angular-eslint`) + Prettier for Angular/TS <br> `.editorconfig` at repo root |
-| Testing          | JUnit + Mockito (backend) <br> Jasmine/Karma or Jest (frontend)                                                                            |
+| Testing          | JUnit + Mockito (backend) <br> Vitest                                                                                                      |
 | Observability    | Spring Boot Actuator + Micrometer → Prometheus → Grafana <br> Loki for logs <br> OpenTelemetry for tracing                                 |
 
-For sturcture we decided on using a **Monorepo** with **separated frontend and backend**. We´ll also go with two separate network zones (**public and internal**) and wont use a custom auth/gateway service.
+For sturcture we decided on using a **Monorepo** with **separated frontend and backend**. 
+We´ll also go with two separate network zones (**public and internal**) and wont use a custom auth/gateway service.
 
-For more detailed infos about techstack and structure see [here](docs/project/techstack_and_structure.md)
+The application itself consists out of three independently deployable services:
+- reddit-api (backend): synchronous REST-Api
+- notification-api (backend): asynchronous notification service
+- reddit-app (frontend): Angular SPA
 
-## Architecture - C4 container diagram
+Supporting infrastructure is provided through Docker Compose.
+
+For more detailed infos about techstack and structure see [here](docs/project/techstackAndStructure.md)
+
+## Architecture
 
 ```mermaid
 flowchart TD
@@ -77,11 +85,12 @@ catdevops26/
 │   ├── reddit-api/                  # Spring Boot, own Gradle build - posts, subreddits, votes, validates JWT
 │   └── notification-service-api/    # Spring Boot, own Gradle build - consumes RabbitMQ, validates JWT
 ├── docs/
+|   ├── ai/                          # documentation about ai usage
+|   ├── analysis/                    # analysis tasks
 |   ├── api/                         # Infos about used apis, how they work and how theyre used
 |   ├── architecture/                # Detailed overview over the applications Architecture
 |   ├── cicd/                        # Manual of the CI/CD pipeline, job overview, architecture, ...
 |   ├── development/                 # General development topics like guidelines, testing, setup
-|   ├── opeations/                   # Infos about deployment, observability and configs
 |   └── project/                     # organisational documentation about scope, requirements, progess, problems and solutions
 ├── frontend/
 │   └── reddit-app/                  # Angular SPA (Angular CLI project)
@@ -98,7 +107,41 @@ Each top-level folder under `backend/` and `frontend/` is an independent deploya
 within this one repository.
 
 ## Running locally
+To run the Setup locally follow the full guide in [localSetup](docs/development/localSetup.md)
+### Quickstart
+If you got all prerequisites already installed and also built it once use the quickstart guide below:<br>
+In every Terminal load env variables:<br>
+Linux/macOS:
 
-see [setup](./docs/development/setup.md)
+```bash
+export $(xargs < .env)
+```
 
-(might later add a quickstart guide and prerequisites(jdk, docker, nodejs))
+Windows (PowerShell):
+
+```powershell
+Get-Content .env | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [System.Environment]::SetEnvironmentVariable($matches[1], $matches[2]) } }
+```
+
+then start the infra container from the root folder
+```bash
+docker compose -f infra/docker-compose.yml --env-file .env up -d
+```
+after that start every service below in a separate terminal to get front- and backend running:
+```bash
+cd backend/reddit-api 
+./gradlew clean build
+./gradlew bootRun               # http://localhost:8081
+```
+```bash
+cd backend/notification-service-api
+./gradlew clean build
+./gradlew bootRun               # http://localhost:8082
+```
+```bash
+cd frontend/reddit-app
+npm install
+npm start
+```
+finally open the app by opening http://localhost:4200/ in your browser
+
