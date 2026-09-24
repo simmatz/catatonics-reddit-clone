@@ -2,9 +2,10 @@ import {Component, effect, inject, signal} from '@angular/core';
 import {RouterLink, RouterOutlet} from '@angular/router';
 import Keycloak from 'keycloak-js';
 import {KEYCLOAK_EVENT_SIGNAL, KeycloakEventType, ReadyArgs, typeEventArgs,} from 'keycloak-angular';
+import {ErrorPopup} from './shared/components/error-popup/error-popup';
 
 @Component({
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterOutlet, ErrorPopup],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
