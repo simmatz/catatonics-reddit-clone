@@ -12,7 +12,7 @@
     <button (click)="downvote()" [disabled]="voting()" type="button">▼</button>
 
     <span>{{ voteCount() ?? post().voteCount }}</span>
-    
+
     } @else {
       <span>Log in to vote</span>
     }
