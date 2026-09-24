@@ -41,7 +41,7 @@ public class VoteService {
         }
 
         var existingVote = voteRepository.findByPostIdAndUserId(postId, userId);
-        if (existingVote.isPresent() && existingVote.get().getValue() == value) {
+        if (existingVote.isPresent()) {
             voteRepository.delete(existingVote.get());
         } else {
             voteRepository.upsertVote(postId, userId, value);

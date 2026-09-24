@@ -109,4 +109,27 @@ class VoteServiceTest {
         verify(voteRepository, never()).upsertVote(any(), any(), anyShort());
         assertEquals(0L, response.count());
     }
+
+    @Test
+    void downvoteWhenAlreadyUpvotedRemovesTheVoteInsteadOfSwitching() {
+        Long postId = 1L;
+        UUID userId = UUID.randomUUID();
+        Post post = Post.builder().build();
+        Vote existingVote = Vote.builder().post(post).userId(userId).value((short) 1).build();
+
+        when(postRepository.existsById(postId))
+            .thenReturn(true);
+
+        when(voteRepository.findByPostIdAndUserId(postId, userId))
+            .thenReturn(Optional.of(existingVote));
+
+        when(voteRepository.sumValueByPostId(postId))
+            .thenReturn(0L);
+
+        var response = voteService.downvote(postId, userId);
+
+        verify(voteRepository).delete(existingVote);
+        verify(voteRepository, never()).upsertVote(any(), any(), anyShort());
+        assertEquals(0L, response.count());
+    }
 }
