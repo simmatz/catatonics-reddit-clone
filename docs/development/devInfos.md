@@ -1,4 +1,3 @@
-
 ## Working with migrations
 
 Migrations already in the repo apply themselves - the following is only for when *you* are adding a new one.

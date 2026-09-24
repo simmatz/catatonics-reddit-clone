@@ -8,8 +8,8 @@
   }
 
   <div class="post-item__votes">
-      <button (click)="upvote()" [disabled]="!authenticated()" type="button">▲</button>
-      <span>{{ voteCount() ?? post().voteCount }}</span>
-      <button (click)="downvote()" [disabled]="!authenticated()" type="button">▼</button>
+    <button (click)="upvote()" [disabled]="!authenticated()" type="button">▲</button>
+    <span>{{ voteCount() ?? post().voteCount }}</span>
+    <button (click)="downvote()" [disabled]="!authenticated()" type="button">▼</button>
   </div>
 </article>

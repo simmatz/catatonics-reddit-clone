@@ -27,10 +27,11 @@ We're building a minimal Reddit-like platform as a set of independently deployab
 | Testing          | JUnit + Mockito (backend) <br> Vitest                                                                                                      |
 | Observability    | Spring Boot Actuator + Micrometer → Prometheus → Grafana <br> Loki for logs <br> OpenTelemetry for tracing                                 |
 
-For sturcture we decided on using a **Monorepo** with **separated frontend and backend**. 
+For sturcture we decided on using a **Monorepo** with **separated frontend and backend**.
 We´ll also go with two separate network zones (**public and internal**) and wont use a custom auth/gateway service.
 
 The application itself consists out of three independently deployable services:
+
 - reddit-api (backend): synchronous REST-Api
 - notification-api (backend): asynchronous notification service
 - reddit-app (frontend): Angular SPA
@@ -107,8 +108,11 @@ Each top-level folder under `backend/` and `frontend/` is an independent deploya
 within this one repository.
 
 ## Running locally
+
 To run the Setup locally follow the full guide in [localSetup](docs/development/localSetup.md)
+
 ### Quickstart
+
 If you got all prerequisites already installed and also built it once use the quickstart guide below:<br>
 In every Terminal load env variables:<br>
 Linux/macOS:
@@ -124,24 +128,30 @@ Get-Content .env | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [System.En
 ```
 
 then start the infra container from the root folder
+
 ```bash
 docker compose -f infra/docker-compose.yml --env-file .env up -d
 ```
+
 after that start every service below in a separate terminal to get front- and backend running:
+
 ```bash
 cd backend/reddit-api 
 ./gradlew clean build
 ./gradlew bootRun               # http://localhost:8081
 ```
+
 ```bash
 cd backend/notification-service-api
 ./gradlew clean build
 ./gradlew bootRun               # http://localhost:8082
 ```
+
 ```bash
 cd frontend/reddit-app
 npm install
 npm start
 ```
+
 finally open the app by opening http://localhost:4200/ in your browser
 

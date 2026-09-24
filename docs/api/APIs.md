@@ -1,4 +1,5 @@
 # API documentation
+
 **Contents**
 
 [Overview](#overview)<br>
@@ -11,10 +12,8 @@
 [Error handling](#error-handling)<br>
 [Interactive documentation](#interactive-documentation)
 
-
-
-
 ## Overview
+
 This project uses two different independent APIs in its backend. Both communicate via HTTP and JSON.
 
 | Service          | Port | Description                                                                       |
@@ -37,6 +36,7 @@ The `reddit` realm is provisioned automatically on Keycloak startup via `infra/k
 - a test user (`testuser` / `testuser`) for local testing of protected endpoints without building the login flow first
 
 Protected endpoints require a Bearer token. Public endpoints are explicitly permitted by the application's security configuration.
+
 ### Get auth token
 
 ```bash
@@ -52,15 +52,19 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8081/api/v1/whatever
 ```
 
 ## Reddit API
+
 The Reddit API provides functionality for creating, listing and retrieving posts.
 
 Base URL: http://localhost:8081/api/v1
+
 ### Posts
 
 #### <u>Create post</u>
+
 Creates a new post for an authenticated user.
 
-**Endpoint**: 
+**Endpoint**:
+
 ```http request
 POST /api/v1/posts
 ```
@@ -70,6 +74,7 @@ POST /api/v1/posts
 **Request**:
 
 Example request schema:
+
 ````JSON
 { 
   "title": "What's your favorite build tool?", 
@@ -90,6 +95,7 @@ Example request schema:
 
 **Response**
 Example response Schema
+
 ````JSON
 { 
   "id": 42,
@@ -103,28 +109,30 @@ Example response Schema
   "createdAt": "2026-09-22T14:30:00"
 }
 ````
+
 **Response fields**
 
-| Field         | Type    | Description                                         |
-|---------------|---------|-----------------------------------------------------|
-| id            | long    | PostId                                              |
-| title         | string  | Title of the post                                   |
-| body          | string  | text body containing posts content                  |
-| authorId      | UUID    | Id of the authoring user                            |
-| authorName    | string  | Display name of the author, if provided             |
-| subredditName | string  | Name of the subreddit this post belongs to          |
-| voteCount     | long    | Upvotes - downvotes                                 |
-| hasImage      | boolean | Indicates whether the post has an associated image  |
-| createdAt     | string  | When the post was created                           |
+| Field         | Type    | Description                                        |
+|---------------|---------|----------------------------------------------------|
+| id            | long    | PostId                                             |
+| title         | string  | Title of the post                                  |
+| body          | string  | text body containing posts content                 |
+| authorId      | UUID    | Id of the authoring user                           |
+| authorName    | string  | Display name of the author, if provided            |
+| subredditName | string  | Name of the subreddit this post belongs to         |
+| voteCount     | long    | Upvotes - downvotes                                |
+| hasImage      | boolean | Indicates whether the post has an associated image |
+| createdAt     | string  | When the post was created                          |
 
 #### <u>List Posts</u>
+
 Returns a cursor-paginated list of posts, showing newest posts on top.
 
 **Endpoint**:
+
 ```http request
 GET /api/v1/posts
 ```
-
 
 **Authentication**: Not required
 
@@ -141,6 +149,7 @@ The given opaque cursor should stay unchanged by clients.
 **Example request**
 
 First request gets a page of 20 items, second one gets the next page.
+
 ```http request
 GET /api/v1/posts?limit=20
 ###
@@ -148,6 +157,7 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
 ```
 
 **Response**
+
 ```JSON
 { 
   "posts": [ 
@@ -179,7 +189,7 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
 }
 ```
 
-**Response fields** 
+**Response fields**
 
 | Field      | Type                  | Description                                           |
 |------------|-----------------------|-------------------------------------------------------|
@@ -188,9 +198,11 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
 | hasMore    | bool                  | **true** if there is another page <br> else **false** |
 
 #### <u>Get Post</u>
+
 Retrieved single post by ID
 
-**Endpoint**: 
+**Endpoint**:
+
 ```http
 GET /api/v1/posts/{postId}
 ```
@@ -204,11 +216,13 @@ GET /api/v1/posts/{postId}
 | postId    | long | Unique ID of the post to get |
 
 **Example request**
+
 ```http request
 GET /api/v1/posts/42
 ```
 
 **Response**
+
 ````JSON
 {
   "id": 42,
@@ -225,31 +239,34 @@ GET /api/v1/posts/42
 
 **Response fields**
 
-| Field         | Type    | Description                                         |
-|---------------|---------|-----------------------------------------------------|
-| id            | long    | PostId                                              |
-| title         | string  | Title of the post                                   |
-| body          | string  | text body containing posts content                  |
-| authorId      | UUID    | Id of the authoring user                            |
-| authorName    | string  | Display name of the author, if provided             |
-| subredditName | string  | Name of the subreddit this post belongs to          |
-| voteCount     | long    | Upvotes - downvotes                                 |
-| hasImage      | boolean | Indicates whether the post has an associated image  |
-| createdAt     | string  | When the post was created                           |
-
+| Field         | Type    | Description                                        |
+|---------------|---------|----------------------------------------------------|
+| id            | long    | PostId                                             |
+| title         | string  | Title of the post                                  |
+| body          | string  | text body containing posts content                 |
+| authorId      | UUID    | Id of the authoring user                           |
+| authorName    | string  | Display name of the author, if provided            |
+| subredditName | string  | Name of the subreddit this post belongs to         |
+| voteCount     | long    | Upvotes - downvotes                                |
+| hasImage      | boolean | Indicates whether the post has an associated image |
+| createdAt     | string  | When the post was created                          |
 
 ### Images
+
 The Image endpoints provide functionality for uploading and retrieving images associated with posts.
 Images are stored separately from the post data using the application's object storage. The database stores the image metadata and a reference to the stored object, while the actual image data is stored in Silo using its S3-compatible object storage interface.
 The application detects the actual file format from the file content instead of relying only on the declared Content-Type.
 
 #### <u>Upload image</u>
+
 Uploads an image for an existing post. Allowed image formats are JPEG, PNG and GIF. Maximum file size is 5 MB
 
-**Endpoint**: 
+**Endpoint**:
+
 ```http
 POST /api/v1/posts/{postId}/image
 ```
+
 **Authentication**: Required
 
 **Path parameters**:
@@ -261,7 +278,6 @@ POST /api/v1/posts/{postId}/image
 **Example request**
 The request uses multipart/form-data with the form field file.
 
-
 ```http
 POST /api/v1/posts/42/image
 ```
@@ -269,12 +285,15 @@ POST /api/v1/posts/42/image
 No response body will be returned.
 
 #### <u>Get image</u>
+
 Returns the image of the existing post
 
 **Endpoint**:
+
 ```http
 GET /api/v1/posts/{postId}/image
 ```
+
 **Authentication**: Not required
 
 **Path parameters**:
@@ -284,6 +303,7 @@ GET /api/v1/posts/{postId}/image
 | postId    | long | Unique ID of the post to get the image of |
 
 **Example request**
+
 ```http
 GET /api/v1/posts/42/image
 ```
@@ -291,13 +311,17 @@ GET /api/v1/posts/42/image
 The image is returned as raw image data with the detected Content-Type
 
 ### Votes
+
 #### <u>Upvote post</u>
+
 Adds upvote option to a post for an authenticated user.
 
 **Endpoint**:
+
 ```http
 POST /api/v1/posts/{postId}/vote/up
 ```
+
 **Authentication**: Required
 
 **Path parameters**:
@@ -307,16 +331,19 @@ POST /api/v1/posts/{postId}/vote/up
 | postId    | long | Unique ID of the post to vote on |
 
 **Example request**
+
 ```http
 POST /api/v1/posts/42/vote/up
 ```
 
 **Example response**
+
 ````json
 {
   "count": 6
 }    
 ````
+
 **Response fields**
 
 | Field | Type | Description         |
@@ -324,12 +351,15 @@ POST /api/v1/posts/42/vote/up
 | count | long | Upvotes - downvotes |
 
 #### <u>Downvote post</u>
+
 Adds downvote option to a post for an authenticated user.
 
 **Endpoint**:
+
 ```http
 POST /api/v1/posts/{postId}/vote/down
 ```
+
 **Authentication**: Required
 
 **Path parameters**:
@@ -339,16 +369,19 @@ POST /api/v1/posts/{postId}/vote/down
 | postId    | long | Unique ID of the post to vote on |
 
 **Example request**
+
 ```http
 POST /api/v1/posts/42/vote/down
 ```
 
 **Example response**
+
 ````json
 {
   "count": 4
 }    
 ````
+
 **Response fields**
 
 | Field | Type | Description         |
@@ -356,12 +389,15 @@ POST /api/v1/posts/42/vote/down
 | count | long | Upvotes - downvotes |
 
 #### <u> Get vote count</u>
+
 Returns the current vote count of an existing post
 
 **Endpoint**:
+
 ```http
 GET /api/v1/posts/{postId}/votes/count
 ```
+
 **Authentication**: Not required
 
 **Path parameters**:
@@ -371,24 +407,27 @@ GET /api/v1/posts/{postId}/votes/count
 | postId    | long | Unique ID of the post to get the vote count of |
 
 **Example request**
+
 ```http
 GET /api/v1/posts/42/votes/count
 ```
 
 **Example response**
+
 ````json
 {
   "count": 4
 }    
 ````
+
 **Response fields**
 
 | Field | Type | Description         |
 |-------|------|---------------------|
 | count | long | Upvotes - downvotes |
 
-
 ## Notification API
+
 The notification API is intended to be responsible for any notification functionality in this project.
 
 As of now (End of phase 1) it is not used and will be documented as soon as these endpoints are implemented.
@@ -405,6 +444,7 @@ The Reddit API returns errors in JSON format containing a timestamp and an error
   "message": "Post 42 not found"
 }
 ````
+
 **Fields**
 
 | Field     | Type   | Description                       |
@@ -429,10 +469,13 @@ There is another HTTP Error that is handled by Spring Security and therefore isn
 **401**: Unauthorized - authentication is required but request does not include a valid JWT. (when using e.g. Create Post)
 
 ## Interactive documentation
+
 In the project we have the possibility to use an interactive backend service API documentation generated by SpringDoc OpenAPI with Swagger UI.
 Swagger UI can be used to inspect the projects endpoints, requests, responses and authentication requirements.
-By using the Authorize button in Swagger UI, you get provided with a valid JWT bearer token and get access to authenticated endpoints. 
+By using the Authorize button in Swagger UI, you get provided with a valid JWT bearer token and get access to authenticated endpoints.
+
 ### Reddit API
+
 You can access the Swagger UI while the reddit api service is running locally (port 8081) by putting
 
 ``
@@ -445,7 +488,9 @@ The generated OpenAPI specification is available at:
 ``
 http://localhost:8081/v3/api-docs
 ``
+
 ### Notification API
+
 Is also available when the service running locally (port 8082). Keep in mind that as of now this service is not exposing any endpoints therefore there is no notification specific API operation inside Swagger UI yet.
 
 **Swagger UI**:
@@ -457,4 +502,5 @@ Is also available when the service running locally (port 8082). Keep in mind tha
 ``http://localhost:8082/v3/api-docs``
 
 ### Authentication
+
 The Swagger UI and OpenAPI specification endpoints are publicly accessible and do not require authentication. Other protected endpoints require a valid JWT issued by Keycloak.
