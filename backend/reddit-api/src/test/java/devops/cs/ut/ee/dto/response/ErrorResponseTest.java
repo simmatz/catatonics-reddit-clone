@@ -35,13 +35,8 @@ public class ErrorResponseTest {
 
         String json = objectMapper.writeValueAsString(response);
 
-        assertTrue(json.contains("\"code\":\"MAX_UPLOAD_SIZE_EXCEEDED\""));
+        assertTrue(json.contains("\"code\":\"WRONG\""));
         assertTrue(json.contains("\"details\""));
         assertTrue(json.contains("\"maxFileSize\":5242880"));
-    }
-
-    @Test
-    void failtest() {
-        assertEquals(1, 2);
     }
 }
