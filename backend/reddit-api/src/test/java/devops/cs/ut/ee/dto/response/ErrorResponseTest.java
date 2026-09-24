@@ -1,5 +1,6 @@
 package devops.cs.ut.ee.dto.response;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -37,5 +38,10 @@ public class ErrorResponseTest {
         assertTrue(json.contains("\"code\":\"MAX_UPLOAD_SIZE_EXCEEDED\""));
         assertTrue(json.contains("\"details\""));
         assertTrue(json.contains("\"maxFileSize\":5242880"));
+    }
+
+    @Test
+    void failtest() {
+        assertEquals(1, 2);
     }
 }
