@@ -2,17 +2,14 @@
   <p class="post-item__author">Posted by {{ post().authorName }}</p>
   <h2 class="post-item__title">{{ post().title }}</h2>
   <p class="post-item__body">{{ post().body }}</p>
+
   @if (imageUrl(); as url) {
     <img [alt]="post().title" [src]="url" class="post-item__image"/>
   }
 
   <div class="post-item__votes">
-    @if (authenticated()) {
-      <button (click)="upvote()" [disabled]="voting()" type="button">▲</button>
+      <button (click)="upvote()" [disabled]="!authenticated()" type="button">▲</button>
       <span>{{ voteCount() ?? post().voteCount }}</span>
-      <button (click)="downvote()" [disabled]="voting()" type="button">▼</button>
-    } @else {
-      <span>Log in to vote</span>
-    }
+      <button (click)="downvote()" [disabled]="!authenticated()" type="button">▼</button>
   </div>
 </article>
