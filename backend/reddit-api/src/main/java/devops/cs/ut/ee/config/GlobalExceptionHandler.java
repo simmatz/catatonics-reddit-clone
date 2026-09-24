@@ -4,6 +4,7 @@ import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
+import devops.cs.ut.ee.dto.response.ErrorCode;
 import devops.cs.ut.ee.dto.response.ErrorResponse;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.exception.ForbiddenException;
@@ -33,42 +34,44 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of(message));
+            .body(ErrorResponse.of(ErrorCode.VALIDATION_ERROR, message));
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleEntityNotFound(EntityNotFoundException ex) {
         return ResponseEntity.status(NOT_FOUND)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of(ex.getMessage()));
+            .body(ErrorResponse.of(ErrorCode.ENTITY_NOT_FOUND, ex.getMessage()));
     }
 
     @ExceptionHandler(InvalidCursorException.class)
     public ResponseEntity<ErrorResponse> handleInvalidCursor(InvalidCursorException ex) {
         return ResponseEntity.status(BAD_REQUEST)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of(ex.getMessage()));
+            .body(ErrorResponse.of(ErrorCode.INVALID_CURSOR, ex.getMessage()));
     }
 
     @ExceptionHandler(InvalidFileException.class)
     public ResponseEntity<ErrorResponse> handleInvalidFile(InvalidFileException ex) {
         return ResponseEntity.status(BAD_REQUEST)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of(ex.getMessage()));
+            .body(ErrorResponse.of(ErrorCode.INVALID_FILE, ex.getMessage()));
     }
 
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException ex) {
         return ResponseEntity.status(FORBIDDEN)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of(ex.getMessage()));
+            .body(ErrorResponse.of(ErrorCode.FORBIDDEN, ex.getMessage()));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of("File exceeds the maximum allowed size"));
+            .body(ErrorResponse.of(
+                ErrorCode.MAX_UPLOAD_SIZE_EXCEEDED,
+                "File exceeds the maximum allowed size"));
     }
 
     @ExceptionHandler(RuntimeException.class)
@@ -77,6 +80,8 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse.of("Internal server error"));
+            .body(ErrorResponse.of(
+                ErrorCode.INTERNAL_SERVER_ERROR,
+                "Internal server error"));
     }
 }

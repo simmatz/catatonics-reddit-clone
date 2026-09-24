@@ -1,4 +1,5 @@
 import {Component, computed, inject, input, signal} from '@angular/core';
+import Keycloak from 'keycloak-js';
 import {PostResponse} from '../../../../shared/models/post.model';
 import {PostService} from '../../post.service';
 
@@ -12,12 +13,16 @@ export class PostItemComponent {
   readonly post = input.required<PostResponse>();
   readonly voteCount = signal<number | null>(null);
   readonly voting = signal(false);
+
   private readonly postService = inject(PostService);
   readonly imageUrl = computed(() =>
       this.post().hasImage ? this.postService.getPostImageUrl(this.post().id) : null,
   );
+  private readonly keycloak = inject(Keycloak);
+  readonly authenticated = signal(this.keycloak.authenticated);
 
   upvote(): void {
+    if (!this.keycloak.authenticated) return;
     if (this.voting()) return;
 
     this.voting.set(true);
@@ -34,6 +39,7 @@ export class PostItemComponent {
   }
 
   downvote(): void {
+    if (!this.keycloak.authenticated) return;
     if (this.voting()) return;
 
     this.voting.set(true);

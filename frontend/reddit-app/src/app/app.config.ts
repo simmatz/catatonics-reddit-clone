@@ -1,6 +1,7 @@
 import {provideHttpClient, withInterceptors} from '@angular/common/http';
 import {ApplicationConfig, provideBrowserGlobalErrorListeners} from '@angular/core';
 import {provideRouter} from '@angular/router';
+import {errorInterceptor} from './core/interceptors/error.interceptor';
 import {
   createInterceptorCondition,
   INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
@@ -32,6 +33,6 @@ export const appConfig: ApplicationConfig = {
       provide: INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
       useValue: [bearerTokenCondition],
     },
-    provideHttpClient(withInterceptors([includeBearerTokenInterceptor])),
+    provideHttpClient(withInterceptors([includeBearerTokenInterceptor, errorInterceptor])),
   ],
 };

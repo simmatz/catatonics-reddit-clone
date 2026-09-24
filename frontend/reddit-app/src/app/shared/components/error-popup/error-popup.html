@@ -1,0 +1,17 @@
+@if (errorService.message()) {
+  <div class="error-popup" role="alert">
+    <div class="error-content">
+      <strong>Something went wrong</strong>
+      <p>{{ errorService.message() }}</p>
+    </div>
+
+    <button
+        (click)="errorService.dismiss()"
+        aria-label="Close error message"
+        class="close-button"
+        type="button"
+    >
+      &times;
+    </button>
+  </div>
+}
