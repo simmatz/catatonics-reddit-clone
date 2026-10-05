@@ -1,0 +1,46 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
+
+stages:
+  - validate
+  - bootstrap
+  - deploy
+
+.ssh-job:
+  image: alpine:3
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  variables:
+    SSH_OPTS: "-i $SSH_PRIVATE_KEY -o IdentitiesOnly=yes"
+  before_script:
+    - apk add --no-cache openssh-client rsync
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+    - chmod 600 "$SSH_PRIVATE_KEY"
+
+validate:
+  stage: validate
+  image: docker:cli
+  rules:
+    - if: '$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
+  script:
+    - APP_HOST=example.com docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml config --quiet
+
+bootstrap:
+  extends: .ssh-job
+  stage: bootstrap
+  script:
+    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" 'bash -s' < infra/scripts/bootstrap-vm.sh
+
+deploy:
+  extends: .ssh-job
+  stage: deploy
+  resource_group: production
+  environment:
+    name: production
+    url: https://$APP_HOST
+  script:
+    - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" infra/ "$DEPLOY_USER@$APP_HOST:catdevops26/infra/"
+    - scp $SSH_OPTS "$PROD_ENV_FILE" "$DEPLOY_USER@$APP_HOST:catdevops26/.env"
+    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "chmod 600 catdevops26/.env && cd catdevops26 && docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml --env-file .env up -d traefik whoami"

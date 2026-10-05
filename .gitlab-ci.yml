@@ -33,6 +33,15 @@ trigger:reddit-app:
     include: frontend/reddit-app/.gitlab-ci.yml
     strategy: depend
 
+trigger:infra:
+  stage: trigger
+  rules:
+    - changes:
+        - infra/**/*
+  trigger:
+    include: infra/.gitlab-ci.yml
+    strategy: depend
+
 no-relevant-changes:
   stage: trigger
   rules:
