@@ -42,5 +42,12 @@ deploy:
     url: https://$APP_HOST
   script:
     - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" infra/ "$DEPLOY_USER@$APP_HOST:catdevops26/infra/"
-    - scp $SSH_OPTS "$PROD_ENV_FILE" "$DEPLOY_USER@$APP_HOST:catdevops26/.env"
+    - |
+      # Add a variable name here when a deployed service needs it
+      for name in APP_HOST; do
+        value="$(printenv "$name")"
+        [ -n "$value" ] || { echo "Missing CI variable: $name"; exit 1; }
+        printf '%s=%s\n' "$name" "$value" >> prod.env
+      done
+    - scp $SSH_OPTS prod.env "$DEPLOY_USER@$APP_HOST:catdevops26/.env"
     - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "chmod 600 catdevops26/.env && cd catdevops26 && docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml --env-file .env up -d traefik whoami"
