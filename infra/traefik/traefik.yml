@@ -24,7 +24,6 @@ certificatesResolvers:
   letsencrypt:
     acme:
       email: selihov@ut.ee
-      storage: /letsencrypt/acme-staging.json
-      caServer: https://acme-staging-v02.api.letsencrypt.org/directory
+      storage: /letsencrypt/acme.json
       httpChallenge:
         entryPoint: web
