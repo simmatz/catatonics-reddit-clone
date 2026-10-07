@@ -39,6 +39,9 @@ The application itself consists out of three independently deployable services:
 Supporting infrastructure is provided through Docker Compose.
 
 For more detailed infos about techstack and structure see [here](docs/project/techstackAndStructure.md)
+## Test Coverage
+
+[![coverage report](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26/badges/main/coverage.svg)](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26/-/commits/main)
 
 ## Architecture
 
