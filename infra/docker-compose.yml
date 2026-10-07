@@ -86,34 +86,6 @@ services:
     networks:
       - reddit
 
-  traefik:
-    image: traefik
-    container_name: "traefik"
-    restart: unless-stopped
-    command:
-      - "--api.insecure=true" # remove it when deploying to production
-      - "--providers.docker=true"
-      - "--providers.docker.exposedbydefault=false"
-      - "--entrypoints.web.address=:80"
-    ports:
-      - "80:80"
-      - "8080:8080"
-    volumes:
-      - "/var/run/docker.sock:/var/run/docker.sock:ro"
-    networks:
-      - reddit
-
-  whoami:
-    image: "containous/whoami"
-    container_name: "whoami"
-    restart: unless-stopped
-    networks:
-      - reddit
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.whoami.rule=Host(`whoami.localhost`)"
-      - "traefik.http.routers.whoami.entrypoints=web"
-
   silo:
     image: pgsty/silo
     container_name: silo
