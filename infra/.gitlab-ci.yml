@@ -12,8 +12,12 @@ stages:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   variables:
-    SSH_OPTS: "-i $SSH_PRIVATE_KEY -o IdentitiesOnly=yes"
+    SSH_OPTS: "-i $SSH_PRIVATE_KEY -o IdentitiesOnly=yes -o BatchMode=yes"
   before_script:
+    - |
+      for name in SSH_PRIVATE_KEY SSH_KNOWN_HOSTS DEPLOY_USER APP_HOST; do
+        [ -n "$(printenv "$name")" ] || { echo "Missing CI variable: $name"; exit 1; }
+      done
     - apk add --no-cache openssh-client rsync
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
