@@ -44,6 +44,8 @@ deploy:
   environment:
     name: production
     url: https://$APP_HOST
+  variables:
+    COMPOSE: "docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml --env-file .env"
   script:
     - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" infra/ "$DEPLOY_USER@$APP_HOST:catdevops26/infra/"
     - |
@@ -54,4 +56,4 @@ deploy:
         printf '%s=%s\n' "$name" "$value" >> prod.env
       done
     - scp $SSH_OPTS prod.env "$DEPLOY_USER@$APP_HOST:catdevops26/.env"
-    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "chmod 600 catdevops26/.env && cd catdevops26 && docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml --env-file .env up -d traefik whoami"
+    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "chmod 600 catdevops26/.env && cd catdevops26 && $COMPOSE up -d traefik whoami && $COMPOSE up -d --force-recreate --no-deps traefik"
