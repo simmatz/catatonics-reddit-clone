@@ -49,11 +49,10 @@ deploy:
   script:
     - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" infra/ "$DEPLOY_USER@$APP_HOST:catdevops26/infra/"
     - |
-      # Add a variable name here when a deployed service needs it
-      for name in APP_HOST; do
+      for name in $(grep -ohE '\$\{[A-Z_]+' infra/docker-compose*.yml | tr -d '${' | sort -u); do
         value="$(printenv "$name")"
         [ -n "$value" ] || { echo "Missing CI variable: $name"; exit 1; }
         printf '%s=%s\n' "$name" "$value" >> prod.env
       done
     - scp $SSH_OPTS prod.env "$DEPLOY_USER@$APP_HOST:catdevops26/.env"
-    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "chmod 600 catdevops26/.env && cd catdevops26 && $COMPOSE up -d traefik whoami && $COMPOSE up -d --force-recreate --no-deps traefik"
+    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "chmod 600 catdevops26/.env && cd catdevops26 && $COMPOSE up -d && $COMPOSE up -d --force-recreate --no-deps traefik"
