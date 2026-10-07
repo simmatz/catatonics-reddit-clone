@@ -3,7 +3,7 @@ name: catdevops26
 services:
   reddit_db:
     container_name: reddit_db
-    image: postgres
+    image: postgres:18.6
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -28,7 +28,7 @@ services:
       - reddit
 
   rabbitmq:
-    image: rabbitmq
+    image: rabbitmq:4.3.6
     container_name: reddit-rabbitmq
     command: rabbitmq-server
     restart: unless-stopped
@@ -44,7 +44,7 @@ services:
       - reddit
 
   reddit-keycloak:
-    image: quay.io/keycloak/keycloak
+    image: quay.io/keycloak/keycloak:26.8
     container_name: reddit-keycloak
     environment:
       KC_DB: postgres
@@ -74,7 +74,7 @@ services:
       - reddit
 
   reddit_keycloak_db:
-    image: postgres:18
+    image: postgres:18.6
     container_name: reddit_keycloak_db
     restart: unless-stopped
     volumes:
@@ -87,7 +87,7 @@ services:
       - reddit
 
   silo:
-    image: pgsty/silo
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z
     container_name: silo
     restart: unless-stopped
     command: server /data --console-address ":9001"
