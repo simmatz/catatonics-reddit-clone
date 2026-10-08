@@ -29,6 +29,9 @@ trigger:notification-service-api:
 
 trigger:reddit-app:
   stage: trigger
+  needs:
+    - job: trigger:infra
+      optional: true
   rules:
     - changes:
         - frontend/reddit-app/**/*
