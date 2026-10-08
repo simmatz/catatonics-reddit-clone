@@ -1,11 +1,9 @@
-// Placeholder until reddit-api/Keycloak have real production URLs - no Dockerfile/deploy
-// for reddit-app yet (see docs/project/techstackAndStructure.md). Fill in before shipping
-// a production build; left obviously invalid on purpose so a forgotten config fails loudly
-// instead of silently pointing at someone's localhost.
+// Production: API and Keycloak are served from the same origin behind Traefik
+// (/api/v1 and /auth), so no domain is baked into the build.
 export const environment = {
-  apiBaseUrl: 'TODO-set-production-api-base-url',
+  apiBaseUrl: '/api/v1',
   keycloak: {
-    url: 'TODO-set-production-keycloak-url',
+    url: `${window.location.origin}/auth`,
     realm: 'reddit',
     clientId: 'reddit-app',
   },

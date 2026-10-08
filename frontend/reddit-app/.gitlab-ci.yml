@@ -1,3 +1,6 @@
+include:
+  - local: .gitlab/ci/ssh-deploy.yml
+
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
@@ -6,6 +9,7 @@ stages:
   - lint
   - build
   - test
+  - deploy
 
 variables:
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm-cache"
@@ -39,3 +43,15 @@ test:
   stage: test
   script:
     - npm test
+
+deploy:
+  extends: .ssh-job
+  stage: deploy
+  resource_group: production
+  environment:
+    name: production
+    url: https://$APP_HOST
+  script:
+    - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" infra/ "$DEPLOY_USER@$APP_HOST:catdevops26/infra/"
+    - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" frontend/reddit-app/ "$DEPLOY_USER@$APP_HOST:catdevops26/frontend/reddit-app/"
+    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "bash catdevops26/infra/scripts/deploy-app.sh reddit-app"

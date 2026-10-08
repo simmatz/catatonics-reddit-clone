@@ -63,6 +63,27 @@ services:
       - "traefik.http.routers.reddit-api.tls.certresolver=letsencrypt"
       - "traefik.http.services.reddit-api.loadbalancer.server.port=8081"
 
+  reddit-app:
+    profiles: [ apps ]
+    build:
+      context: ../frontend/reddit-app
+    container_name: reddit-app
+    restart: unless-stopped
+    networks:
+      - reddit
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.reddit-app.rule=Host(`${APP_HOST}`)"
+      - "traefik.http.routers.reddit-app.entrypoints=websecure"
+      - "traefik.http.routers.reddit-app.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.reddit-app.priority=1"
+      - "traefik.http.services.reddit-app.loadbalancer.server.port=80"
+
   reddit_db:
     ports: !reset []
   rabbitmq:
