@@ -1,3 +1,6 @@
+include:
+  - local: .gitlab/ci/ssh-deploy.yml
+
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
@@ -6,6 +9,7 @@ stages:
   - checkstyle
   - assemble
   - test
+  - deploy
 
 variables:
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
@@ -74,3 +78,15 @@ test:
         path: backend/reddit-api/build/reports/jacoco/test/jacocoTestReport.xml
     paths:
       - backend/reddit-api/build/reports/jacoco/test/jacocoTestReport.xml
+
+deploy:
+  extends: .ssh-job
+  stage: deploy
+  resource_group: production
+  environment:
+    name: production
+    url: https://$APP_HOST
+  script:
+    - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" infra/ "$DEPLOY_USER@$APP_HOST:catdevops26/infra/"
+    - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" backend/reddit-api/ "$DEPLOY_USER@$APP_HOST:catdevops26/backend/reddit-api/"
+    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "bash catdevops26/infra/scripts/deploy-app.sh reddit-api"
