@@ -44,10 +44,17 @@ services:
       REDDIT_APP_PASSWORD: ${REDDIT_APP_PASSWORD}
       REDDIT_MIGRATOR_PASSWORD: ${REDDIT_MIGRATOR_PASSWORD}
       STORAGE_ENDPOINT: http://silo:9000
+      STORAGE_BUCKET: ${STORAGE_BUCKET}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       KEYCLOAK_ISSUER_URI: https://${APP_HOST}/auth/realms/reddit
       CORS_ALLOWED_ORIGINS: https://${APP_HOST}
+    healthcheck:
+      test: [ "CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8081'" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.reddit-api.rule=Host(`${APP_HOST}`) && PathPrefix(`/api/v1`)"
