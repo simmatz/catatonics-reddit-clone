@@ -39,7 +39,32 @@ test:
   script:
     - cd backend/reddit-api
     - ./gradlew --no-daemon --console=plain test jacocoTestReport
-  coverage: '/Total.*?([0-9]{1,3})%/'
+    - |
+      awk '
+        {
+          line = $0
+          while (match(line, /<counter type="INSTRUCTION" missed="[0-9]+" covered="[0-9]+"\/>/)) {
+            counter = substr(line, RSTART, RLENGTH)
+            line = substr(line, RSTART + RLENGTH)
+          }
+        }
+        END {
+          if (counter == "") {
+            print "No coverage data found"
+            exit 1
+          }
+          split(counter, values, "\"")
+          missed = values[4]
+          covered = values[6]
+          total = missed + covered
+          if (total == 0) {
+            print "No coverage data found"
+            exit 1
+          }
+          printf "Total coverage: %.2f%%\n", 100 * covered / total
+        }
+      ' build/reports/jacoco/test/jacocoTestReport.xml
+  coverage: '/Total coverage: ([0-9]+(?:\.[0-9]+)?)%/'
   artifacts:
     name: "coverage-report-reddit-api-${CI_COMMIT_REF_NAME}"
     expire_in: 30 days
