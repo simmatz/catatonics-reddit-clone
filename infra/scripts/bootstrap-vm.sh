@@ -9,7 +9,7 @@ command -v docker >/dev/null 2>&1 || curl -fsSL https://get.docker.com | sudo sh
 sudo systemctl enable --now docker
 sudo usermod -aG docker "$USER"
 
-if ! swapon --show=NAME --noheadings | grep -qx /swapfile; then
+if ! grep -q '^/swapfile ' /proc/swaps; then
   sudo fallocate -l 1G /swapfile
   sudo chmod 600 /swapfile
   sudo mkswap /swapfile
