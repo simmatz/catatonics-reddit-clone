@@ -48,6 +48,7 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       KEYCLOAK_ISSUER_URI: https://${APP_HOST}/auth/realms/reddit
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://reddit-keycloak:8080/auth/realms/reddit/protocol/openid-connect/certs
       CORS_ALLOWED_ORIGINS: https://${APP_HOST}
     healthcheck:
       test: [ "CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8081'" ]
@@ -67,7 +68,29 @@ services:
   rabbitmq:
     ports: !reset []
   reddit-keycloak:
+    command: !override [ "start", "--import-realm" ]
     ports: !reset []
+    environment: !override
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://reddit_keycloak_db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: https://${APP_HOST}/auth
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      JAVA_OPTS_KC_HEAP: "-Xms128m -Xmx512m"
+      APP_HOST: ${APP_HOST}
+    volumes: !override
+      - ./keycloak/realm-reddit-prod.json:/opt/keycloak/data/import/realm-reddit.json:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.keycloak.rule=Host(`${APP_HOST}`) && (PathPrefix(`/auth/realms/reddit`) || PathPrefix(`/auth/resources`))"
+      - "traefik.http.routers.keycloak.entrypoints=websecure"
+      - "traefik.http.routers.keycloak.tls.certresolver=letsencrypt"
+      - "traefik.http.services.keycloak.loadbalancer.server.port=8080"
   silo:
     ports: !reset []
 
