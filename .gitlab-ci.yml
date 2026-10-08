@@ -8,6 +8,9 @@ stages:
 
 trigger:reddit-api:
   stage: trigger
+  needs:
+    - job: trigger:infra
+      optional: true
   rules:
     - changes:
         - backend/reddit-api/**/*
