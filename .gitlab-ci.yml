@@ -53,3 +53,31 @@ no-relevant-changes:
     - when: always
   script:
     - echo "No changes in reddit-api, notification-service-api, or reddit-app — nothing to run."
+
+reddit-api-coverage:
+  stage: trigger
+  image: eclipse-temurin:25-jdk
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - cd backend/reddit-api
+    - ./gradlew --no-daemon --console=plain test jacocoTestReport
+    - |
+      awk '
+        {
+          line = $0
+          while (match(line, /<counter type="INSTRUCTION" missed="[0-9]+" covered="[0-9]+"\/>/)) {
+            counter = substr(line, RSTART, RLENGTH)
+            line = substr(line, RSTART + RLENGTH)
+          }
+        }
+        END {
+          if (counter == "") exit 1
+          split(counter, values, "\"")
+          missed = values[4]
+          covered = values[6]
+          if (missed + covered == 0) exit 1
+          printf "Total coverage: %.2f%%\n", 100 * covered / (missed + covered)
+        }
+      ' build/reports/jacoco/test/jacocoTestReport.xml
+  coverage: '/Total coverage: ([0-9]+(?:\.[0-9]+)?)%/'
