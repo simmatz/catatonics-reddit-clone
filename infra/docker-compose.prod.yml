@@ -25,6 +25,36 @@ services:
       - "traefik.http.routers.whoami.entrypoints=websecure"
       - "traefik.http.routers.whoami.tls.certresolver=letsencrypt"
 
+  reddit-api:
+    profiles: [ apps ]
+    build:
+      context: ../backend/reddit-api
+    container_name: reddit-api
+    restart: unless-stopped
+    depends_on:
+      - reddit_db
+      - silo
+    networks:
+      - reddit
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx384m"
+      DB_HOST: reddit_db
+      DB_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      REDDIT_APP_PASSWORD: ${REDDIT_APP_PASSWORD}
+      REDDIT_MIGRATOR_PASSWORD: ${REDDIT_MIGRATOR_PASSWORD}
+      STORAGE_ENDPOINT: http://silo:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      KEYCLOAK_ISSUER_URI: https://${APP_HOST}/auth/realms/reddit
+      CORS_ALLOWED_ORIGINS: https://${APP_HOST}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.reddit-api.rule=Host(`${APP_HOST}`) && PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.reddit-api.entrypoints=websecure"
+      - "traefik.http.routers.reddit-api.tls.certresolver=letsencrypt"
+      - "traefik.http.services.reddit-api.loadbalancer.server.port=8081"
+
   reddit_db:
     ports: !reset []
   rabbitmq:
