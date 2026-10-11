@@ -36,8 +36,8 @@ flowchart TD
     classDef db fill:#2e6295,stroke:#1c3f5c,color:#fff
 ```
 
-Traefik is the only container exposed publicly alongside Keycloak and the SPA - `reddit-api`, `notification-service-api`, Postgres, RabbitMQ and
-Silo have no public port. Each backend service still validates the JWT itself against Keycloak's JWKS endpoint, so a network-isolation
+Traefik is the only container with public ports (80/443). The SPA, the API (`/api/v1`) and Keycloak (`/auth/realms/reddit`) are reached through it;
+Postgres, RabbitMQ and Silo have no public port. Each backend service still validates the JWT itself against Keycloak's JWKS endpoint, so a network-isolation
 misconfiguration alone isn't enough to grant access without a valid token.
 
 **Notification delivery**: `reddit-api` publishes a domain event (`post.liked`, `post.commented`) to RabbitMQ instead of calling

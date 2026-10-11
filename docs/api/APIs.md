@@ -29,11 +29,15 @@ env var, set once in the root `.env`, that both services' `application.yml` read
 `${KEYCLOAK_ISSUER_URI}` (the fallback default is why this works even when running as local Gradle
 processes that don't load `.env` themselves).
 
-The `reddit` realm is provisioned automatically on Keycloak startup via `infra/keycloak/realm-reddit.json`
-(`start-dev --import-realm`) - no manual admin-console clicking required. It includes:
+The `reddit` realm is provisioned automatically on Keycloak startup (`--import-realm`) - no manual admin-console clicking required.
+Locally, Keycloak runs in dev mode with `infra/keycloak/realm-reddit.json`, which includes:
 
 - a public client `reddit-app` (for the future Angular SPA login flow, redirect to `http://localhost:4200`)
 - a test user (`testuser` / `testuser`) for local testing of protected endpoints without building the login flow first
+
+In production Keycloak runs in production mode under `/auth` and uses `infra/keycloak/realm-reddit-prod.json`: no test user,
+self-registration enabled, password policy (8+ characters, upper/lower case, digit, special character), redirect URIs only for the
+production host. The realm is imported only when it does not exist yet; to re-import it, delete the Keycloak database volume.
 
 Protected endpoints require a Bearer token. Public endpoints are explicitly permitted by the application's security configuration.
 
