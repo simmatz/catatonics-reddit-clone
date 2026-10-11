@@ -38,28 +38,6 @@ Rules:
 - A variable reaches a container only if it is also listed in the `environment:` of that service in `docker-compose.prod.yml`.
 - Do not change database names and passwords after the first start: Postgres and Keycloak apply them only when their data is created.
 
-## One-time setup
-
-1. Create the VM in ETAIS. Security groups: `default`, `ssh`, and inbound 80 and 443. Nothing else.
-2. Create a deploy key and add its public part to `~/.ssh/authorized_keys` of the VM user:
-
-```bash
-ssh-keygen -t ed25519 -C "gitlab-ci-deploy" -f ~/.ssh/catvm_deploy -N ""
-```
-
-3. Create the GitLab variables above. Make sure `main` is a protected branch.
-4. Merge into `main`. The infra pipeline installs Docker, creates a swap file and starts everything.
-
-## Check after a deploy
-
-```bash
-curl -s "https://catvm.cloud.ut.ee/api/v1/posts?limit=2"
-curl -s https://catvm.cloud.ut.ee/auth/realms/reddit/.well-known/openid-configuration
-ssh <vm> docker ps --format '{{.Names}}: {{.Status}}'
-```
-
-Then open the site, register, log in and create a post.
-
 ## Troubleshooting
 
 | Problem                                           | What to do                                                                                                                                                    |
