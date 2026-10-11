@@ -18,7 +18,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
-        "/actuator/health",
+        "/actuator/health/**",
         "/v3/api-docs/**",
         "/swagger-ui/**",
         "/swagger-ui.html",

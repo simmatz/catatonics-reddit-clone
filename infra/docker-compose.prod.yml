@@ -13,18 +13,6 @@ services:
     networks:
       - reddit
 
-  whoami:
-    image: traefik/whoami:v1.12.0
-    container_name: whoami
-    restart: unless-stopped
-    networks:
-      - reddit
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.whoami.rule=Host(`${APP_HOST:?APP_HOST is required}`) && PathPrefix(`/whoami`)"
-      - "traefik.http.routers.whoami.entrypoints=websecure"
-      - "traefik.http.routers.whoami.tls.certresolver=letsencrypt"
-
   reddit-api:
     profiles: [ apps ]
     build:
@@ -32,8 +20,10 @@ services:
     container_name: reddit-api
     restart: unless-stopped
     depends_on:
-      - reddit_db
-      - silo
+      reddit_db:
+        condition: service_healthy
+      silo:
+        condition: service_healthy
     networks:
       - reddit
     environment:
@@ -51,7 +41,7 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://reddit-keycloak:8080/auth/realms/reddit/protocol/openid-connect/certs
       CORS_ALLOWED_ORIGINS: https://${APP_HOST}
     healthcheck:
-      test: [ "CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8081'" ]
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == 'HTTP/1.'?' 200'* ]]" ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -103,12 +93,19 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       JAVA_OPTS_KC_HEAP: "-Xms128m -Xmx512m"
+      KC_HEALTH_ENABLED: "true"
       APP_HOST: ${APP_HOST}
+    healthcheck:
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /auth/health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == 'HTTP/1.'?' 200'* ]]" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
     volumes: !override
       - ./keycloak/realm-reddit-prod.json:/opt/keycloak/data/import/realm-reddit.json:ro
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.keycloak.rule=Host(`${APP_HOST}`) && (PathPrefix(`/auth/realms/reddit`) || PathPrefix(`/auth/resources`))"
+      - "traefik.http.routers.keycloak.rule=Host(`${APP_HOST:?APP_HOST is required}`) && (PathPrefix(`/auth/realms/reddit`) || PathPrefix(`/auth/resources`))"
       - "traefik.http.routers.keycloak.entrypoints=websecure"
       - "traefik.http.routers.keycloak.tls.certresolver=letsencrypt"
       - "traefik.http.services.keycloak.loadbalancer.server.port=8080"
