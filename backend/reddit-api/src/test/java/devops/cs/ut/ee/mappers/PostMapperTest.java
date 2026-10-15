@@ -19,10 +19,9 @@ class PostMapperTest {
         subreddit.setId(1L);
         subreddit.setName("gradle");
         var authorId = UUID.randomUUID();
-        var authorName = "user";
-        var request = new CreatePostRequest("Title", "Body", 1L);
+        var request = new CreatePostRequest("Title", "Body", 1L, "user", false);
 
-        var post = postMapper.toEntity(request, subreddit, authorId, authorName);
+        var post = postMapper.toEntity(request, subreddit, authorId);
 
         assertThat(post.getTitle()).isEqualTo("Title");
         assertThat(post.getBody()).isEqualTo("Body");
@@ -59,5 +58,16 @@ class PostMapperTest {
         assertThat(response.voteCount()).isEqualTo(7L);
         assertThat(response.hasImage()).isTrue();
         assertThat(response.createdAt()).isEqualTo(createdAt);
+    }
+
+    @Test
+    void toEntity_usesAnonymousWhenAuthorNameIsBlank() {
+        var subreddit = new Subreddit();
+        var authorId = UUID.randomUUID();
+        var request = new CreatePostRequest("Title", "Body", 1L, "   ", false);
+
+        var post = postMapper.toEntity(request, subreddit, authorId);
+
+        assertThat(post.getAuthorName()).isEqualTo("anonymous");
     }
 }
