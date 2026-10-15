@@ -19,7 +19,7 @@ class PostMapperTest {
         subreddit.setId(1L);
         subreddit.setName("gradle");
         var authorId = UUID.randomUUID();
-        var request = new CreatePostRequest("Title", "Body", 1L, "user");
+        var request = new CreatePostRequest("Title", "Body", 1L, "user", false);
 
         var post = postMapper.toEntity(request, subreddit, authorId);
 
@@ -64,7 +64,7 @@ class PostMapperTest {
     void toEntity_usesAnonymousWhenAuthorNameIsBlank() {
         var subreddit = new Subreddit();
         var authorId = UUID.randomUUID();
-        var request = new CreatePostRequest("Title", "Body", 1L, "   ");
+        var request = new CreatePostRequest("Title", "Body", 1L, "   ", false);
 
         var post = postMapper.toEntity(request, subreddit, authorId);
 
