@@ -33,7 +33,7 @@ public class PostService {
     private final PostMapper postMapper;
 
     @Transactional
-    public PostResponse createPost(CreatePostRequest request, UUID authorId) {
+    public PostResponse createPost(CreatePostRequest request, UUID authorId, String authorName) {
         var subreddit = subredditRepository
             .findById(request.subredditId())
             .orElseThrow(
@@ -41,12 +41,21 @@ public class PostService {
                     new EntityNotFoundException(
                         String.format("Subreddit %s not found", request.subredditId())));
 
-        var saved = postRepository.save(postMapper.toEntity(request, subreddit, authorId));
+        var displayName = resolveAuthorName(authorName);
+        var saved = postRepository.save(postMapper.toEntity(request, subreddit, authorId, displayName));
 
         // A post can't have votes or an image before it exists, so both start at their
         // empty defaults; the image is attached via a separate follow-up call.
         return postMapper.toResponse(saved, 0L, false);
     }
+
+    private static String resolveAuthorName(String usernameFromToken) {
+        if (usernameFromToken == null || usernameFromToken.isBlank()) {
+            throw new IllegalStateException("JWT is missing the 'preferred_username' claim");
+        }
+        return usernameFromToken.trim();
+    }
+
 
     @Transactional(readOnly = true)
     public PostResponse getPost(Long postId) {

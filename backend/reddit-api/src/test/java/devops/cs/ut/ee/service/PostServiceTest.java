@@ -56,12 +56,13 @@ class PostServiceTest {
 
     @Test
     void createPost_throwsEntityNotFoundException_whenSubredditDoesNotExist() {
-        var request = new CreatePostRequest("Title", "Body", 1L, "user");
+        var request = new CreatePostRequest("Title", "Body", 1L);
         var authorId = UUID.randomUUID();
+        var authorName = "user";
 
         when(subredditRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> postService.createPost(request, authorId))
+        assertThatThrownBy(() -> postService.createPost(request, authorId, authorName))
             .isInstanceOf(EntityNotFoundException.class)
             .hasMessage("Subreddit 1 not found");
 
@@ -72,7 +73,8 @@ class PostServiceTest {
     void createPost_savesAndReturnsMappedResponse_whenSubredditExists() {
         var subreddit = new Subreddit();
         var authorId = UUID.randomUUID();
-        var request = new CreatePostRequest("Title", "Body", 1L, "user");
+        var authorName = "user";
+        var request = new CreatePostRequest("Title", "Body", 1L);
         var entityToSave = Post.builder().title("Title").body("Body").build();
         var savedEntity = Post.builder().title("Title").body("Body").build();
         var expectedResponse = PostResponse.builder().id(42L).title("Title").body("Body").build();
@@ -84,11 +86,11 @@ class PostServiceTest {
         savedEntity.setSubreddit(subreddit);
 
         when(subredditRepository.findById(1L)).thenReturn(Optional.of(subreddit));
-        when(postMapper.toEntity(request, subreddit, authorId)).thenReturn(entityToSave);
+        when(postMapper.toEntity(request, subreddit, authorId, authorName)).thenReturn(entityToSave);
         when(postRepository.save(entityToSave)).thenReturn(savedEntity);
         when(postMapper.toResponse(savedEntity, 0L, false)).thenReturn(expectedResponse);
 
-        var result = postService.createPost(request, authorId);
+        var result = postService.createPost(request, authorId, authorName);
 
         assertThat(result).isEqualTo(expectedResponse);
     }
