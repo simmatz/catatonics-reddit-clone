@@ -12,11 +12,10 @@ import {validateImageFile} from '../../../shared/validators/image-file.validator
   styleUrl: './create-post.component.scss',
 })
 export class CreatePostComponent {
-  // Hardcoded subbredit ID as for now subreddit category functionality is yet not implemented.
+  // Hardcoded subreddit ID as for now subreddit category functionality is yet not implemented.
   // TODO: Replace with selected subreddit when subreddit picker is implemented
   readonly allSubredditId = 1;
 
-  authorName = '';
   title = '';
   body = null;
   subredditId = this.allSubredditId;
@@ -61,7 +60,7 @@ export class CreatePostComponent {
     this.errorMessage.set(null);
 
     this.postService
-        .createPost({authorName: this.authorName, title: this.title, body: this.body, subredditId: this.subredditId})
+        .createPost({title: this.title, body: this.body, subredditId: this.subredditId})
         .subscribe({
           next: (post) => {
             const image = this.selectedImage();
