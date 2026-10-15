@@ -23,18 +23,26 @@ public class PostMapper {
             .subreddit(subreddit)
             .authorId(authorId)
             .authorName(authorName)
+            .anonymous(request.anonymous())
             .title(request.title())
             .body(request.body())
             .build();
     }
 
     public PostResponse toResponse(Post post, long voteCount, boolean hasImage) {
+        String authorName = post.getAuthorName();
+        UUID authorId = post.getAuthorId();
+        if (post.isAnonymous()) {
+            authorName = "anonymous";
+            authorId = null;
+        }
+
         return PostResponse.builder()
             .id(post.getId())
             .title(post.getTitle())
             .body(post.getBody())
-            .authorId(post.getAuthorId())
-            .authorName(post.getAuthorName())
+            .authorId(authorId)
+            .authorName(authorName)
             .subredditName(post.getSubreddit().getName())
             .voteCount(voteCount)
             .hasImage(hasImage)

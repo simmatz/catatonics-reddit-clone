@@ -27,6 +27,9 @@ public record CreatePostRequest(
 
     @Schema(description = "Optional display name", example = "user")
     @Size(max = 25)
-    String authorName
+    String authorName,
+
+    @Schema(description = "Choice if the post is anonymous", example = "true")
+    boolean anonymous
 ) {
 }
