@@ -45,8 +45,8 @@ public class PostController {
     @Operation(
         summary = "Create a text post",
         description =
-            "Creates a new post in the given subreddit. The author is taken from the caller's "
-                + "JWT 'sub' claim, not from the request body.")
+            "Creates a new post in the given subreddit. The authorID is taken from the caller's "
+                + "JWT 'sub' claim, not from the request body.AuthorName comes from the 'preferred_username' claim")
     @ApiResponses({
         @ApiResponse(
             responseCode = "201",
@@ -71,7 +71,8 @@ public class PostController {
         @AuthenticationPrincipal Jwt jwt
     ) {
         var authorId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
-        return postService.createPost(request, authorId);
+        var authorName = jwt.getClaimAsString("preferred_username");
+        return postService.createPost(request, authorId, authorName);
     }
 
     @GetMapping

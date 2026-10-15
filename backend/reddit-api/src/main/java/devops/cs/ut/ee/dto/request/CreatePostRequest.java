@@ -23,10 +23,6 @@ public record CreatePostRequest(
 
     @Schema(description = "Id of the subreddit this post is created in", example = "1")
     @NotNull
-    Long subredditId,
-
-    @Schema(description = "Optional display name", example = "user")
-    @Size(max = 25)
-    String authorName
+    Long subredditId
 ) {
 }

@@ -2,7 +2,6 @@ export interface CreatePostRequest {
   title: string;
   body: string | null;
   subredditId: number;
-  authorName?: string;
 }
 
 export interface PostResponse {
