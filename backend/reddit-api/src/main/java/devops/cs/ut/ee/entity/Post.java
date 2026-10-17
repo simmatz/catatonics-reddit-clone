@@ -35,7 +35,7 @@ public class Post extends BaseEntity {
 
     @Builder.Default
     @Column (nullable = false)
-    private boolean anonymous = false;
+    private Boolean anonymous = false;
 
     @Column(nullable = false, length = 300)
     private String title;

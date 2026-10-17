@@ -26,6 +26,6 @@ public record CreatePostRequest(
     Long subredditId,
 
     @Schema(description = "Choice if the post is anonymous", example = "true")
-    boolean anonymous
+    Boolean anonymous
 ) {
 }

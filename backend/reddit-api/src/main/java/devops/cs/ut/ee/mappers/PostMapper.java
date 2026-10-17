@@ -26,7 +26,7 @@ public class PostMapper {
     public PostResponse toResponse(Post post, long voteCount, boolean hasImage) {
         String authorName = post.getAuthorName();
         UUID authorId = post.getAuthorId();
-        if (post.isAnonymous()) {
+        if (Boolean.TRUE.equals(post.getAnonymous())) {
             authorName = "anonymous";
             authorId = null;
         }
