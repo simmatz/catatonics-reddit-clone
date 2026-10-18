@@ -5,9 +5,10 @@ import {ErrorPopup} from './shared/components/error-popup/error-popup';
 import {SignUpButton} from './shared/components/buttons/signup/signup-button.component';
 import {LoginButton} from './shared/components/buttons/login/login-button.component';
 import {LogoutButton} from './shared/components/buttons/logout/logout-button.component';
+import {CreatePostButton} from './shared/components/buttons/create-post/create-post-button.component';
 
 @Component({
-  imports: [RouterLink, RouterOutlet, ErrorPopup, SignUpButton, LoginButton, LogoutButton],
+  imports: [RouterLink, RouterOutlet, ErrorPopup, SignUpButton, LoginButton, LogoutButton, CreatePostButton],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
