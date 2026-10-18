@@ -8,8 +8,12 @@
   }
 
   <div class="post-item__votes">
-    <button (click)="upvote()" [disabled]="!authenticated()" type="button">▲</button>
+    <button (click)="upvote()" type="button">▲</button>
     <span>{{ voteCount() ?? post().voteCount }}</span>
-    <button (click)="downvote()" [disabled]="!authenticated()" type="button">▼</button>
+    <button (click)="downvote()" type="button">▼</button>
   </div>
+
+  @if (showLoginModal()) {
+    <app-login-modal (closed)="showLoginModal.set(false)"/>
+  }
 </article>

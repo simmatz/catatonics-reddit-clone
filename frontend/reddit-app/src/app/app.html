@@ -3,11 +3,11 @@
 
   <div class="site-header__actions">
     @if (authenticated()) {
-      <a class="btn btn--outline" routerLink="/create">Create Post</a>
-      <button (click)="logout()" class="btn btn--primary" type="button">Log Out</button>
+      <app-create-post-button/>
+      <app-logout-button/>
     } @else {
-      <button (click)="signUp()" class="btn btn--outline" type="button">Sign Up</button>
-      <button (click)="login()" class="btn btn--primary" type="button">Log In</button>
+      <app-signup-button/>
+      <app-login-button/>
     }
   </div>
 </header>

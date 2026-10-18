@@ -1,0 +1,10 @@
+<div class="backdrop" (click)="closed.emit()">
+  <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <h2> Login to proceed</h2>
+    <p>For this action you need to login</p>
+    <div class="button-actions">
+      <app-signup-button></app-signup-button>
+      <app-login-button></app-login-button>
+    </div>
+  </div>
+</div>

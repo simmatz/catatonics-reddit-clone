@@ -2,27 +2,36 @@ import {Component, computed, inject, input, signal} from '@angular/core';
 import Keycloak from 'keycloak-js';
 import {PostResponse} from '../../../../shared/models/post.model';
 import {PostService} from '../../post.service';
+import {LoginModalComponent} from '../../../../shared/components/login-modal/login-modal.component';
 
 @Component({
   selector: 'app-post-item',
   templateUrl: './post-item.component.html',
   styleUrl: './post-item.component.scss',
+  imports: [
+    LoginModalComponent
+  ]
 })
 export class PostItemComponent {
 
   readonly post = input.required<PostResponse>();
   readonly voteCount = signal<number | null>(null);
   readonly voting = signal(false);
+  readonly showLoginModal = signal(false);
 
   private readonly postService = inject(PostService);
+  protected readonly keycloak = inject(Keycloak);
+
   readonly imageUrl = computed(() =>
       this.post().hasImage ? this.postService.getPostImageUrl(this.post().id) : null,
   );
-  private readonly keycloak = inject(Keycloak);
-  readonly authenticated = signal(this.keycloak.authenticated);
 
   upvote(): void {
-    if (!this.keycloak.authenticated) return;
+    if (!this.keycloak.authenticated) {
+      this.showLoginModal.set(true);
+      return;
+    }
+
     if (this.voting()) return;
 
     this.voting.set(true);
@@ -39,7 +48,11 @@ export class PostItemComponent {
   }
 
   downvote(): void {
-    if (!this.keycloak.authenticated) return;
+    if (!this.keycloak.authenticated) {
+      this.showLoginModal.set(true);
+      return;
+    }
+
     if (this.voting()) return;
 
     this.voting.set(true);
