@@ -14,11 +14,6 @@
   </div>
 
   @if (showLoginModal()) {
-    <app-login-modal
-        (login)="keycloak.login()"
-        (signup)="keycloak.register()"
-        (closed)="showLoginModal.set(false)"
-    >
-    </app-login-modal>
+    <app-login-modal (closed)="showLoginModal.set(false)"/>
   }
 </article>

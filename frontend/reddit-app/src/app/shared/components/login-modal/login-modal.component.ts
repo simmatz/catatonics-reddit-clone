@@ -9,7 +9,5 @@ import {LoginButton} from '../buttons/login/login-button.component';
   templateUrl: './login-modal.component.html',
 })
 export class LoginModalComponent {
-  login = output<void>();
-  signup = output<void>();
   closed = output<void>();
 }
