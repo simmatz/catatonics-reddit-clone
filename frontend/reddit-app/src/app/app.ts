@@ -1,18 +1,19 @@
 import {Component, effect, inject, signal} from '@angular/core';
 import {RouterLink, RouterOutlet} from '@angular/router';
-import Keycloak from 'keycloak-js';
 import {KEYCLOAK_EVENT_SIGNAL, KeycloakEventType, ReadyArgs, typeEventArgs,} from 'keycloak-angular';
 import {ErrorPopup} from './shared/components/error-popup/error-popup';
+import {SignUpButton} from './shared/components/buttons/signup/signup-button.component';
+import {LoginButton} from './shared/components/buttons/login/login-button.component';
+import {LogoutButton} from './shared/components/buttons/logout/logout-button.component';
 
 @Component({
-  imports: [RouterLink, RouterOutlet, ErrorPopup],
+  imports: [RouterLink, RouterOutlet, ErrorPopup, SignUpButton, LoginButton, LogoutButton],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
 export class App {
   protected readonly authenticated = signal(false);
-  private readonly keycloak = inject(Keycloak);
 
   constructor() {
     const keycloakSignal = inject(KEYCLOAK_EVENT_SIGNAL);
@@ -28,17 +29,5 @@ export class App {
         this.authenticated.set(false);
       }
     });
-  }
-
-  protected login(): void {
-    void this.keycloak.login({redirectUri: window.location.origin + '/'});
-  }
-
-  protected signUp(): void {
-    void this.keycloak.register({redirectUri: window.location.origin + '/'});
-  }
-
-  protected logout(): void {
-    void this.keycloak.logout({redirectUri: window.location.origin + '/'});
   }
 }
