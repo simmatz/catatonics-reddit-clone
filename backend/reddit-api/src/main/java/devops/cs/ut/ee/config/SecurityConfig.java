@@ -25,6 +25,7 @@ public class SecurityConfig {
         "/swagger-ui.html",
         "/favicon.ico",
         "/.well-known/**",
+        "/api/v1/ws/**"
     };
 
     // Browsing posts is public; creating them or attaching an image still requires a JWT.
