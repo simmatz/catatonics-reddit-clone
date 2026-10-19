@@ -41,14 +41,14 @@ The root pipeline triggers on merge requests and on pushes to `main` whereas the
 
 You can find the configurations inside the .gitlab-ci.yml files
 
-| Component                | Configuration                                       |
-|--------------------------|-----------------------------------------------------|
-| root                     | /.gitlab-ci.yml                                     |
-| reddit-api               | /backend/reddit-api/.gitlab-ci.yml                  |
-| notification-service-api | /backend/notification-service-api/.gitlab-ci.yml    |
-| reddit app               | /frontend/reddit-app/.gitlab-ci.yml                 |
-| infra                    | /infra/.gitlab-ci.yml                               |
-| shared SSH/deploy job    | /.gitlab/ci/ssh-deploy.yml (included by the above)  |
+| Component                | Configuration                                      |
+|--------------------------|----------------------------------------------------|
+| root                     | /.gitlab-ci.yml                                    |
+| reddit-api               | /backend/reddit-api/.gitlab-ci.yml                 |
+| notification-service-api | /backend/notification-service-api/.gitlab-ci.yml   |
+| reddit app               | /frontend/reddit-app/.gitlab-ci.yml                |
+| infra                    | /infra/.gitlab-ci.yml                              |
+| shared SSH/deploy job    | /.gitlab/ci/ssh-deploy.yml (included by the above) |
 
 ## Stages
 
