@@ -2,13 +2,14 @@ export interface CreatePostRequest {
   title: string;
   body: string | null;
   subredditId: number;
+  anonymous: boolean;
 }
 
 export interface PostResponse {
   id: number;
   title: string;
   body: string;
-  authorId: string;
+  authorId: string | null;
   authorName: string;
   subredditName: string;
   voteCount: number;

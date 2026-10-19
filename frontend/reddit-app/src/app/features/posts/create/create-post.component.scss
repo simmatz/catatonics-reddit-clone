@@ -35,7 +35,15 @@
       resize: vertical;
     }
   }
+  &__field--checkbox {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
 
+    input {
+      padding: 0;
+    }
+  }
   &__error {
     color: #d93a2b;
     font-size: 0.875rem;
