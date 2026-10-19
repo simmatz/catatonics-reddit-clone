@@ -31,7 +31,11 @@ The event is sent only after the commit, so a client never hears about a change 
 Topic: `/topic/posts` (public, everybody can subscribe).
 
 ```json
-{ "eventType": "VOTE", "postId": 42, "voteCount": 5 }
+{
+  "eventType": "VOTE",
+  "postId": 42,
+  "voteCount": 5
+}
 ```
 
 | eventType | When                             | voteCount             | Reaction in the browser            |
@@ -42,12 +46,12 @@ Topic: `/topic/posts` (public, everybody can subscribe).
 
 `voteCount` is the new total, not "+1". If an event is lost or arrives late, the next one still shows the correct number.
 
-
 ### Frontend behaviour
 
 - A vote event only changes the number. The order of the list is not changed, so posts do not jump while the user reads.
-- New posts are not inserted automatically. A button "N new posts" appears, and a click reloads the first page and scrolls to the top.
-  The view is not disturbed while the user is reading.
+- New posts are handled depending on where the user is:
+    - at the top of the list: the first page is reloaded at once, so the new post appears on top and the other posts stay where they are;
+    - further down: nothing moves. A button "N new posts" appears, and a click reloads the first page and scrolls to the top. If the user scrolls back to the top without clicking, the new posts are shown automatically.
 - Events about the user's own vote arrive as well; this is harmless, because every event carries the final value.
 - When the connection is lost and restored, the list is reloaded from the first page, because events sent in the meantime were missed.
 
@@ -64,4 +68,3 @@ Topic: `/topic/posts` (public, everybody can subscribe).
 - The broker is in memory, so it works with one `reddit-api` instance. With several instances a broker like RabbitMQ would be needed.
 - Events are not stored. What a browser misses while it is disconnected, it will not receive later. That is why the frontend reloads the list after it reconnects.
 - Deploying `reddit-api` closes all connections. The client reconnects automatically every 5 seconds.
-
