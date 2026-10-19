@@ -23,6 +23,7 @@ flowchart TD
     User --> SPA
     SPA -->|OIDC login| KC
     SPA -->|HTTPS + JWT| TR
+    SPA -.->|"WebSocket (STOMP)"| TR
     TR --> API
     TR -->|"GET /notifications, poll"| NOTIF
     API --> DB
@@ -39,6 +40,9 @@ flowchart TD
 Traefik is the only container with public ports (80/443). The SPA, the API (`/api/v1`) and Keycloak (`/auth/realms/reddit`) are reached through it;
 Postgres, RabbitMQ and Silo have no public port. Each backend service still validates the JWT itself against Keycloak's JWKS endpoint, so a network-isolation
 misconfiguration alone isn't enough to grant access without a valid token.
+
+**Live updates**: the SPA keeps a WebSocket (STOMP) connection to `reddit-api` (`/api/v1/ws`, through Traefik). After a vote or a new post `reddit-api`
+sends a small event to all connected browsers, so lists update without a reload. Details: [real-time updates](realtime.md).
 
 **Notification delivery**: `reddit-api` publishes a domain event (`post.liked`, `post.commented`) to RabbitMQ instead of calling
 `notification-service-api` directly - this keeps the like/comment request fast and independent of whether `notification-service-api` is up.
