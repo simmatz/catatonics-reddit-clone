@@ -1,4 +1,4 @@
-import {Component, computed, inject, input, output, signal} from '@angular/core';
+import {Component, computed, inject, input, linkedSignal, output, signal} from '@angular/core';
 import Keycloak from 'keycloak-js';
 import {PostResponse} from '../../../../shared/models/post.model';
 import {PostService} from '../../post.service';
@@ -15,10 +15,14 @@ import {LoginModalComponent} from '../../../../shared/components/login-modal/log
 export class PostItemComponent {
   readonly post = input.required<PostResponse>();
   readonly madePrivate = output<number>();
-  readonly voteCount = signal<number | null>(null);
+
+  readonly currentVoteCount = linkedSignal(() => this.post().voteCount);
   readonly voting = signal(false);
   readonly showLoginModal = signal(false);
+  readonly makingPrivate = signal(false);
+  readonly isPrivate = computed(() => this.post().isPrivate || this.privateChanged());
 
+  private readonly privateChanged = signal(false);
   private readonly postService = inject(PostService);
   protected readonly keycloak = inject(Keycloak);
 
@@ -41,7 +45,7 @@ export class PostItemComponent {
     this.voting.set(true);
     this.postService.upvote(this.post().id).subscribe({
       next: (response) => {
-        this.voteCount.set(response.count);
+        this.currentVoteCount.set(response.count);
         this.voting.set(false);
       },
       error: (error) => {
@@ -62,7 +66,7 @@ export class PostItemComponent {
     this.voting.set(true);
     this.postService.downvote(this.post().id).subscribe({
       next: (response) => {
-        this.voteCount.set(response.count);
+        this.currentVoteCount.set(response.count);
         this.voting.set(false);
       },
       error: (error) => {
@@ -71,12 +75,6 @@ export class PostItemComponent {
       },
     });
   }
-
-  readonly makingPrivate = signal(false);
-  private readonly privateChanged = signal(false);
-  readonly isPrivate = computed(() =>
-    this.post().isPrivate || this.privateChanged()
-  );
 
   makePrivate(): void {
     if (!this.isAuthor() || this.makingPrivate() || this.isPrivate()) return;
