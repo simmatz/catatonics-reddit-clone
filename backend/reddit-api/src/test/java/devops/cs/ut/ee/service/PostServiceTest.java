@@ -31,6 +31,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.ScrollPosition;
 import org.springframework.data.domain.Window;
 import org.springframework.security.access.AccessDeniedException;
@@ -55,6 +56,9 @@ class PostServiceTest {
 
     @InjectMocks
     private PostService postService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @Test
     void createPost_throwsEntityNotFoundException_whenSubredditDoesNotExist() {
