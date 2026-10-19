@@ -38,11 +38,11 @@ Topic: `/topic/posts` (public, everybody can subscribe).
 }
 ```
 
-| eventType | When                             | voteCount             | Reaction in the browser            |
-|-----------|----------------------------------|-----------------------|------------------------------------|
-| `VOTE`    | someone voted                    | new total of the post | the number on the post is replaced |
-| `CREATED` | a post was created               | `null`                | "N new posts" button appears       |
-| `HIDDEN`  | a post was hidden (made private) | `null`                | the post is removed from the list  |
+| eventType | When                             | voteCount             | Reaction in the browser                                                        |
+|-----------|----------------------------------|-----------------------|--------------------------------------------------------------------------------|
+| `VOTE`    | someone voted                    | new total of the post | the number on the post is replaced                                             |
+| `CREATED` | a post was created               | `null`                | shown at once at the top of the list, otherwise a "N new posts" button appears |
+| `HIDDEN`  | a post was hidden (made private) | `null`                | the post is removed from the list                                              |
 
 `voteCount` is the new total, not "+1". If an event is lost or arrives late, the next one still shows the correct number.
 
