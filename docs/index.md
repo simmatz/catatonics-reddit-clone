@@ -10,11 +10,16 @@
 
 ### architecture <br>
 
-&emsp;&emsp;[overview](./architecture/overview.md)
+&emsp;&emsp;[overview](./architecture/overview.md)<br>
+&emsp;&emsp;[authentication](./architecture/authentication.md)<br>
+&emsp;&emsp;[database](./architecture/database.md)<br>
+&emsp;&emsp;[realtime](./architecture/realtime.md)<br>
+&emsp;&emsp;[importantFunctions](./architecture/importantFunctions.md)
 
 ### cicd <br>
 
-&emsp;&emsp;[pipeline](./cicd/pipeline.md)
+&emsp;&emsp;[pipeline](./cicd/pipeline.md)<br>
+&emsp;&emsp;[deployment](./cicd/deployment.md)
 
 ### development <br>
 
