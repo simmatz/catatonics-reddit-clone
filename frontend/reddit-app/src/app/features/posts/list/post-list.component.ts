@@ -2,6 +2,8 @@ import {AfterViewInit, Component, ElementRef, inject, OnDestroy, signal, ViewChi
 import {PostItemComponent} from './post-item/post-item.component';
 import {PostService} from '../post.service';
 import {PostResponse} from '../../../shared/models/post.model';
+import {PostLiveService} from '../../../core/services/post-live.service';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-post-list',
@@ -14,11 +16,38 @@ export class PostListComponent implements AfterViewInit, OnDestroy {
   protected readonly loading = signal(false);
   protected readonly error = signal(false);
   protected readonly hasMore = signal(true);
+  protected readonly newPostsCount = signal(0);
+
   private readonly postService = inject(PostService);
+  private readonly postLiveService = inject(PostLiveService);
   private nextCursor: string | null = null;
   private observer?: IntersectionObserver;
 
   @ViewChild('sentinel') private readonly sentinel?: ElementRef<HTMLElement>;
+
+  constructor() {
+    this.postLiveService.connect();
+    this.postLiveService.events$.pipe(takeUntilDestroyed()).subscribe(e => {
+      switch (e.eventType) {
+        case 'VOTE':
+          this.posts.update(list => list.map(p => p.id === e.postId ? {...p, voteCount: e.voteCount!} : p));
+          break;
+        case 'HIDDEN':
+          this.posts.update(list => list.filter(p => p.id !== e.postId));
+          break;
+        case 'CREATED':
+          this.newPostsCount.update(n => n + 1);
+          break;
+      }
+    });
+    this.postLiveService.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
+  }
+
+  showNewPosts(): void {
+    this.newPostsCount.set(0);
+    this.reload();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
 
   ngAfterViewInit(): void {
     if (!this.sentinel) {
@@ -40,6 +69,12 @@ export class PostListComponent implements AfterViewInit, OnDestroy {
   }
 
   protected retry(): void {
+    this.loadNextPage();
+  }
+
+  private reload(): void {
+    this.nextCursor = null;
+    this.posts.set([]);
     this.loadNextPage();
   }
 

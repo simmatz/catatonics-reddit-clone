@@ -1,6 +1,12 @@
 <div class="home-layout">
   <aside class="home-layout__side"></aside>
 
+  @if (newPostsCount() > 0) {
+    <button type="button" class="new-posts-btn" (click)="showNewPosts()">
+      {{ newPostsCount() }} new {{ newPostsCount() === 1 ? 'post' : 'posts' }}
+    </button>
+  }
+
   <div class="home-layout__main">
     @if (posts().length > 0) {
       <ul class="post-list">
