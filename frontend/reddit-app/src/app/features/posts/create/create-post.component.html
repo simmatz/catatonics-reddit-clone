@@ -26,6 +26,16 @@
       }
     </div>
 
+    <div class="create-post__field create-post__field--checkbox">
+      <label for="anonymous">Anonymized post</label>
+      <input
+          [(ngModel)]="anonymous"
+          id="anonymous"
+          name="anonymous"
+          type="checkbox"
+      />
+    </div>
+
     <div class="create-post__field">
       <label for="body">Text (optional)</label>
       <textarea

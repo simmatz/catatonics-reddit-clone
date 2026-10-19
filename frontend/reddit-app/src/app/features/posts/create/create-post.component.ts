@@ -19,6 +19,7 @@ export class CreatePostComponent {
   title = '';
   body = null;
   subredditId = this.allSubredditId;
+  anonymous = false;
 
   readonly selectedImage = signal<File | null>(null);
   readonly imageError = signal<string | null>(null);
@@ -60,7 +61,7 @@ export class CreatePostComponent {
     this.errorMessage.set(null);
 
     this.postService
-        .createPost({title: this.title, body: this.body, subredditId: this.subredditId})
+        .createPost({title: this.title, body: this.body, subredditId: this.subredditId, anonymous: this.anonymous})
         .subscribe({
           next: (post) => {
             const image = this.selectedImage();
