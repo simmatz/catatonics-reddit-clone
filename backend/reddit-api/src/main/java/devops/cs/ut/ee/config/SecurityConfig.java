@@ -36,7 +36,7 @@ public class SecurityConfig {
         "/api/v1/posts/*/image",
     };
 
-    private static final List<String> ALLOWED_METHODS = List.of("GET", "POST", "PATCH");
+    private static final List<String> ALLOWED_METHODS = List.of("GET", "POST");
     private static final List<String> ALLOWED_HEADERS = List.of("Authorization", "Content-Type");
 
     @Value("${cors.allowed-origins}")
@@ -53,8 +53,6 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS)
                         .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/posts/mine")
-                        .authenticated()
                         .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS)
                         .permitAll()
                         .anyRequest()

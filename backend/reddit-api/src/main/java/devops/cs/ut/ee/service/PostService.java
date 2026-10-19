@@ -60,12 +60,12 @@ public class PostService {
 
 
     @Transactional(readOnly = true)
-    public PostResponse getPost(Long postId, UUID userId) {
+    public PostResponse getPost(Long postId, UUID authorId) {
         var post = postRepository.findById(postId)
             .orElseThrow(() -> new EntityNotFoundException(String.format("Post %s not found", postId)));
 
         if (post.isPrivate()
-            && (userId == null || !post.getAuthorId().equals(userId))) {
+            && (authorId == null || !post.getAuthorId().equals(authorId))) {
             throw new EntityNotFoundException(String.format("Post %s not found", postId));
         }
 

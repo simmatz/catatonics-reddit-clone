@@ -7,7 +7,6 @@ import { PostItemComponent } from '../list/post-item/post-item.component';
   selector: 'app-my-posts',
   imports: [PostItemComponent],
   templateUrl: './my-posts.component.html',
-  styleUrl: './my-posts.component.scss',
 })
 export class MyPostsComponent implements OnInit {
   protected readonly posts = signal<PostResponse[]>([]);
