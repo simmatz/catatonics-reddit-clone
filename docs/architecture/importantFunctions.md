@@ -6,10 +6,10 @@ Some important functions are shown below.
 ### PostService
 
 ```java
-PostResponse createPost(CreatePostRequest request, UUID authorId);
+PostResponse createPost(CreatePostRequest request, UUID authorId, String authorName);
 ```
 
-`createPost`: creates a new post for the specified author (`authorId`)
+`createPost`: creates a new post for the specified author (`authorId`, `authorName`: both come from the JWT) and publishes a `CREATED` event for the live update
 
 ```java
 PostResponse getPost(Long postId);
@@ -43,13 +43,14 @@ StoredFile downloadImage(Long postId);
 VoteCountResponse upvote(Long postId, UUID userId);
 ```
 
-`upvote`: adds or removes an upvote for a user (`userId`) on a post (`postId`) depending on the users existing vote.
+`upvote`: adds an upvote for a user (`userId`) on a post (`postId`). If the user already has a vote on this post (up or down), the vote is removed instead.
+After every change a `VOTE` event with the new total is published.
 
 ```java
 VoteCountResponse downvote(Long postId, UUID userId);
 ```
 
-`downvote`: similar to upvote for the downvote
+`downvote`: same as upvote, but adds a downvote
 
 ```java
 VoteCountResponse getVoteCount(Long postId);
@@ -76,3 +77,17 @@ void delete(String key);
 ```
 
 `delete`: deletes the file specified by `key`
+
+### PostEventBroadcaster
+
+```java
+void onPublic(PostEvent event);
+```
+
+`onPublic`: after the database transaction is committed, sends the `event` to all browsers subscribed to `/topic/posts`
+
+```java
+void onPrivate(PrivatePostEvent event);
+```
+
+`onPrivate`: sends the wrapped event only to the user named in `event` (queue `/user/queue/posts`)
