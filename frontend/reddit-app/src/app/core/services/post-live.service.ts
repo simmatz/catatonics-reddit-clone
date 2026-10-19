@@ -40,8 +40,8 @@ export class PostLiveService {
 
       if (this.connectedBefore) {
         this.reconnectedSubject.next();
-        this.connectedBefore = true;
       }
+      this.connectedBefore = true;
     }
   });
 

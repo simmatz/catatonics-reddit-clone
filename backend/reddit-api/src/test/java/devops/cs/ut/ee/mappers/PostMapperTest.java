@@ -61,6 +61,15 @@ class PostMapperTest {
     }
 
     @Test
+    void toEntity_treatsMissingAnonymousAsFalse() {
+        var request = new CreatePostRequest("Title", "Body", 1L, null);
+
+        var post = postMapper.toEntity(request, new Subreddit(), UUID.randomUUID(), "user");
+
+        assertThat(post.getAnonymous()).isFalse();
+    }
+
+    @Test
     void toEntity_keepsNameWhenSliderIsSet() {
         var subreddit = new Subreddit();
         var authorId = UUID.randomUUID();

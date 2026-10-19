@@ -17,7 +17,7 @@ public class PostMapper {
             .subreddit(subreddit)
             .authorId(authorId)
             .authorName(authorName)
-            .anonymous(request.anonymous())
+            .anonymous(Boolean.TRUE.equals(request.anonymous()))
             .title(request.title())
             .body(request.body())
             .build();
