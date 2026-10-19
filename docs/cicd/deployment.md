@@ -12,7 +12,7 @@ Pipeline structure: [pipeline.md](pipeline.md).
 | Path                                     | Goes to          |
 |------------------------------------------|------------------|
 | `/`                                      | frontend (nginx) |
-| `/api/v1`                                | reddit-api       |
+| `/api/v1`, `/api/v1/ws` (websocket)      | reddit-api       |
 | `/auth/realms/reddit`, `/auth/resources` | Keycloak         |
 
 - Everything else is not reachable from outside: Keycloak admin console and `master` realm, Postgres, RabbitMQ, Silo, Swagger, actuator.
