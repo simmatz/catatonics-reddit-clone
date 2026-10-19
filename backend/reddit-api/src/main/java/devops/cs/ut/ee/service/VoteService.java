@@ -1,6 +1,7 @@
 package devops.cs.ut.ee.service;
 
 import devops.cs.ut.ee.dto.response.VoteCountResponse;
+import devops.cs.ut.ee.dto.websocket.PostEvent;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.mappers.VoteMapper;
 import devops.cs.ut.ee.repository.PostRepository;
@@ -10,6 +11,7 @@ import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.metrics.LongCounter;
 import io.opentelemetry.api.metrics.Meter;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,11 +25,12 @@ public class VoteService {
     private final VoteRepository voteRepository;
     private final VoteMapper voteMapper;
     private final LongCounter votesCounter;
-
+    private final ApplicationEventPublisher eventPublisher;
 
     public VoteService(PostRepository postRepository,
                        VoteRepository voteRepository,
                        VoteMapper voteMapper,
+                       ApplicationEventPublisher applicationEventPublisher,
                        Meter meter) {
         this.postRepository = postRepository;
         this.voteRepository = voteRepository;
@@ -35,6 +38,7 @@ public class VoteService {
         this.votesCounter = meter.counterBuilder("reddit.votes.cast")
             .setDescription("Total number of votes cast")
             .build();
+        this.eventPublisher = applicationEventPublisher;
     }
 
     @Transactional
@@ -66,6 +70,10 @@ public class VoteService {
                 AttributeKey.stringKey("direction"), direction
             ));
         }
-        return voteMapper.toCountResponse(voteRepository.sumValueByPostId(postId));
+
+        var voteCountResponse = getVoteCount(postId);
+
+        eventPublisher.publishEvent(PostEvent.voted(postId, voteCountResponse.count()));
+        return voteCountResponse;
     }
 }
