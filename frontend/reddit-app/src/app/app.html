@@ -4,6 +4,7 @@
   <div class="site-header__actions">
     @if (authenticated()) {
       <app-create-post-button/>
+      <app-my-posts-button/>
       <app-logout-button/>
     } @else {
       <app-signup-button/>

@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -105,7 +107,7 @@ public class PostController {
         return postService.listPosts(cursor, limit);
     }
 
-    @GetMapping("/{postId}")
+    @GetMapping("/{postId:[0-9]+}")
     @Operation(
         summary = "Get a single post by id",
         description = "Public, no bearer token required. Returns single post by post id.")
@@ -119,7 +121,28 @@ public class PostController {
             description = "No post with this id exists",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
-    public PostResponse getPost(@PathVariable Long postId) {
-        return postService.getPost(postId);
+    public PostResponse getPost(
+        @PathVariable Long postId,
+        @AuthenticationPrincipal Jwt jwt
+    ) {
+        UUID userId = jwt != null ? UUID.fromString(jwt.getSubject()) : null;
+        return postService.getPost(postId, userId);
+    }
+
+    @PatchMapping("/{postId}/private")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Make a post private")
+    public PostResponse makePostPrivate(@PathVariable Long postId,
+                                        @AuthenticationPrincipal Jwt jwt) {
+        var authorId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
+        return postService.makePostPrivate(postId, authorId);
+    }
+
+    @GetMapping("/mine")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get current user's posts")
+    public List<PostResponse> getMyPosts(@AuthenticationPrincipal Jwt jwt) {
+        var authorId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
+        return postService.getMyPosts(authorId);
     }
 }

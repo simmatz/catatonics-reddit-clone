@@ -56,7 +56,17 @@ public class PostImageService {
     }
 
     @Transactional(readOnly = true)
-    public StoredFile downloadImage(Long postId) {
+    public StoredFile downloadImage(Long postId, UUID userId) {
+        var post = postRepository.findById(postId)
+            .orElseThrow(() -> new EntityNotFoundException(
+                String.format("Post %s not found", postId)));
+
+        if (post.isPrivate()
+            && (userId == null || !post.getAuthorId().equals(userId))) {
+            throw new EntityNotFoundException(
+                String.format("Post %s not found", postId));
+        }
+
         var postImage = postImageRepository.findByPostId(postId)
             .orElseThrow(() -> new EntityNotFoundException(String.format("Post %s has no image", postId)));
 

@@ -12,6 +12,7 @@ import devops.cs.ut.ee.repository.PostImageRepository;
 import devops.cs.ut.ee.repository.PostRepository;
 import devops.cs.ut.ee.repository.SubredditRepository;
 import devops.cs.ut.ee.repository.VoteRepository;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -19,6 +20,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.ScrollPosition;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,9 +60,14 @@ public class PostService {
 
 
     @Transactional(readOnly = true)
-    public PostResponse getPost(Long postId) {
+    public PostResponse getPost(Long postId, UUID userId) {
         var post = postRepository.findById(postId)
             .orElseThrow(() -> new EntityNotFoundException(String.format("Post %s not found", postId)));
+
+        if (post.isPrivate()
+            && (userId == null || !post.getAuthorId().equals(userId))) {
+            throw new EntityNotFoundException(String.format("Post %s not found", postId));
+        }
 
         var hasImage = postImageRepository.findByPostId(postId).isPresent();
 
@@ -71,7 +78,7 @@ public class PostService {
     public PostPageResponse listPosts(String cursor, int limit) {
         var defaultValue = 0L;
         var position = cursor == null ? ScrollPosition.keyset() : PostCursorCodec.decode(cursor);
-        var window = postRepository.findByOrderByCreatedAtDescIdDesc(Limit.of(limit), position);
+        var window = postRepository.findByIsPrivateFalseOrderByCreatedAtDescIdDesc(Limit.of(limit), position);
         var postIds = window.getContent().stream().map(Post::getId).toList();
 
         Map<Long, Long> voteCounts = postIds.isEmpty()
@@ -96,5 +103,43 @@ public class PostService {
         var nextCursor = hasMore ? PostCursorCodec.encode(window.positionAt(window.size() - 1)) : null;
 
         return postMapper.toPageResponse(posts, nextCursor, hasMore);
+    }
+
+    @Transactional
+    public PostResponse makePostPrivate(Long postId, UUID authorId) {
+        var post = postRepository.findById(postId)
+            .orElseThrow(() -> new EntityNotFoundException(
+                String.format("Post %s not found", postId)));
+
+        if (!post.getAuthorId().equals(authorId)) {
+            throw new AccessDeniedException("You can only make your own posts private.");
+        }
+
+        post.setPrivate(true);
+        var saved = postRepository.save(post);
+        var hasImage = postImageRepository.findByPostId(postId).isPresent();
+        return postMapper.toResponse(
+            saved,
+            voteRepository.sumValueByPostId(postId),
+            hasImage
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<PostResponse> getMyPosts(UUID authorId) {
+        var posts = postRepository.findByAuthorIdOrderByCreatedAtDescIdDesc(authorId);
+
+        return posts.stream()
+            .map(post -> {
+                var postId = post.getId();
+                var hasImage = postImageRepository.findByPostId(postId).isPresent();
+
+                return postMapper.toResponse(
+                    post,
+                    voteRepository.sumValueByPostId(postId),
+                    hasImage
+                );
+            })
+            .toList();
     }
 }

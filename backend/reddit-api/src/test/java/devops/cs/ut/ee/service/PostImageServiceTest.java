@@ -136,23 +136,73 @@ class PostImageServiceTest {
 
     @Test
     void downloadImage_returnsStoredFile_whenImageExists() {
+        var post = Post.builder().build();
         var postImage = PostImage.builder().storageKey("some-key").build();
-        var storedFile =
-            new StoredFile(new ByteArrayInputStream(JPEG_BYTES), MediaType.IMAGE_JPEG_VALUE, JPEG_BYTES.length);
+        var storedFile = new StoredFile(
+            new ByteArrayInputStream(JPEG_BYTES),
+            MediaType.IMAGE_JPEG_VALUE,
+            JPEG_BYTES.length);
 
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
         when(postImageRepository.findByPostId(1L)).thenReturn(Optional.of(postImage));
         when(fileStorageService.download("some-key")).thenReturn(storedFile);
 
-        var result = postImageService.downloadImage(1L);
+        var result = postImageService.downloadImage(1L, null);
 
         assertThat(result).isSameAs(storedFile);
     }
 
     @Test
     void downloadImage_throwsEntityNotFoundException_whenPostHasNoImage() {
+        var post = Post.builder().build();
+
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
         when(postImageRepository.findByPostId(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> postImageService.downloadImage(1L))
+        assertThatThrownBy(() -> postImageService.downloadImage(1L, null))
             .isInstanceOf(EntityNotFoundException.class);
+    }
+
+    @Test
+    void downloadImage_returnsStoredFile_whenPrivatePostBelongsToUser() {
+        var authorId = UUID.randomUUID();
+        var post = Post.builder()
+            .authorId(authorId)
+            .isPrivate(true)
+            .build();
+
+        var postImage = PostImage.builder().storageKey("some-key").build();
+        var storedFile = new StoredFile(
+            new ByteArrayInputStream(JPEG_BYTES),
+            MediaType.IMAGE_JPEG_VALUE,
+            JPEG_BYTES.length
+        );
+
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+        when(postImageRepository.findByPostId(1L)).thenReturn(Optional.of(postImage));
+        when(fileStorageService.download("some-key")).thenReturn(storedFile);
+
+        var result = postImageService.downloadImage(1L, authorId);
+
+        assertThat(result).isSameAs(storedFile);
+    }
+
+
+    @Test
+    void downloadImage_throwsEntityNotFoundException_whenPrivatePostBelongsToAnotherUser() {
+        var post = Post.builder()
+            .authorId(UUID.randomUUID())
+            .isPrivate(true)
+            .build();
+
+        var otherUserId = UUID.randomUUID();
+
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+
+        assertThatThrownBy(() -> postImageService.downloadImage(1L, otherUserId))
+            .isInstanceOf(EntityNotFoundException.class);
+
+        verify(postImageRepository, never()).findByPostId(1L);
+        verify(fileStorageService, never()).download(anyString());
     }
 }

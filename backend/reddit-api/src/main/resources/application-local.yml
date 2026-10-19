@@ -7,13 +7,13 @@ storage:
   bucket: post-images
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5332/postgres
+    url: jdbc:postgresql://localhost:5332/reddit
     username: reddit_app
     password: reddit_app
     driver-class-name: org.postgresql.Driver
 
   liquibase:
-    url: jdbc:postgresql://localhost:5332/postgres
+    url: jdbc:postgresql://localhost:5332/reddit
     user: reddit_migrator
     password: reddit_migrator
     contexts: development

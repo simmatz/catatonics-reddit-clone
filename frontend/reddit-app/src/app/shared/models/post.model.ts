@@ -14,6 +14,7 @@ export interface PostResponse {
   subredditName: string;
   voteCount: number;
   hasImage: boolean;
+  isPrivate: boolean;
   createdAt: string;
 }
 

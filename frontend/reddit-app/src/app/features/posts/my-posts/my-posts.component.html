@@ -1,0 +1,15 @@
+
+<h1>My Posts</h1>
+
+@if (loading()) {
+  <p>Loading posts...</p>
+} @else if (error()) {
+  <p>Failed to load posts.</p>
+  <button type="button" (click)="loadPosts()">Try again</button>
+} @else if (posts().length === 0) {
+  <p>You haven't created any posts yet.</p>
+} @else {
+  @for (post of posts(); track post.id) {
+    <app-post-item [post]="post"/>
+  }
+}

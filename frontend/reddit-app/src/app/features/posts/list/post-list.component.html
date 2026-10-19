@@ -6,7 +6,9 @@
       <ul class="post-list">
         @for (post of posts(); track post.id) {
           <li>
-            <app-post-item [post]="post"/>
+            <app-post-item
+                [post]="post"
+                (madePrivate)="removePrivatePost($event)"/>
           </li>
         }
       </ul>
