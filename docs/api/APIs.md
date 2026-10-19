@@ -8,6 +8,7 @@
 [Posts](#posts)<br>
 [Images](#images)<br>
 [Votes](#votes)<br>
+[Real-time updates (WebSocket)](#real-time-updates-websocket)<br>
 [Notification API](#notification-api)<br>
 [Error handling](#error-handling)<br>
 [Interactive documentation](#interactive-documentation)
@@ -40,6 +41,9 @@ self-registration enabled, password policy (8+ characters, upper/lower case, dig
 production host. The realm is imported only when it does not exist yet; to re-import it, delete the Keycloak database volume.
 
 Protected endpoints require a Bearer token. Public endpoints are explicitly permitted by the application's security configuration.
+Reading (listing posts, getting a post, an image or a vote count) is public, everything else needs a token.
+
+The service takes the user from the token, never from the request body. `sub` is the user id, `preferred_username` is the display name of the author.
 
 ### Get auth token
 
@@ -65,7 +69,7 @@ Base URL: http://localhost:8081/api/v1
 
 #### <u>Create post</u>
 
-Creates a new post for an authenticated user.
+Creates a new post for an authenticated user. The author id and name are taken from the token.
 
 **Endpoint**:
 
@@ -80,28 +84,28 @@ POST /api/v1/posts
 Example request schema:
 
 ````JSON
-{ 
-  "title": "What's your favorite build tool?", 
-  "body": "Curious what people prefer these days.", 
+{
+  "title": "What's your favorite build tool?",
+  "body": "Curious what people prefer these days.",
   "subredditId": 1,
-  "authorName": "ExampleUser"
+  "anonymous": false
 }
 ````
 
 **Request fields**
 
-| Field       | Type   | Description                                                         | Required |
-|-------------|--------|---------------------------------------------------------------------|----------|
-| title       | string | Title of the post                                                   | yes      |
-| body        | string | text body containing posts content                                  | no       |
-| subredditId | long   | Id of the subreddit the post gets posted in                         | yes      |
-| authorName  | string | Display name of the author. Has a maximum length of 100 characters. | no       |
+| Field       | Type    | Description                                                                                 | Required |
+|-------------|---------|---------------------------------------------------------------------------------------------|----------|
+| title       | string  | Title of the post, at most 100 characters                                                   | yes      |
+| body        | string  | text body containing posts content, at most 20000 characters                                | no       |
+| subredditId | long    | Id of the subreddit the post gets posted in                                                 | yes      |
+| anonymous   | boolean | `true` hides the author in all responses (see below). If omitted, the post is not anonymous | no       |
 
 **Response**
 Example response Schema
 
 ````JSON
-{ 
+{
   "id": 42,
   "title": "What's your favorite build tool?",
   "body": "Curious what people prefer these days.",
@@ -116,17 +120,17 @@ Example response Schema
 
 **Response fields**
 
-| Field         | Type    | Description                                        |
-|---------------|---------|----------------------------------------------------|
-| id            | long    | PostId                                             |
-| title         | string  | Title of the post                                  |
-| body          | string  | text body containing posts content                 |
-| authorId      | UUID    | Id of the authoring user                           |
-| authorName    | string  | Display name of the author, if provided            |
-| subredditName | string  | Name of the subreddit this post belongs to         |
-| voteCount     | long    | Upvotes - downvotes                                |
-| hasImage      | boolean | Indicates whether the post has an associated image |
-| createdAt     | string  | When the post was created                          |
+| Field         | Type      | Description                                               |
+|---------------|-----------|-----------------------------------------------------------|
+| id            | long      | PostId                                                    |
+| title         | string    | Title of the post                                         |
+| body          | string    | text body containing posts content                        |
+| authorId      | UUID/null | Id of the authoring user. `null` for anonymous posts      |
+| authorName    | string    | Username of the author. `"anonymous"` for anonymous posts |
+| subredditName | string    | Name of the subreddit this post belongs to                |
+| voteCount     | long      | Upvotes - downvotes                                       |
+| hasImage      | boolean   | Indicates whether the post has an associated image        |
+| createdAt     | string    | When the post was created                                 |
 
 #### <u>List Posts</u>
 
@@ -156,6 +160,7 @@ First request gets a page of 20 items, second one gets the next page.
 
 ```http request
 GET /api/v1/posts?limit=20
+
 ###
 GET /api/v1/posts?cursor=<nextCursor>&limit=20  
 ```
@@ -163,8 +168,8 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
 **Response**
 
 ```JSON
-{ 
-  "posts": [ 
+{
+  "posts": [
     {
       "id": 42,
       "title": "What's your favorite build tool?",
@@ -175,7 +180,7 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
       "voteCount": 0,
       "hasImage": true,
       "createdAt": "2026-09-22T14:30:00"
-    }, 
+    },
     {
       "id": 41,
       "title": "Gradle vs Maven",
@@ -241,19 +246,7 @@ GET /api/v1/posts/42
 }
 ````
 
-**Response fields**
-
-| Field         | Type    | Description                                        |
-|---------------|---------|----------------------------------------------------|
-| id            | long    | PostId                                             |
-| title         | string  | Title of the post                                  |
-| body          | string  | text body containing posts content                 |
-| authorId      | UUID    | Id of the authoring user                           |
-| authorName    | string  | Display name of the author, if provided            |
-| subredditName | string  | Name of the subreddit this post belongs to         |
-| voteCount     | long    | Upvotes - downvotes                                |
-| hasImage      | boolean | Indicates whether the post has an associated image |
-| createdAt     | string  | When the post was created                          |
+**Response fields**: the same as in [Create post](#create-post).
 
 ### Images
 
@@ -263,7 +256,8 @@ The application detects the actual file format from the file content instead of 
 
 #### <u>Upload image</u>
 
-Uploads an image for an existing post. Allowed image formats are JPEG, PNG and GIF. Maximum file size is 5 MB
+Uploads an image for an existing post. Allowed image formats are JPEG, PNG and GIF. Maximum file size is 5 MB.
+Only the author of the post can upload an image, otherwise the response is `403`.
 
 **Endpoint**:
 
@@ -316,9 +310,12 @@ The image is returned as raw image data with the detected Content-Type
 
 ### Votes
 
+A user has at most one vote per post. If the user already voted on the post, **any** vote request (up or down) removes the existing vote.
+There is no switching from up to down in one click: the user removes the vote first and then votes again.
+
 #### <u>Upvote post</u>
 
-Adds upvote option to a post for an authenticated user.
+Adds an upvote for an authenticated user, or removes the user's existing vote on this post.
 
 **Endpoint**:
 
@@ -356,7 +353,7 @@ POST /api/v1/posts/42/vote/up
 
 #### <u>Downvote post</u>
 
-Adds downvote option to a post for an authenticated user.
+Adds a downvote for an authenticated user, or removes the user's existing vote on this post.
 
 **Endpoint**:
 
@@ -430,37 +427,73 @@ GET /api/v1/posts/42/votes/count
 |-------|------|---------------------|
 | count | long | Upvotes - downvotes |
 
+### Real-time updates (WebSocket)
+
+Besides REST, `reddit-api` has a WebSocket endpoint (STOMP protocol) that tells browsers about new votes and new posts.
+
+| What           | Value                                                                                                                                                        |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Endpoint       | `/api/v1/ws` (`ws://localhost:8081/api/v1/ws` locally)                                                                                                       |
+| Authentication | Only needed for private posts. The token is sent in the `Authorization: Bearer ...` header of the STOMP `CONNECT` frame                                      |
+| Subscribe to   | `/topic/posts`: public events, no token needed <br> `/user/queue/posts`: events only for the logged-in user (e.g. about their private posts), token required |
+| Sending        | Not allowed, clients can only receive                                                                                                                        |
+
+A connection without a token only receives the public topic. An invalid token rejects the connection.
+
+Message example:
+
+```JSON
+{
+  "eventType": "VOTE",
+  "postId": 42,
+  "voteCount": 5
+}
+```
+
+| Field     | Type      | Description                                                                                        |
+|-----------|-----------|----------------------------------------------------------------------------------------------------|
+| eventType | string    | `VOTE` (a vote changed), `CREATED` (a new post) or `HIDDEN` (a post was hidden, e.g. made private) |
+| postId    | long      | The post the event is about                                                                        |
+| voteCount | long/null | New total of the post for `VOTE`, `null` for the other types                                       |
+
+
 ## Notification API
 
 The notification API is intended to be responsible for any notification functionality in this project.
+Live updates of votes and posts do not use it, they are sent by `reddit-api` (see above).
 
 As of now (End of phase 1) it is not used and will be documented as soon as these endpoints are implemented.
 
 ## Error handling
 
-The Reddit API returns errors in JSON format containing a timestamp and an error message.
+The Reddit API returns errors in JSON format containing a timestamp, an error code and an error message.
 
 **Example ErrorResponse**
 
 ````JSON
-{ 
+{
   "timestamp": "2026-09-22T12:30:00",
+  "code": "ENTITY_NOT_FOUND",
   "message": "Post 42 not found"
 }
 ````
 
 **Fields**
 
-| Field     | Type   | Description                       |
-|-----------|--------|-----------------------------------|
-| timestamp | string | Date and time of error occurrence |
-| message   | string | Error description                 |
+| Field     | Type   | Description                                                                                                                                |
+|-----------|--------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| timestamp | string | Date and time of error occurrence                                                                                                          |
+| code      | string | `VALIDATION_ERROR`, `ENTITY_NOT_FOUND`, `INVALID_CURSOR`, `INVALID_FILE`, `FORBIDDEN`, `MAX_UPLOAD_SIZE_EXCEEDED`, `INTERNAL_SERVER_ERROR` |
+| message   | string | Error description                                                                                                                          |
+| details   | object | Only for some errors, left out if empty                                                                                                    |
 
 ### HTTP status codes
 
 The Reddit API includes its own GlobalExceptionHandler which handles the following
 
-**400**: Bad request - returns when request data is invalid. (failed request validation, value outside of limit ranges)
+**400**: Bad request - returns when request data is invalid. (failed request validation, value outside of limit ranges, invalid cursor or image file)
+
+**403**: Forbidden - the user is logged in but not allowed to do this. (uploading an image to a post of another user)
 
 **404**: Not Found - requested resource does not exist. (Non-existing postId)
 
