@@ -20,9 +20,9 @@ export class PostItemComponent {
   readonly voting = signal(false);
   readonly showLoginModal = signal(false);
   readonly makingPrivate = signal(false);
+  private readonly privateChanged = signal(false);
   readonly isPrivate = computed(() => this.post().isPrivate || this.privateChanged());
 
-  private readonly privateChanged = signal(false);
   private readonly postService = inject(PostService);
   protected readonly keycloak = inject(Keycloak);
 

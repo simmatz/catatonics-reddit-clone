@@ -38,6 +38,16 @@ class WebsocketConfigTest {
 
     private ChannelInterceptor interceptor;
 
+    private static StompHeaderAccessor accessor(StompCommand command) {
+        var accessor = StompHeaderAccessor.create(command);
+        accessor.setLeaveMutable(true);
+        return accessor;
+    }
+
+    private static Message<byte[]> message(StompHeaderAccessor accessor) {
+        return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+    }
+
     @BeforeEach
     void setUp() {
         new WebsocketConfig(jwtDecoder).configureClientInboundChannel(registration);
@@ -78,15 +88,5 @@ class WebsocketConfigTest {
 
         assertNull(accessor.getUser());
         verifyNoInteractions(jwtDecoder);
-    }
-
-    private static StompHeaderAccessor accessor(StompCommand command) {
-        var accessor = StompHeaderAccessor.create(command);
-        accessor.setLeaveMutable(true);
-        return accessor;
-    }
-
-    private static Message<byte[]> message(StompHeaderAccessor accessor) {
-        return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
     }
 }

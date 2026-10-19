@@ -62,7 +62,7 @@ class PostServiceTest {
 
     @Test
     void createPost_throwsEntityNotFoundException_whenSubredditDoesNotExist() {
-        var request = new CreatePostRequest("Title", "Body", 1L,  false);
+        var request = new CreatePostRequest("Title", "Body", 1L, false);
         var authorId = UUID.randomUUID();
 
         when(subredditRepository.findById(1L)).thenReturn(Optional.empty());
@@ -78,7 +78,7 @@ class PostServiceTest {
     void createPost_savesAndReturnsMappedResponse_whenSubredditExists() {
         var subreddit = new Subreddit();
         var authorId = UUID.randomUUID();
-        var request = new CreatePostRequest("Title", "Body", 1L,  false);
+        var request = new CreatePostRequest("Title", "Body", 1L, false);
         var entityToSave = Post.builder().title("Title").body("Body").build();
         var savedEntity = Post.builder().title("Title").body("Body").build();
         var expectedResponse = PostResponse.builder().id(42L).title("Title").body("Body").build();

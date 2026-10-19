@@ -2,7 +2,7 @@
   <aside class="home-layout__side"></aside>
 
   @if (newPostsCount() > 0) {
-    <button type="button" class="new-posts-btn" (click)="showNewPosts()">
+    <button (click)="showNewPosts()" class="new-posts-btn" type="button">
       {{ newPostsCount() }} new {{ newPostsCount() === 1 ? 'post' : 'posts' }}
     </button>
   }

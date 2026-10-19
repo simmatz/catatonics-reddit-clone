@@ -37,6 +37,13 @@ public class PostService {
     private final PostMapper postMapper;
     private final ApplicationEventPublisher eventPublisher;
 
+    private static String resolveAuthorName(String usernameFromToken) {
+        if (usernameFromToken == null || usernameFromToken.isBlank()) {
+            throw new IllegalStateException("JWT is missing the 'preferred_username' claim");
+        }
+        return usernameFromToken.trim();
+    }
+
     @Transactional
     public PostResponse createPost(CreatePostRequest request, UUID authorId, String authorName) {
         var subreddit = subredditRepository
@@ -54,14 +61,6 @@ public class PostService {
         eventPublisher.publishEvent(PostEvent.created(saved.getId()));
         return postMapper.toResponse(saved, 0L, false);
     }
-
-    private static String resolveAuthorName(String usernameFromToken) {
-        if (usernameFromToken == null || usernameFromToken.isBlank()) {
-            throw new IllegalStateException("JWT is missing the 'preferred_username' claim");
-        }
-        return usernameFromToken.trim();
-    }
-
 
     @Transactional(readOnly = true)
     public PostResponse getPost(Long postId, UUID authorId) {

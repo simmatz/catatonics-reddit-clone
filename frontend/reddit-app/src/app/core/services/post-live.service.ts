@@ -14,15 +14,12 @@ export interface PostEvent {
 export class PostLiveService {
   private readonly keycloak = inject(Keycloak);
   private readonly eventsSubject = new Subject<PostEvent>();
+  readonly events$ = this.eventsSubject.asObservable();
   private readonly reconnectedSubject = new Subject<void>();
+  readonly reconnected$ = this.reconnectedSubject.asObservable();
   private readonly PUBLIC_TOPIC = '/topic/posts';
   private readonly PRIVATE_TOPIC = '/user/queue/posts';
-
   private connectedBefore = false;
-
-  readonly events$ = this.eventsSubject.asObservable();
-  readonly reconnected$ = this.reconnectedSubject.asObservable();
-
   private readonly client = new Client({
     brokerURL: environment.wsUrl,
     reconnectDelay: 5000,

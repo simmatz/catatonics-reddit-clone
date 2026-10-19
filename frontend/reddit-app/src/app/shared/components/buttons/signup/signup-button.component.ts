@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import {Component} from '@angular/core';
 import {ButtonActionBase} from '../button-action-base';
 
 @Component({
@@ -6,4 +6,5 @@ import {ButtonActionBase} from '../button-action-base';
   styleUrl: '../buttons.scss',
   templateUrl: './signup-button.component.html',
 })
-export class SignUpButton extends ButtonActionBase {}
+export class SignUpButton extends ButtonActionBase {
+}

@@ -34,7 +34,7 @@ public class Post extends BaseEntity {
     private String authorName = "anonymous";
 
     @Builder.Default
-    @Column (nullable = false)
+    @Column(nullable = false)
     private Boolean anonymous = false;
 
     @Column(nullable = false, length = 300)

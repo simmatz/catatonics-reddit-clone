@@ -11,10 +11,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 @AllArgsConstructor
 public class PostEventBroadcaster {
-    private final SimpMessagingTemplate messagingTemplate;
-
     private static final String PUBLIC_POSTS_TOPIC = "/topic/posts";
     private static final String USER_POSTS_QUEUE = "/queue/posts";
+    private final SimpMessagingTemplate messagingTemplate;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onPublic(PostEvent event) {
