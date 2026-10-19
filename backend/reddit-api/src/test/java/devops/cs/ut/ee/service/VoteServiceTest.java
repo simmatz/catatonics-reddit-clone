@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class VoteServiceTest {
@@ -33,13 +34,17 @@ class VoteServiceTest {
 
     private VoteService voteService;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     @BeforeEach
     void setUp() {
         voteService = new VoteService(
             postRepository,
             voteRepository,
             new VoteMapper(),
-            io.opentelemetry.api.OpenTelemetry.noop().getMeter("test")
+            io.opentelemetry.api.OpenTelemetry.noop().getMeter("test"),
+            eventPublisher
         );
     }
 
