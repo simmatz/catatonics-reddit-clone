@@ -4,5 +4,5 @@ public enum EventType {
     VOTE,
     CREATED,
     HIDDEN,
-    PUBLISHED,
+    IMAGE_UPLOADED,
 }

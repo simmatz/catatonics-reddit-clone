@@ -1,6 +1,7 @@
 package devops.cs.ut.ee.service;
 
 import devops.cs.ut.ee.dto.response.StoredFile;
+import devops.cs.ut.ee.dto.websocket.PostEvent;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.exception.ForbiddenException;
 import devops.cs.ut.ee.mappers.PostImageMapper;
@@ -11,6 +12,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,6 +25,7 @@ public class PostImageService {
     private final PostImageRepository postImageRepository;
     private final PostImageMapper postImageMapper;
     private final FileStorageService fileStorageService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void uploadImage(Long postId, UUID requesterId, MultipartFile file) {
@@ -52,6 +55,8 @@ public class PostImageService {
             postImageMapper.updateEntity(
                 postImage, storageKey, contentType, file.getSize(), file.getOriginalFilename());
         }
+
+        eventPublisher.publishEvent(PostEvent.imageUploaded(post.getId()));
         postImageRepository.save(postImage);
     }
 
@@ -61,8 +66,7 @@ public class PostImageService {
             .orElseThrow(() -> new EntityNotFoundException(
                 String.format("Post %s not found", postId)));
 
-        if (post.isPrivate()
-            && (authorId == null || !post.getAuthorId().equals(authorId))) {
+        if (post.isPrivate() && !post.getAuthorId().equals(authorId)) {
             throw new EntityNotFoundException(
                 String.format("Post %s not found", postId));
         }
