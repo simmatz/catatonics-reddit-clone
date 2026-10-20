@@ -19,6 +19,8 @@ services:
       context: ../backend/reddit-api
     container_name: reddit-api
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:9464:9464"
     depends_on:
       reddit_db:
         condition: service_healthy
