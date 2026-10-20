@@ -14,6 +14,7 @@ public class OpenTelemetryConfig {
     @Bean(destroyMethod = "close")
     public PrometheusHttpServer prometheusHttpServer() {
         return PrometheusHttpServer.builder()
+            .setHost("0.0.0.0")
             .setPort(9464)
             .build();
     }
