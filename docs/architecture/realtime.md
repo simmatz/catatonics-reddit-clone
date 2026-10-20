@@ -61,7 +61,6 @@ Topic: `/topic/posts` (public, everybody can subscribe).
 - A logged-in user sends the JWT in the `Authorization` header of the STOMP `CONNECT` frame. It is validated like for REST requests. An invalid token rejects the connection.
 - Clients are not allowed to send any message (`SEND` frames are rejected). Otherwise anybody could fake events for all users.
 - Allowed origins are the same as for REST (`CORS_ALLOWED_ORIGINS`).
-- For events meant for one user only there is the queue `/user/queue/posts` (needs a logged-in user, the name comes from `preferred_username`).
 
 ## Limitations
 

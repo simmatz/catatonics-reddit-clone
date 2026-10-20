@@ -431,12 +431,12 @@ GET /api/v1/posts/42/votes/count
 
 Besides REST, `reddit-api` has a WebSocket endpoint (STOMP protocol) that tells browsers about new votes and new posts.
 
-| What           | Value                                                                                                                                                        |
-|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Endpoint       | `/api/v1/ws` (`ws://localhost:8081/api/v1/ws` locally)                                                                                                       |
-| Authentication | Only needed for private posts. The token is sent in the `Authorization: Bearer ...` header of the STOMP `CONNECT` frame                                      |
-| Subscribe to   | `/topic/posts`: public events, no token needed <br> `/user/queue/posts`: events only for the logged-in user (e.g. about their private posts), token required |
-| Sending        | Not allowed, clients can only receive                                                                                                                        |
+| What           | Value                                                                                                                                |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| Endpoint       | `/api/v1/ws` (`ws://localhost:8081/api/v1/ws` locally)                                                                               |
+| Authentication | Only needed for private posts to hide them. The token is sent in the `Authorization: Bearer ...` header of the STOMP `CONNECT` frame |
+| Subscribe to   | `/topic/posts`: public events, no token needed                                                                                       |
+| Sending        | Not allowed, clients can only receive                                                                                                |
 
 A connection without a token only receives the public topic. An invalid token rejects the connection.
 
@@ -455,7 +455,6 @@ Message example:
 | eventType | string    | `VOTE` (a vote changed), `CREATED` (a new post) or `HIDDEN` (a post was hidden, e.g. made private) |
 | postId    | long      | The post the event is about                                                                        |
 | voteCount | long/null | New total of the post for `VOTE`, `null` for the other types                                       |
-
 
 ## Notification API
 

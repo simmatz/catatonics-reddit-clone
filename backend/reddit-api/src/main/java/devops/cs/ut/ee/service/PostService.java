@@ -119,8 +119,12 @@ public class PostService {
         }
 
         post.setPrivate(true);
+
         var saved = postRepository.save(post);
         var hasImage = postImageRepository.findByPostId(postId).isPresent();
+
+        eventPublisher.publishEvent(PostEvent.hidden(postId));
+
         return postMapper.toResponse(
             saved,
             voteRepository.sumValueByPostId(postId),

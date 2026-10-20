@@ -85,9 +85,3 @@ void onPublic(PostEvent event);
 ```
 
 `onPublic`: after the database transaction is committed, sends the `event` to all browsers subscribed to `/topic/posts`
-
-```java
-void onPrivate(PrivatePostEvent event);
-```
-
-`onPrivate`: sends the wrapped event only to the user named in `event` (queue `/user/queue/posts`)

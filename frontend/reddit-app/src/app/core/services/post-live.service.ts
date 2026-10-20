@@ -13,13 +13,16 @@ export interface PostEvent {
 @Injectable({providedIn: 'root'})
 export class PostLiveService {
   private readonly keycloak = inject(Keycloak);
+
   private readonly eventsSubject = new Subject<PostEvent>();
-  readonly events$ = this.eventsSubject.asObservable();
   private readonly reconnectedSubject = new Subject<void>();
+
+  readonly events$ = this.eventsSubject.asObservable();
   readonly reconnected$ = this.reconnectedSubject.asObservable();
-  private readonly PUBLIC_TOPIC = '/topic/posts';
-  private readonly PRIVATE_TOPIC = '/user/queue/posts';
+
   private connectedBefore = false;
+
+  private readonly PUBLIC_TOPIC = '/topic/posts';
   private readonly client = new Client({
     brokerURL: environment.wsUrl,
     reconnectDelay: 5000,
@@ -30,10 +33,6 @@ export class PostLiveService {
     onConnect: () => {
       const handler = (m: IMessage) => this.eventsSubject.next(JSON.parse(m.body));
       this.client.subscribe(this.PUBLIC_TOPIC, handler);
-
-      if (this.keycloak.authenticated) {
-        this.client.subscribe(this.PRIVATE_TOPIC, handler);
-      }
 
       if (this.connectedBefore) {
         this.reconnectedSubject.next();
