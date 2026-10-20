@@ -38,7 +38,8 @@ class VoteServiceTest {
         voteService = new VoteService(
             postRepository,
             voteRepository,
-            new VoteMapper()
+            new VoteMapper(),
+            io.opentelemetry.api.OpenTelemetry.noop().getMeter("test")
         );
     }
 
