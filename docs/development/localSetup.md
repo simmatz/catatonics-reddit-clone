@@ -85,7 +85,7 @@ Get-Content .env | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [System.En
 
 ### 2. Start infrastructure containers
 
-To start up the underlying infrastructure of the system to be precise Postgres, RabbitMQ, Keycloak and Silo (Traefik runs only in production), inside the projects root folder execute:
+To start up the underlying infrastructure of the system to be precise Postgres, Keycloak and Silo (Traefik runs only in production), inside the projects root folder execute:
 
 ```bash
 docker compose -f infra/docker-compose.yml --env-file .env up -d
@@ -102,7 +102,7 @@ docker compose -f infra/docker-compose.yml --env-file .env up -d
 
 ### 3. Start backend services
 
-Each service is an independent Gradle build, so they need to be run in separate terminals. Liquibase applies the existing migrations automatically on startup.
+Liquibase applies the existing migrations automatically on startup.
 
 ```bash
 cd backend/reddit-api 
@@ -110,16 +110,9 @@ cd backend/reddit-api
 ./gradlew bootRun               # http://localhost:8081
 ```
 
-```bash
-cd backend/notification-service-api
-./gradlew clean build
-./gradlew bootRun               # http://localhost:8082
-```
-
-Swagger UI / OpenAPI docs (public, no auth needed) to test if services are running:
+Swagger UI / OpenAPI docs (public, no auth needed) to test if the service is running:
 
 - reddit-api: http://localhost:8081/swagger-ui/index.html
-- notification-service-api: http://localhost:8082/swagger-ui/index.html
 
 ### 4. Start the frontend
 

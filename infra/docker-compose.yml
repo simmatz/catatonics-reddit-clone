@@ -11,8 +11,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       REDDIT_MIGRATOR_PASSWORD: ${REDDIT_MIGRATOR_PASSWORD}
       REDDIT_APP_PASSWORD: ${REDDIT_APP_PASSWORD}
-      NOTIFICATIONS_MIGRATOR_PASSWORD: ${NOTIFICATIONS_MIGRATOR_PASSWORD}
-      NOTIFICATIONS_APP_PASSWORD: ${NOTIFICATIONS_APP_PASSWORD}
     volumes:
       - reddit_db:/data/postgres
       - ./postgres/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
@@ -24,22 +22,6 @@ services:
       interval: 30s
       timeout: 10s
       retries: 5
-    networks:
-      - reddit
-
-  rabbitmq:
-    image: rabbitmq:4.3.6
-    container_name: reddit-rabbitmq
-    command: rabbitmq-server
-    restart: unless-stopped
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    healthcheck:
-      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
-      interval: 5s
-      timeout: 15s
-      retries: 1
     networks:
       - reddit
 

@@ -75,12 +75,10 @@ services:
       - "traefik.http.services.reddit-app.loadbalancer.server.port=80"
 
   reddit_db:
-    ports: !reset []
-  rabbitmq:
-    ports: !reset []
+    ports: !reset [ ]
   reddit-keycloak:
     command: !override [ "start", "--import-realm" ]
-    ports: !reset []
+    ports: !reset [ ]
     environment: !override
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://reddit_keycloak_db:5432/keycloak
@@ -110,7 +108,7 @@ services:
       - "traefik.http.routers.keycloak.tls.certresolver=letsencrypt"
       - "traefik.http.services.keycloak.loadbalancer.server.port=8080"
   silo:
-    ports: !reset []
+    ports: !reset [ ]
 
 volumes:
   traefik_letsencrypt:

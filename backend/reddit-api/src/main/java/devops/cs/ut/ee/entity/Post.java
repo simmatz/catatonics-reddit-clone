@@ -30,11 +30,11 @@ public class Post extends BaseEntity {
     private UUID authorId;
 
     @Builder.Default
-    @Column(name = "author_name", nullable = false, length = 25)
+    @Column(name = "author_name", nullable = false, length = 255)
     private String authorName = "anonymous";
 
     @Builder.Default
-    @Column (nullable = false)
+    @Column(nullable = false)
     private Boolean anonymous = false;
 
     @Column(nullable = false, length = 300)

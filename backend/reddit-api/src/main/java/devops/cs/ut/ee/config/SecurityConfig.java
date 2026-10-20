@@ -25,6 +25,7 @@ public class SecurityConfig {
         "/swagger-ui.html",
         "/favicon.ico",
         "/.well-known/**",
+        "/api/v1/ws/**"
     };
 
     // Browsing posts is public; creating them or attaching an image still requires a JWT.
@@ -36,7 +37,7 @@ public class SecurityConfig {
         "/api/v1/posts/*/image",
     };
 
-    private static final List<String> ALLOWED_METHODS = List.of("GET", "POST");
+    private static final List<String> ALLOWED_METHODS = List.of("GET", "POST", "PATCH");
     private static final List<String> ALLOWED_HEADERS = List.of("Authorization", "Content-Type");
 
     @Value("${cors.allowed-origins}")

@@ -12,10 +12,10 @@ Pipeline structure: [pipeline.md](pipeline.md).
 | Path                                     | Goes to          |
 |------------------------------------------|------------------|
 | `/`                                      | frontend (nginx) |
-| `/api/v1`                                | reddit-api       |
+| `/api/v1`, `/api/v1/ws` (websocket)      | reddit-api       |
 | `/auth/realms/reddit`, `/auth/resources` | Keycloak         |
 
-- Everything else is not reachable from outside: Keycloak admin console and `master` realm, Postgres, RabbitMQ, Silo, Swagger, actuator.
+- Everything else is not reachable from outside: Keycloak admin console and `master` realm, Postgres, Silo, Swagger, actuator.
 - Deploy jobs connect to the VM over SSH, copy files with rsync and run `docker compose` there. Application images are built on the VM.
 - Compose files: `infra/docker-compose.yml` (shared) + `infra/docker-compose.prod.yml` (production). Applications use the `apps` profile,
   so the infra deploy does not touch them.
@@ -24,13 +24,13 @@ Pipeline structure: [pipeline.md](pipeline.md).
 
 Settings → CI/CD → Variables. All variables are Protected (available only on the protected `main` branch).
 
-| Variable                                                                                                                                                                                                          | Value                                         | Masked |
-|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------|--------|
-| `SSH_PRIVATE_KEY` (type File)                                                                                                                                                                                     | private deploy key, must end with a newline   | no     |
-| `SSH_KNOWN_HOSTS`                                                                                                                                                                                                 | VM host key (`ssh-keyscan -t ed25519 <host>`) | no     |
-| `DEPLOY_USER`, `APP_HOST`                                                                                                                                                                                         | `debian`, `catvm.cloud.ut.ee`                 | no     |
-| `POSTGRES_USER`, `POSTGRES_DB`, `KEYCLOAK_ADMIN`, `MINIO_ROOT_USER`, `STORAGE_BUCKET`                                                                                                                             | names                                         | no     |
-| `POSTGRES_PASSWORD`, `REDDIT_MIGRATOR_PASSWORD`, `REDDIT_APP_PASSWORD`, `NOTIFICATIONS_MIGRATOR_PASSWORD`, `NOTIFICATIONS_APP_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `MINIO_ROOT_PASSWORD` | random passwords (`openssl rand -hex 24`)     | yes    |
+| Variable                                                                                                                                         | Value                                         | Masked |
+|--------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------|--------|
+| `SSH_PRIVATE_KEY` (type File)                                                                                                                    | private deploy key, must end with a newline   | no     |
+| `SSH_KNOWN_HOSTS`                                                                                                                                | VM host key (`ssh-keyscan -t ed25519 <host>`) | no     |
+| `DEPLOY_USER`, `APP_HOST`                                                                                                                        | `debian`, `catvm.cloud.ut.ee`                 | no     |
+| `POSTGRES_USER`, `POSTGRES_DB`, `KEYCLOAK_ADMIN`, `MINIO_ROOT_USER`, `STORAGE_BUCKET`                                                            | names                                         | no     |
+| `POSTGRES_PASSWORD`, `REDDIT_MIGRATOR_PASSWORD`, `REDDIT_APP_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `MINIO_ROOT_PASSWORD` | random passwords (`openssl rand -hex 24`)     | yes    |
 
 Rules:
 

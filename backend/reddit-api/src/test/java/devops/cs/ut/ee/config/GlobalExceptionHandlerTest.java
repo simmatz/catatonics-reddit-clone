@@ -78,7 +78,7 @@ public class GlobalExceptionHandlerTest {
         bindingResult.addError(new FieldError(
             "request",
             "authorName",
-            "size must be between 0 and 25"
+            "size must be between 0 and 255"
         ));
 
         when(exception.getBindingResult()).thenReturn(bindingResult);
@@ -91,7 +91,7 @@ public class GlobalExceptionHandlerTest {
         assertNotNull(body);
         assertEquals(ErrorCode.VALIDATION_ERROR, body.code());
         assertEquals(
-            "authorName: size must be between 0 and 25",
+            "authorName: size must be between 0 and 255",
             body.message()
         );
         assertNull(body.details());

@@ -14,19 +14,17 @@ TABLE`/etc. statements below it.
 
 ## Database roles
 
-`reddit_db` uses one Postgres user per service, split into a **migrator** role (DDL - creates/alters schema and tables, used
+`reddit_db` uses separate Postgres users for each service, split into a **migrator** role (DDL - creates/alters schema and tables, used
 only by Liquibase) and an **app** role (DML only - `SELECT`/`INSERT`/`UPDATE`/`DELETE`, used by the running application). This
-way a bug or a compromised endpoint in `reddit-api` can never touch schema structure, or reach into
-`notification-service-api`'s tables (and vice versa) - each app role only has grants on its own service's schema.
+way a bug or a compromised endpoint in `reddit-api` can never touch schema structure - the app role only has grants on its own service's schema.
 
 Roles/schemas are created once by [`infra/postgres/init-roles.sh`](../../infra/postgres/init-roles.sh), mounted into
 `/docker-entrypoint-initdb.d/` - like all Postgres init scripts, it only runs the *first* time the `reddit_db` volume is
 initialized (see the note in step 2 above if you already have an older volume).
 
-| Service                  | Schema                 | Migrator role            | App role            |
-|--------------------------|------------------------|--------------------------|---------------------|
-| reddit-api               | `reddit`               | `reddit_migrator`        | `reddit_app`        |
-| notification-service-api | `reddit_notifications` | `notifications_migrator` | `notifications_app` |
+| Service    | Schema   | Migrator role     | App role     |
+|------------|----------|-------------------|--------------|
+| reddit-api | `reddit` | `reddit_migrator` | `reddit_app` |
 
 Each service's `application-local.yml` points `spring.datasource.*` at the app role and `spring.liquibase.*` at the migrator
 role - two separate JDBC connections to the same database, used for two different purposes.

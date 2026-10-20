@@ -6,22 +6,34 @@ Some important functions are shown below.
 ### PostService
 
 ```java
-PostResponse createPost(CreatePostRequest request, UUID authorId);
+PostResponse createPost(CreatePostRequest request, UUID authorId, String authorName);
 ```
 
-`createPost`: creates a new post for the specified author (`authorId`)
+`createPost`: creates a new post for the specified author (`authorId`, `authorName`: both come from the JWT) and publishes a `CREATED` event for the live update
 
 ```java
-PostResponse getPost(Long postId);
+PostResponse getPost(Long postId, UUID authorId);
 ```
 
-`getPost`: retrieves a post by given `postId`
+`getPost`: retrieves a post by given `postId`. A private post is returned only if `authorId` (the caller, `null` if not logged in) is its author, otherwise it behaves as if the post does not exist
 
 ```java
 PostPageResponse listPosts(String cursor, int limit);
 ```
 
-`listPost`: returns a `cursor`-paginated list of posts with a given `limit`ed number of posts
+`listPost`: returns a `cursor`-paginated list of public posts with a given `limit`ed number of posts
+
+```java
+PostResponse makePostPrivate(Long postId, UUID authorId);
+```
+
+`makePostPrivate`: hides the post from everybody except its author (`authorId` must be the author) and publishes a `HIDDEN` event
+
+```java
+List<PostResponse> getMyPosts(UUID authorId);
+```
+
+`getMyPosts`: returns all posts of the user (`authorId`), including private ones
 
 ### PostImageService
 
@@ -43,13 +55,14 @@ StoredFile downloadImage(Long postId);
 VoteCountResponse upvote(Long postId, UUID userId);
 ```
 
-`upvote`: adds or removes an upvote for a user (`userId`) on a post (`postId`) depending on the users existing vote.
+`upvote`: adds an upvote for a user (`userId`) on a post (`postId`). If the user already has a vote on this post (up or down), the vote is removed instead.
+After every change a `VOTE` event with the new total is published.
 
 ```java
 VoteCountResponse downvote(Long postId, UUID userId);
 ```
 
-`downvote`: similar to upvote for the downvote
+`downvote`: same as upvote, but adds a downvote
 
 ```java
 VoteCountResponse getVoteCount(Long postId);
@@ -76,3 +89,11 @@ void delete(String key);
 ```
 
 `delete`: deletes the file specified by `key`
+
+### PostEventBroadcaster
+
+```java
+void onPublic(PostEvent event);
+```
+
+`onPublic`: after the database transaction is committed, sends the `event` to all browsers subscribed to `/topic/posts`

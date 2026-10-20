@@ -1,5 +1,5 @@
-<div class="backdrop" (click)="closed.emit()">
-  <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+<div (click)="closed.emit()" class="backdrop">
+  <div (click)="$event.stopPropagation()" aria-modal="true" class="modal" role="dialog">
     <h2> Login to proceed</h2>
     <p>For this action you need to login</p>
     <div class="button-actions">

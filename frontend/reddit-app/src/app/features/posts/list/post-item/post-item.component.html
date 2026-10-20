@@ -24,7 +24,7 @@
 
   <div class="post-item__votes">
     <button (click)="upvote()" type="button">▲</button>
-    <span>{{ voteCount() ?? post().voteCount }}</span>
+    <span>{{ currentVoteCount() ?? post().voteCount }}</span>
     <button (click)="downvote()" type="button">▼</button>
   </div>
 

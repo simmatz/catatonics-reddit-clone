@@ -53,3 +53,19 @@
 .post-list__sentinel {
   height: 1px;
 }
+
+
+.new-posts-btn {
+  position: fixed;
+  top: 4.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 999px;
+  background: #e8540a;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}

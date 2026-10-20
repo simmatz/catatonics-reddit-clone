@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import {Component} from '@angular/core';
 import {RouterLink} from '@angular/router';
 
 @Component({
@@ -9,4 +9,5 @@ import {RouterLink} from '@angular/router';
   styleUrl: '../buttons.scss',
   templateUrl: './create-post-button.component.html',
 })
-export class CreatePostButton {}
+export class CreatePostButton {
+}

@@ -8,26 +8,22 @@
 [Posts](#posts)<br>
 [Images](#images)<br>
 [Votes](#votes)<br>
-[Notification API](#notification-api)<br>
+[Real-time updates (WebSocket)](#real-time-updates-websocket)<br>
 [Error handling](#error-handling)<br>
 [Interactive documentation](#interactive-documentation)
 
 ## Overview
 
-This project uses two different independent APIs in its backend. Both communicate via HTTP and JSON.
+The backend of this project is the Reddit API. It communicates via HTTP and JSON.
 
 | Service          | Port | Description                                                                       |
 |------------------|------|-----------------------------------------------------------------------------------|
 | Reddit API       | 8081 | Used to manage posts (creating, retrieving, listing) and the connected resources. |
-| Notification API | 8082 | Handles notifications in the application                                          |
 
 ## Authentication (JWT via Keycloak)
 
-Both `reddit-api` and `notification-service-api` validate JWTs as OAuth2 resource servers (`spring-boot-starter-oauth2-resource-server`),
-independently, against the same Keycloak realm - the shared piece isn't a shared code module, it's a single source of truth for the *value*: the `KEYCLOAK_ISSUER_URI`
-env var, set once in the root `.env`, that both services' `application.yml` read via
-`${KEYCLOAK_ISSUER_URI}` (the fallback default is why this works even when running as local Gradle
-processes that don't load `.env` themselves).
+`reddit-api` validates JWTs as an OAuth2 resource server (`spring-boot-starter-oauth2-resource-server`) against the Keycloak realm.
+The issuer comes from the `KEYCLOAK_ISSUER_URI` env var, set once in the root `.env`, that `application.yml` reads via `${KEYCLOAK_ISSUER_URI}`.
 
 The `reddit` realm is provisioned automatically on Keycloak startup (`--import-realm`) - no manual admin-console clicking required.
 Locally, Keycloak runs in dev mode with `infra/keycloak/realm-reddit.json`, which includes:
@@ -40,6 +36,9 @@ self-registration enabled, password policy (8+ characters, upper/lower case, dig
 production host. The realm is imported only when it does not exist yet; to re-import it, delete the Keycloak database volume.
 
 Protected endpoints require a Bearer token. Public endpoints are explicitly permitted by the application's security configuration.
+Reading (listing posts, getting a post, an image or a vote count) is public, everything else needs a token.
+
+The service takes the user from the token, never from the request body. `sub` is the user id, `preferred_username` is the display name of the author.
 
 ### Get auth token
 
@@ -65,7 +64,7 @@ Base URL: http://localhost:8081/api/v1
 
 #### <u>Create post</u>
 
-Creates a new post for an authenticated user.
+Creates a new post for an authenticated user. The author id and name are taken from the token.
 
 **Endpoint**:
 
@@ -80,28 +79,28 @@ POST /api/v1/posts
 Example request schema:
 
 ````JSON
-{ 
-  "title": "What's your favorite build tool?", 
-  "body": "Curious what people prefer these days.", 
+{
+  "title": "What's your favorite build tool?",
+  "body": "Curious what people prefer these days.",
   "subredditId": 1,
-  "authorName": "ExampleUser"
+  "anonymous": false
 }
 ````
 
 **Request fields**
 
-| Field       | Type   | Description                                                         | Required |
-|-------------|--------|---------------------------------------------------------------------|----------|
-| title       | string | Title of the post                                                   | yes      |
-| body        | string | text body containing posts content                                  | no       |
-| subredditId | long   | Id of the subreddit the post gets posted in                         | yes      |
-| authorName  | string | Display name of the author. Has a maximum length of 100 characters. | no       |
+| Field       | Type    | Description                                                                                 | Required |
+|-------------|---------|---------------------------------------------------------------------------------------------|----------|
+| title       | string  | Title of the post, at most 100 characters                                                   | yes      |
+| body        | string  | text body containing posts content, at most 20000 characters                                | no       |
+| subredditId | long    | Id of the subreddit the post gets posted in                                                 | yes      |
+| anonymous   | boolean | `true` hides the author in all responses (see below). If omitted, the post is not anonymous | no       |
 
 **Response**
 Example response Schema
 
 ````JSON
-{ 
+{
   "id": 42,
   "title": "What's your favorite build tool?",
   "body": "Curious what people prefer these days.",
@@ -110,23 +109,25 @@ Example response Schema
   "subredditName": "gradle",
   "voteCount": 0,
   "hasImage": true,
+  "isPrivate": false,
   "createdAt": "2026-09-22T14:30:00"
 }
 ````
 
 **Response fields**
 
-| Field         | Type    | Description                                        |
-|---------------|---------|----------------------------------------------------|
-| id            | long    | PostId                                             |
-| title         | string  | Title of the post                                  |
-| body          | string  | text body containing posts content                 |
-| authorId      | UUID    | Id of the authoring user                           |
-| authorName    | string  | Display name of the author, if provided            |
-| subredditName | string  | Name of the subreddit this post belongs to         |
-| voteCount     | long    | Upvotes - downvotes                                |
-| hasImage      | boolean | Indicates whether the post has an associated image |
-| createdAt     | string  | When the post was created                          |
+| Field         | Type      | Description                                               |
+|---------------|-----------|-----------------------------------------------------------|
+| id            | long      | PostId                                                    |
+| title         | string    | Title of the post                                         |
+| body          | string    | text body containing posts content                        |
+| authorId      | UUID/null | Id of the authoring user. `null` for anonymous posts      |
+| authorName    | string    | Username of the author. `"anonymous"` for anonymous posts |
+| subredditName | string    | Name of the subreddit this post belongs to                |
+| voteCount     | long      | Upvotes - downvotes                                       |
+| hasImage      | boolean   | Indicates whether the post has an associated image        |
+| isPrivate     | boolean   | `true` if the author made the post private                |
+| createdAt     | string    | When the post was created                                 |
 
 #### <u>List Posts</u>
 
@@ -148,6 +149,7 @@ GET /api/v1/posts
 | limit     | integer | Max number of posts to return (limits: 1 to 100, default: 20) |
 
 The posts are ordered by descending creation time first and descending id second.
+Private posts are not included.
 The given opaque cursor should stay unchanged by clients.
 
 **Example request**
@@ -156,6 +158,7 @@ First request gets a page of 20 items, second one gets the next page.
 
 ```http request
 GET /api/v1/posts?limit=20
+
 ###
 GET /api/v1/posts?cursor=<nextCursor>&limit=20  
 ```
@@ -163,8 +166,8 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
 **Response**
 
 ```JSON
-{ 
-  "posts": [ 
+{
+  "posts": [
     {
       "id": 42,
       "title": "What's your favorite build tool?",
@@ -174,8 +177,9 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
       "subredditName": "gradle",
       "voteCount": 0,
       "hasImage": true,
+      "isPrivate": false,
       "createdAt": "2026-09-22T14:30:00"
-    }, 
+    },
     {
       "id": 41,
       "title": "Gradle vs Maven",
@@ -185,6 +189,7 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
       "subredditName": "gradle",
       "voteCount": 2,
       "hasImage": false,
+      "isPrivate": false,
       "createdAt": "2026-09-22T13:45:00"
     }
   ],
@@ -211,7 +216,7 @@ Retrieved single post by ID
 GET /api/v1/posts/{postId}
 ```
 
-**Authentication**: Not required
+**Authentication**: Not required for public posts. A private post is returned only to its author (token required), for everybody else the response is `404`.
 
 **Path parameters**:
 
@@ -237,23 +242,40 @@ GET /api/v1/posts/42
   "subredditName": "gradle",
   "voteCount": 0,
   "hasImage": true,
+  "isPrivate": false,
   "createdAt": "2026-09-22T14:30:00"
 }
 ````
 
-**Response fields**
+**Response fields**: the same as in [Create post](#create-post).
 
-| Field         | Type    | Description                                        |
-|---------------|---------|----------------------------------------------------|
-| id            | long    | PostId                                             |
-| title         | string  | Title of the post                                  |
-| body          | string  | text body containing posts content                 |
-| authorId      | UUID    | Id of the authoring user                           |
-| authorName    | string  | Display name of the author, if provided            |
-| subredditName | string  | Name of the subreddit this post belongs to         |
-| voteCount     | long    | Upvotes - downvotes                                |
-| hasImage      | boolean | Indicates whether the post has an associated image |
-| createdAt     | string  | When the post was created                          |
+#### <u>Make a post private</u>
+
+Hides a post from everybody except its author. The post disappears from the post list of other users, and a `HIDDEN` event is sent.
+
+**Endpoint**:
+
+```http
+PATCH /api/v1/posts/{postId}/private
+```
+
+**Authentication**: Required. Only the author of the post can do this, otherwise the response is `403`.
+
+**Response**: the updated post with `"isPrivate": true`.
+
+#### <u>Get my posts</u>
+
+Returns all posts of the logged-in user, newest first, including the private ones and the anonymous ones (the author is hidden in anonymous posts here as well). The list is not paginated.
+
+**Endpoint**:
+
+```http
+GET /api/v1/posts/mine
+```
+
+**Authentication**: Required
+
+**Response**: an array of posts, the fields are the same as in [Create post](#create-post).
 
 ### Images
 
@@ -263,7 +285,8 @@ The application detects the actual file format from the file content instead of 
 
 #### <u>Upload image</u>
 
-Uploads an image for an existing post. Allowed image formats are JPEG, PNG and GIF. Maximum file size is 5 MB
+Uploads an image for an existing post. Allowed image formats are JPEG, PNG and GIF. Maximum file size is 5 MB.
+Only the author of the post can upload an image, otherwise the response is `403`.
 
 **Endpoint**:
 
@@ -316,9 +339,12 @@ The image is returned as raw image data with the detected Content-Type
 
 ### Votes
 
+A user has at most one vote per post. If the user already voted on the post, **any** vote request (up or down) removes the existing vote.
+There is no switching from up to down in one click: the user removes the vote first and then votes again.
+
 #### <u>Upvote post</u>
 
-Adds upvote option to a post for an authenticated user.
+Adds an upvote for an authenticated user, or removes the user's existing vote on this post.
 
 **Endpoint**:
 
@@ -356,7 +382,7 @@ POST /api/v1/posts/42/vote/up
 
 #### <u>Downvote post</u>
 
-Adds downvote option to a post for an authenticated user.
+Adds a downvote for an authenticated user, or removes the user's existing vote on this post.
 
 **Endpoint**:
 
@@ -430,37 +456,65 @@ GET /api/v1/posts/42/votes/count
 |-------|------|---------------------|
 | count | long | Upvotes - downvotes |
 
-## Notification API
+### Real-time updates (WebSocket)
 
-The notification API is intended to be responsible for any notification functionality in this project.
+Besides REST, `reddit-api` has a WebSocket endpoint (STOMP protocol) that tells browsers about new votes and new posts.
 
-As of now (End of phase 1) it is not used and will be documented as soon as these endpoints are implemented.
+| What           | Value                                                  |
+|----------------|--------------------------------------------------------|
+| Endpoint       | `/api/v1/ws` (`ws://localhost:8081/api/v1/ws` locally) |
+| Authentication | Not required, the connection is public                 |
+| Subscribe to   | `/topic/posts`: public events                          |
+| Sending        | Not allowed, clients can only receive                  |
+
+Everybody receives the same events. Private posts never go through the socket, a hidden post is announced only with its id.
+
+Message example:
+
+```JSON
+{
+  "eventType": "VOTE",
+  "postId": 42,
+  "voteCount": 5
+}
+```
+
+| Field     | Type      | Description                                                                                        |
+|-----------|-----------|----------------------------------------------------------------------------------------------------|
+| eventType | string    | `VOTE` (a vote changed), `CREATED` (a new post) or `HIDDEN` (a post was hidden, e.g. made private) |
+| postId    | long      | The post the event is about                                                                        |
+| voteCount | long/null | New total of the post for `VOTE`, `null` for the other types                                       |
 
 ## Error handling
 
-The Reddit API returns errors in JSON format containing a timestamp and an error message.
+The Reddit API returns errors in JSON format containing a timestamp, an error code and an error message.
 
 **Example ErrorResponse**
 
 ````JSON
-{ 
+{
   "timestamp": "2026-09-22T12:30:00",
+  "code": "ENTITY_NOT_FOUND",
   "message": "Post 42 not found"
 }
 ````
 
 **Fields**
 
-| Field     | Type   | Description                       |
-|-----------|--------|-----------------------------------|
-| timestamp | string | Date and time of error occurrence |
-| message   | string | Error description                 |
+| Field     | Type   | Description                                                                                                                                |
+|-----------|--------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| timestamp | string | Date and time of error occurrence                                                                                                          |
+| code      | string | `VALIDATION_ERROR`, `ENTITY_NOT_FOUND`, `INVALID_CURSOR`, `INVALID_FILE`, `FORBIDDEN`, `MAX_UPLOAD_SIZE_EXCEEDED`, `INTERNAL_SERVER_ERROR` |
+| message   | string | Error description                                                                                                                          |
+| details   | object | Only for some errors, left out if empty                                                                                                    |
 
 ### HTTP status codes
 
 The Reddit API includes its own GlobalExceptionHandler which handles the following
 
-**400**: Bad request - returns when request data is invalid. (failed request validation, value outside of limit ranges)
+**400**: Bad request - returns when request data is invalid. (failed request validation, value outside of limit ranges, invalid cursor or image file)
+
+**403**: Forbidden - the user is logged in but not allowed to do this. (uploading an image to, or making private, a post of another user)
 
 **404**: Not Found - requested resource does not exist. (Non-existing postId)
 
@@ -492,18 +546,6 @@ The generated OpenAPI specification is available at:
 ``
 http://localhost:8081/v3/api-docs
 ``
-
-### Notification API
-
-Is also available when the service running locally (port 8082). Keep in mind that as of now this service is not exposing any endpoints therefore there is no notification specific API operation inside Swagger UI yet.
-
-**Swagger UI**:
-
-``http://localhost:8082/swagger-ui/index.html``
-
-**OpenAPI**:
-
-``http://localhost:8082/v3/api-docs``
 
 ### Authentication
 

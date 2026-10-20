@@ -16,6 +16,8 @@ Currently, there are several things that get tested
 - Image upload and storage logic
 - Image format detection
 - Image validation
+- WebSocket: clients cannot send messages, event broadcasting
+- Error handling (`GlobalExceptionHandler`)
 
 You can find the test in their corresponding test classes. The service tests use Mockito to isolate the service.
 
@@ -27,6 +29,9 @@ You can find the test in their corresponding test classes. The service tests use
 - PostImageMapperTest
 - ImageSnifferTest
 - PostImageValidatorTest
+- WebsocketConfigTest
+- PostEventBroadcasterTest
+- GlobalExceptionHandlerTest
 
 ### Running backend tests
 

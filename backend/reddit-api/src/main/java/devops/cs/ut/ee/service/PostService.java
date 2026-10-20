@@ -4,8 +4,10 @@ import devops.cs.ut.ee.cursor.PostCursorCodec;
 import devops.cs.ut.ee.dto.request.CreatePostRequest;
 import devops.cs.ut.ee.dto.response.PostPageResponse;
 import devops.cs.ut.ee.dto.response.PostResponse;
+import devops.cs.ut.ee.dto.websocket.PostEvent;
 import devops.cs.ut.ee.entity.Post;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
+import devops.cs.ut.ee.exception.ForbiddenException;
 import devops.cs.ut.ee.mappers.PostMapper;
 import devops.cs.ut.ee.projection.PostVoteTotal;
 import devops.cs.ut.ee.repository.PostImageRepository;
@@ -18,6 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.ScrollPosition;
 import org.springframework.security.access.AccessDeniedException;
@@ -33,6 +36,14 @@ public class PostService {
     private final VoteRepository voteRepository;
     private final PostImageRepository postImageRepository;
     private final PostMapper postMapper;
+    private final ApplicationEventPublisher eventPublisher;
+
+    private static String resolveAuthorName(String usernameFromToken) {
+        if (usernameFromToken == null || usernameFromToken.isBlank()) {
+            throw new IllegalStateException("JWT is missing the 'preferred_username' claim");
+        }
+        return usernameFromToken.trim();
+    }
 
     @Transactional
     public PostResponse createPost(CreatePostRequest request, UUID authorId, String authorName) {
@@ -48,16 +59,9 @@ public class PostService {
 
         // A post can't have votes or an image before it exists, so both start at their
         // empty defaults; the image is attached via a separate follow-up call.
+        eventPublisher.publishEvent(PostEvent.created(saved.getId()));
         return postMapper.toResponse(saved, 0L, false);
     }
-
-    private static String resolveAuthorName(String usernameFromToken) {
-        if (usernameFromToken == null || usernameFromToken.isBlank()) {
-            throw new IllegalStateException("JWT is missing the 'preferred_username' claim");
-        }
-        return usernameFromToken.trim();
-    }
-
 
     @Transactional(readOnly = true)
     public PostResponse getPost(Long postId, UUID authorId) {
@@ -112,12 +116,16 @@ public class PostService {
                 String.format("Post %s not found", postId)));
 
         if (!post.getAuthorId().equals(authorId)) {
-            throw new AccessDeniedException("You can only make your own posts private.");
+            throw new ForbiddenException("You can only make your own posts private.");
         }
 
         post.setPrivate(true);
+
         var saved = postRepository.save(post);
         var hasImage = postImageRepository.findByPostId(postId).isPresent();
+
+        eventPublisher.publishEvent(PostEvent.hidden(postId));
+
         return postMapper.toResponse(
             saved,
             voteRepository.sumValueByPostId(postId),
