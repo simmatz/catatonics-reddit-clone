@@ -27,11 +27,13 @@ public class VoteService {
     private final LongCounter votesCounter;
     private final ApplicationEventPublisher eventPublisher;
 
-    public VoteService(PostRepository postRepository,
-                       VoteRepository voteRepository,
-                       VoteMapper voteMapper,
-                       ApplicationEventPublisher applicationEventPublisher,
-                       Meter meter) {
+    public VoteService(
+        PostRepository postRepository,
+        VoteRepository voteRepository,
+        VoteMapper voteMapper,
+        ApplicationEventPublisher applicationEventPublisher,
+        Meter meter
+    ) {
         this.postRepository = postRepository;
         this.voteRepository = voteRepository;
         this.voteMapper = voteMapper;

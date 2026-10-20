@@ -1,5 +1,6 @@
 package devops.cs.ut.ee.service;
 
+import static io.opentelemetry.api.OpenTelemetry.noop;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,8 +44,8 @@ class VoteServiceTest {
             postRepository,
             voteRepository,
             new VoteMapper(),
-            io.opentelemetry.api.OpenTelemetry.noop().getMeter("test"),
-            eventPublisher
+            eventPublisher,
+            noop().getMeter("test")
         );
     }
 
