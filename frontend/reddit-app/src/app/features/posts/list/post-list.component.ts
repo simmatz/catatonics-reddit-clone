@@ -50,6 +50,9 @@ export class PostListComponent implements AfterViewInit, OnDestroy {
             this.newPostsCount.update(n => n + 1);
           }
           break;
+        case 'IMAGE_UPLOADED':
+          this.posts.update(list => list.map(p => p.id === e.postId ? {...p, hasImage: true} : p));
+          break;
       }
     });
     this.postLiveService.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => this.reload());

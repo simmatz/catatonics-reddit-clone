@@ -12,4 +12,8 @@ public record PostEvent(EventType eventType, Long postId, Long voteCount) {
     public static PostEvent hidden(Long postId) {
         return new PostEvent(EventType.HIDDEN, postId, null);
     }
+
+    public static PostEvent imageUploaded(Long postId) {
+        return new PostEvent(EventType.IMAGE_UPLOADED, postId, null);
+    }
 }
