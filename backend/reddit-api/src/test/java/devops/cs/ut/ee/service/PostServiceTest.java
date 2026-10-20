@@ -13,6 +13,7 @@ import devops.cs.ut.ee.dto.response.PostResponse;
 import devops.cs.ut.ee.entity.Post;
 import devops.cs.ut.ee.entity.Subreddit;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
+import devops.cs.ut.ee.exception.ForbiddenException;
 import devops.cs.ut.ee.mappers.PostMapper;
 import devops.cs.ut.ee.projection.PostVoteTotal;
 import devops.cs.ut.ee.repository.PostImageRepository;
@@ -34,7 +35,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.ScrollPosition;
 import org.springframework.data.domain.Window;
-import org.springframework.security.access.AccessDeniedException;
 
 @ExtendWith(MockitoExtension.class)
 class PostServiceTest {
@@ -260,7 +260,7 @@ class PostServiceTest {
         when(postRepository.findById(1L)).thenReturn(Optional.of(post));
 
         assertThatThrownBy(() -> postService.makePostPrivate(1L, otherUserId))
-            .isInstanceOf(AccessDeniedException.class);
+            .isInstanceOf(ForbiddenException.class);
 
         verify(postRepository, never()).save(any());
     }

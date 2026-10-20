@@ -125,8 +125,8 @@ public class PostController {
         @PathVariable Long postId,
         @AuthenticationPrincipal Jwt jwt
     ) {
-        var authorId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
-        return postService.getPost(postId, authorId);
+        UUID userId = jwt != null ? UUID.fromString(jwt.getSubject()) : null;
+        return postService.getPost(postId, userId);
     }
 
     @PatchMapping("/{postId}/private")

@@ -7,6 +7,7 @@ import devops.cs.ut.ee.dto.response.PostResponse;
 import devops.cs.ut.ee.dto.websocket.PostEvent;
 import devops.cs.ut.ee.entity.Post;
 import devops.cs.ut.ee.exception.EntityNotFoundException;
+import devops.cs.ut.ee.exception.ForbiddenException;
 import devops.cs.ut.ee.mappers.PostMapper;
 import devops.cs.ut.ee.projection.PostVoteTotal;
 import devops.cs.ut.ee.repository.PostImageRepository;
@@ -115,7 +116,7 @@ public class PostService {
                 String.format("Post %s not found", postId)));
 
         if (!post.getAuthorId().equals(authorId)) {
-            throw new AccessDeniedException("You can only make your own posts private.");
+            throw new ForbiddenException("You can only make your own posts private.");
         }
 
         post.setPrivate(true);
