@@ -23,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.ScrollPosition;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -109,17 +108,16 @@ public class PostService {
     }
 
     @Transactional
-    public PostResponse makePostPrivate(Long postId, UUID authorId) {
+    public PostResponse makePostPrivate(Long postId, UUID authorId, boolean isPrivate) {
         var post = postRepository.findById(postId)
             .orElseThrow(() -> new EntityNotFoundException(
                 String.format("Post %s not found", postId)));
 
         if (!post.getAuthorId().equals(authorId)) {
-            throw new ForbiddenException("You can only make your own posts private.");
+            throw new ForbiddenException("You can only change the visibility of your own posts.");
         }
 
-        post.setPrivate(true);
-
+        post.setPrivate(isPrivate);
         var saved = postRepository.save(post);
         var hasImage = postImageRepository.findByPostId(postId).isPresent();
 

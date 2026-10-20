@@ -20,8 +20,10 @@ export class PostItemComponent {
   readonly voting = signal(false);
   readonly showLoginModal = signal(false);
   readonly makingPrivate = signal(false);
-  private readonly privateChanged = signal(false);
-  readonly isPrivate = computed(() => this.post().isPrivate || this.privateChanged());
+  private readonly privateChanged = signal<boolean | null>(null);
+  readonly isPrivate = computed(() =>
+    this.privateChanged() ?? this.post().isPrivate
+  );
 
   private readonly postService = inject(PostService);
   protected readonly keycloak = inject(Keycloak);
@@ -77,18 +79,22 @@ export class PostItemComponent {
   }
 
   makePrivate(): void {
-    if (!this.isAuthor() || this.makingPrivate() || this.isPrivate()) return;
+    if (!this.isAuthor() || this.makingPrivate()) return;
 
+    const newVisibility = !this.isPrivate();
     this.makingPrivate.set(true);
 
-    this.postService.makePostPrivate(this.post().id).subscribe({
+    this.postService.makePostPrivate(this.post().id, newVisibility).subscribe({
       next: () => {
-        this.privateChanged.set(true);
+        this.privateChanged.set(newVisibility);
         this.makingPrivate.set(false);
-        this.madePrivate.emit(this.post().id);
+
+        if (newVisibility) {
+          this.madePrivate.emit(this.post().id);
+        }
       },
       error: (error) => {
-        console.error('Making post private failed:', error);
+        console.error('Changing post visibility failed:', error);
         this.makingPrivate.set(false);
       },
     });

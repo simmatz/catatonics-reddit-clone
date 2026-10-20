@@ -133,9 +133,10 @@ public class PostController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Make a post private")
     public PostResponse makePostPrivate(@PathVariable Long postId,
+                                        @RequestParam boolean isPrivate,
                                         @AuthenticationPrincipal Jwt jwt) {
         var authorId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
-        return postService.makePostPrivate(postId, authorId);
+        return postService.makePostPrivate(postId, authorId, isPrivate);
     }
 
     @GetMapping("/mine")

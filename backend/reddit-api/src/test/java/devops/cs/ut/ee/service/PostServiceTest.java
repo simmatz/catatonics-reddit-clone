@@ -241,12 +241,35 @@ class PostServiceTest {
         doReturn(expectedResponse)
             .when(postMapper).toResponse(post, 0L, false);
 
-        postService.makePostPrivate(1L, authorId);
+        postService.makePostPrivate(1L, authorId, true);
 
         assertThat(post.isPrivate()).isTrue();
         verify(postRepository).save(post);
     }
 
+    @Test
+    void makePostPrivate_setsPostPublic_whenUserIsAuthor() {
+        var authorId = UUID.randomUUID();
+        var post = Post.builder()
+            .authorId(authorId)
+            .build();
+        post.setId(1L);
+        post.setPrivate(true);
+
+        var expectedResponse = PostResponse.builder().id(1L).build();
+
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+        when(postRepository.save(post)).thenReturn(post);
+        when(postImageRepository.findByPostId(1L)).thenReturn(Optional.empty());
+
+        doReturn(expectedResponse)
+            .when(postMapper).toResponse(post, 0L, false);
+
+        postService.makePostPrivate(1L, authorId, false);
+
+        assertThat(post.isPrivate()).isFalse();
+        verify(postRepository).save(post);
+    }
 
     @Test
     void makePostPrivate_throwsAccessDenied_whenUserIsNotAuthor() {
@@ -259,8 +282,21 @@ class PostServiceTest {
 
         when(postRepository.findById(1L)).thenReturn(Optional.of(post));
 
-        assertThatThrownBy(() -> postService.makePostPrivate(1L, otherUserId))
+        assertThatThrownBy(() -> postService.makePostPrivate(1L, otherUserId, true))
             .isInstanceOf(ForbiddenException.class);
+
+        verify(postRepository, never()).save(any());
+    }
+
+    @Test
+    void makePostPrivate_throwsEntityNotFoundException_whenPostDoesNotExist() {
+        var authorId = UUID.randomUUID();
+
+        when(postRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> postService.makePostPrivate(1L, authorId, true))
+            .isInstanceOf(EntityNotFoundException.class)
+            .hasMessage("Post 1 not found");
 
         verify(postRepository, never()).save(any());
     }

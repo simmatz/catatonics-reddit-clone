@@ -1,15 +1,29 @@
+<div class="home-layout">
+  <aside class="home-layout__side"></aside>
 
-<h1>My Posts</h1>
+  <div class="home-layout__main">
+    <h1>My Posts</h1>
 
-@if (loading()) {
-  <p>Loading posts...</p>
-} @else if (error()) {
-  <p>Failed to load posts.</p>
-  <button type="button" (click)="loadPosts()">Try again</button>
-} @else if (posts().length === 0) {
-  <p>You haven't created any posts yet.</p>
-} @else {
-  @for (post of posts(); track post.id) {
-    <app-post-item [post]="post"/>
-  }
-}
+    @if (loading()) {
+      <p class="post-list__loading">Loading posts...</p>
+    } @else if (error()) {
+      <div class="post-list__error">
+        <p>Failed to load posts.</p>
+        <button type="button" (click)="loadPosts()">Try again</button>
+      </div>
+    } @else if (posts().length === 0) {
+      <p class="post-list__empty">You haven't created any posts yet.</p>
+    } @else {
+      <ul class="post-list">
+        @for (post of posts(); track post.id) {
+          <li>
+            <app-post-item [post]="post"/>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <aside class="home-layout__side"></aside>
+</div>
+
