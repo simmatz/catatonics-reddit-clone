@@ -24,13 +24,13 @@ Pipeline structure: [pipeline.md](pipeline.md).
 
 Settings → CI/CD → Variables. All variables are Protected (available only on the protected `main` branch).
 
-| Variable                                                                                                                                                                                                          | Value                                         | Masked |
-|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------|--------|
-| `SSH_PRIVATE_KEY` (type File)                                                                                                                                                                                     | private deploy key, must end with a newline   | no     |
-| `SSH_KNOWN_HOSTS`                                                                                                                                                                                                 | VM host key (`ssh-keyscan -t ed25519 <host>`) | no     |
-| `DEPLOY_USER`, `APP_HOST`                                                                                                                                                                                         | `debian`, `catvm.cloud.ut.ee`                 | no     |
-| `POSTGRES_USER`, `POSTGRES_DB`, `KEYCLOAK_ADMIN`, `MINIO_ROOT_USER`, `STORAGE_BUCKET`                                                                                                                             | names                                         | no     |
-| `POSTGRES_PASSWORD`, `REDDIT_MIGRATOR_PASSWORD`, `REDDIT_APP_PASSWORD`, `NOTIFICATIONS_MIGRATOR_PASSWORD`, `NOTIFICATIONS_APP_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `MINIO_ROOT_PASSWORD` | random passwords (`openssl rand -hex 24`)     | yes    |
+| Variable                                                                                                                                         | Value                                         | Masked |
+|--------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------|--------|
+| `SSH_PRIVATE_KEY` (type File)                                                                                                                    | private deploy key, must end with a newline   | no     |
+| `SSH_KNOWN_HOSTS`                                                                                                                                | VM host key (`ssh-keyscan -t ed25519 <host>`) | no     |
+| `DEPLOY_USER`, `APP_HOST`                                                                                                                        | `debian`, `catvm.cloud.ut.ee`                 | no     |
+| `POSTGRES_USER`, `POSTGRES_DB`, `KEYCLOAK_ADMIN`, `MINIO_ROOT_USER`, `STORAGE_BUCKET`                                                            | names                                         | no     |
+| `POSTGRES_PASSWORD`, `REDDIT_MIGRATOR_PASSWORD`, `REDDIT_APP_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `MINIO_ROOT_PASSWORD` | random passwords (`openssl rand -hex 24`)     | yes    |
 
 Rules:
 

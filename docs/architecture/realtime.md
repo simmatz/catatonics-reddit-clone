@@ -9,8 +9,7 @@ Votes and new posts show up for all users without reloading the page.
 - Frontend: `@stomp/stompjs` in `PostLiveService`.
 - Endpoint: `/api/v1/ws`. It is under `/api/v1`, so it uses the same Traefik route as the REST API and needs no extra configuration.
 
-The WebSocket lives in `reddit-api` and not in `notification-service-api`: live updates are short-lived broadcasts to everybody
-that need no storage, while notifications are stored per user. `reddit-api` already knows about every vote and post.
+The WebSocket lives in `reddit-api`: it already knows about every vote and post, and live updates are short-lived broadcasts that need no storage.
 
 ## How it works
 

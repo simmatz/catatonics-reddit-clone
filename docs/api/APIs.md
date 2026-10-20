@@ -9,26 +9,21 @@
 [Images](#images)<br>
 [Votes](#votes)<br>
 [Real-time updates (WebSocket)](#real-time-updates-websocket)<br>
-[Notification API](#notification-api)<br>
 [Error handling](#error-handling)<br>
 [Interactive documentation](#interactive-documentation)
 
 ## Overview
 
-This project uses two different independent APIs in its backend. Both communicate via HTTP and JSON.
+The backend of this project is the Reddit API. It communicates via HTTP and JSON.
 
 | Service          | Port | Description                                                                       |
 |------------------|------|-----------------------------------------------------------------------------------|
 | Reddit API       | 8081 | Used to manage posts (creating, retrieving, listing) and the connected resources. |
-| Notification API | 8082 | Handles notifications in the application                                          |
 
 ## Authentication (JWT via Keycloak)
 
-Both `reddit-api` and `notification-service-api` validate JWTs as OAuth2 resource servers (`spring-boot-starter-oauth2-resource-server`),
-independently, against the same Keycloak realm - the shared piece isn't a shared code module, it's a single source of truth for the *value*: the `KEYCLOAK_ISSUER_URI`
-env var, set once in the root `.env`, that both services' `application.yml` read via
-`${KEYCLOAK_ISSUER_URI}` (the fallback default is why this works even when running as local Gradle
-processes that don't load `.env` themselves).
+`reddit-api` validates JWTs as an OAuth2 resource server (`spring-boot-starter-oauth2-resource-server`) against the Keycloak realm.
+The issuer comes from the `KEYCLOAK_ISSUER_URI` env var, set once in the root `.env`, that `application.yml` reads via `${KEYCLOAK_ISSUER_URI}`.
 
 The `reddit` realm is provisioned automatically on Keycloak startup (`--import-realm`) - no manual admin-console clicking required.
 Locally, Keycloak runs in dev mode with `infra/keycloak/realm-reddit.json`, which includes:
@@ -490,13 +485,6 @@ Message example:
 | postId    | long      | The post the event is about                                                                        |
 | voteCount | long/null | New total of the post for `VOTE`, `null` for the other types                                       |
 
-## Notification API
-
-The notification API is intended to be responsible for any notification functionality in this project.
-Live updates of votes and posts do not use it, they are sent by `reddit-api` (see above).
-
-As of now (End of phase 1) it is not used and will be documented as soon as these endpoints are implemented.
-
 ## Error handling
 
 The Reddit API returns errors in JSON format containing a timestamp, an error code and an error message.
@@ -558,18 +546,6 @@ The generated OpenAPI specification is available at:
 ``
 http://localhost:8081/v3/api-docs
 ``
-
-### Notification API
-
-Is also available when the service running locally (port 8082). Keep in mind that as of now this service is not exposing any endpoints therefore there is no notification specific API operation inside Swagger UI yet.
-
-**Swagger UI**:
-
-``http://localhost:8082/swagger-ui/index.html``
-
-**OpenAPI**:
-
-``http://localhost:8082/v3/api-docs``
 
 ### Authentication
 

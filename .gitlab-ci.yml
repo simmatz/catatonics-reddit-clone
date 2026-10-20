@@ -18,15 +18,6 @@ trigger:reddit-api:
     include: backend/reddit-api/.gitlab-ci.yml
     strategy: depend
 
-trigger:notification-service-api:
-  stage: trigger
-  rules:
-    - changes:
-        - backend/notification-service-api/**/*
-  trigger:
-    include: backend/notification-service-api/.gitlab-ci.yml
-    strategy: depend
-
 trigger:reddit-app:
   stage: trigger
   needs:
@@ -53,12 +44,11 @@ no-relevant-changes:
   rules:
     - changes:
         - backend/reddit-api/**/*
-        - backend/notification-service-api/**/*
         - frontend/reddit-app/**/*
       when: never
     - when: always
   script:
-    - echo "No changes in reddit-api, notification-service-api, or reddit-app — nothing to run."
+    - echo "No changes in reddit-api or reddit-app — nothing to run."
 
 reddit-api-coverage:
   stage: trigger

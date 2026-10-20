@@ -11,8 +11,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       REDDIT_MIGRATOR_PASSWORD: ${REDDIT_MIGRATOR_PASSWORD}
       REDDIT_APP_PASSWORD: ${REDDIT_APP_PASSWORD}
-      NOTIFICATIONS_MIGRATOR_PASSWORD: ${NOTIFICATIONS_MIGRATOR_PASSWORD}
-      NOTIFICATIONS_APP_PASSWORD: ${NOTIFICATIONS_APP_PASSWORD}
     volumes:
       - reddit_db:/data/postgres
       - ./postgres/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro

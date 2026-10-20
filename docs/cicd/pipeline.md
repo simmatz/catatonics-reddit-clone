@@ -2,7 +2,6 @@
 
 [Root pipeline](#root-pipeline)<br>
 [Reddit-api pipeline](#reddit-api-pipeline)<br>
-[Notification-service api pipeline](#notification-service-api-pipeline)<br>
 [Frontend pipeline](#frontend-pipeline)<br>
 [Infra pipeline](#infra-pipeline)<br>
 See also: [Deployment](deployment.md)
@@ -23,11 +22,6 @@ Root pipeline
 │   ├── test
 │   └── deploy          (main only)
 │
-├── changed notification-service? ─> notification child pipeline
-│   ├── checkstyle
-│   ├── assemble
-│   └── test
-│
 └── changed reddit-app? ──────────> frontend child pipeline (waits for infra)
     ├── lint
     ├── build
@@ -45,7 +39,6 @@ You can find the configurations inside the .gitlab-ci.yml files
 |--------------------------|----------------------------------------------------|
 | root                     | /.gitlab-ci.yml                                    |
 | reddit-api               | /backend/reddit-api/.gitlab-ci.yml                 |
-| notification-service-api | /backend/notification-service-api/.gitlab-ci.yml   |
 | reddit app               | /frontend/reddit-app/.gitlab-ci.yml                |
 | infra                    | /infra/.gitlab-ci.yml                              |
 | shared SSH/deploy job    | /.gitlab/ci/ssh-deploy.yml (included by the above) |
@@ -88,32 +81,6 @@ checkstyle → assemble → test → deploy
 
 **Deploy** (`main` only): copies `infra/` and the service sources to the VM and runs `infra/scripts/deploy-app.sh reddit-api` there.
 The script builds the image from the Dockerfile, starts the container and waits until it is healthy; the job fails if it does not become healthy.
-
-### Notification service API pipeline
-
-This pipeline contains three stages
-
-```text
-checkstyle → assemble → test
-```
-
-**Checkstyle**: checks main and test source code with
-
-```Bash
-./gradlew --no-daemon --console=plain checkstyleMain checkstyleTest
-```
-
-**Assemble**: builds the notification service API to verify that the backend can be compiled and assembled
-
-```Bash
-./gradlew --no-daemon --console=plain clean assemble
-```
-
-**Test**: runs backend test suite
-
-```Bash
-./gradlew --no-daemon --console=plain test
-```
 
 ### Frontend pipeline
 

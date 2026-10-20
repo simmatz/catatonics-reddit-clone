@@ -8,7 +8,6 @@ We're building a minimal Reddit-like platform as a set of independently deployab
 - posts
 - media uploads
 - comments and up-/downvotes
-- notifications
 
 ## Tech stack and Structure
 
@@ -22,7 +21,7 @@ We're building a minimal Reddit-like platform as a set of independently deployab
 | Object storage   | Silo                                                                                                                                       |
 | Reverse proxy    | Traefik                                                                                                                                    |
 | Containerization | Docker + docker-compose                                                                                                                    |
-| Build tooling    | Gradle (wrapper committed) for `reddit-api`/`notification-service-api` <br> npm + Angular CLI for `reddit-app`                             | 
+| Build tooling    | Gradle (wrapper committed) for `reddit-api` <br> npm + Angular CLI for `reddit-app`                             | 
 | Code quality     | Checkstyle + Google ruleset (4-space) for Java <br> ESLint (`@angular-eslint`) + Prettier for Angular/TS <br> `.editorconfig` at repo root |
 | Testing          | JUnit + Mockito (backend) <br> Vitest                                                                                                      |
 | Observability    | Spring Boot Actuator + Micrometer → Prometheus → Grafana <br> Loki for logs <br> OpenTelemetry for tracing                                 |
@@ -30,10 +29,9 @@ We're building a minimal Reddit-like platform as a set of independently deployab
 For sturcture we decided on using a **Monorepo** with **separated frontend and backend**.
 We´ll also go with two separate network zones (**public and internal**) and wont use a custom auth/gateway service.
 
-The application itself consists out of three independently deployable services:
+The application itself consists out of two independently deployable services:
 
 - reddit-api (backend): synchronous REST-Api
-- notification-api (backend): asynchronous notification service
 - reddit-app (frontend): Angular SPA
 
 Supporting infrastructure is provided through Docker Compose.
@@ -60,9 +58,8 @@ flowchart TD
     subgraph Internal["Internal network (not publicly reachable)"]
         direction TB
         API["Reddit API<br/><small>Spring Boot, validates JWT</small>"]:::container
-        NOTIF["Notification Service<br/><small>Spring Boot, validates JWT</small>"]:::container
         DB[("Postgres<br/><small>Data store</small>")]:::db
-        MQ{{"RabbitMQ<br/><small>Message broker</small>"}}:::db
+        MQ{{"RabbitMQ<br/><small>Message broker (not used yet)</small>"}}:::db
         SILO[("Silo<br/><small>S3-compatible, media files</small>")]:::db
     end
 
@@ -71,11 +68,7 @@ flowchart TD
     SPA -->|HTTPS + JWT| TR
     SPA -.->|"WebSocket (STOMP)"| TR
     TR --> API
-    TR -->|"GET /notifications, poll"| NOTIF
     API --> DB
-    API --> MQ
-    MQ --> NOTIF
-    NOTIF -->|"own schema"| DB
     API -->|S3 API| SILO
 
     classDef person fill:#08427b,stroke:#052e56,color:#fff
@@ -88,8 +81,7 @@ flowchart TD
 ```
 catdevops26/
 ├── backend/
-│   ├── reddit-api/                  # Spring Boot, own Gradle build - posts, subreddits, votes, validates JWT
-│   └── notification-service-api/    # Spring Boot, own Gradle build - consumes RabbitMQ, validates JWT
+│   └── reddit-api/                  # Spring Boot, own Gradle build - posts, subreddits, votes, validates JWT
 ├── docs/
 |   ├── ai/                          # documentation about ai usage
 |   ├── analysis/                    # analysis tasks
@@ -147,12 +139,6 @@ after that start every service below in a separate terminal to get front- and ba
 cd backend/reddit-api 
 ./gradlew clean build
 ./gradlew bootRun               # http://localhost:8081
-```
-
-```bash
-cd backend/notification-service-api
-./gradlew clean build
-./gradlew bootRun               # http://localhost:8082
 ```
 
 ```bash

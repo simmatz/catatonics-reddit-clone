@@ -104,5 +104,3 @@ The migration `seed-dummy-posts` (300 test posts) runs only with the Liquibase c
 
 Two Postgres roles are used: `reddit_migrator` runs migrations (can change the schema) and `reddit_app` is used by the running service (only reads and writes data).
 Details: [devInfos](../development/devInfos.md).
-
-`notification-service-api` has its own schema `reddit_notifications`. It has no tables yet.
