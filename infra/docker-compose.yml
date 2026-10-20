@@ -25,22 +25,6 @@ services:
     networks:
       - reddit
 
-  rabbitmq:
-    image: rabbitmq:4.3.6
-    container_name: reddit-rabbitmq
-    command: rabbitmq-server
-    restart: unless-stopped
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    healthcheck:
-      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
-      interval: 5s
-      timeout: 15s
-      retries: 1
-    networks:
-      - reddit
-
   reddit-keycloak:
     image: quay.io/keycloak/keycloak:26.8
     container_name: reddit-keycloak

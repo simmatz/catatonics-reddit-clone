@@ -64,6 +64,6 @@ Topic: `/topic/posts` (public, everybody can subscribe).
 
 ## Limitations
 
-- The broker is in memory, so it works with one `reddit-api` instance. With several instances a broker like RabbitMQ would be needed.
+- The broker is in memory, so it works with one `reddit-api` instance. With several instances a shared external broker (for example RabbitMQ) would be needed.
 - Events are not stored. What a browser misses while it is disconnected, it will not receive later. That is why the frontend reloads the list after it reconnects.
 - Deploying `reddit-api` closes all connections. The client reconnects automatically every 5 seconds.

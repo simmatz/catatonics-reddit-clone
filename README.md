@@ -16,12 +16,11 @@ We're building a minimal Reddit-like platform as a set of independently deployab
 | Backend          | Java + Spring Boot                                                                                                                         |
 | Frontend         | Angular (TypeScript)                                                                                                                       |
 | Database         | PostgreSQL                                                                                                                                 |
-| Messaging        | RabbitMQ                                                                                                                                   |
 | Identity/Auth    | Keycloak (OIDC)                                                                                                                            |
 | Object storage   | Silo                                                                                                                                       |
 | Reverse proxy    | Traefik                                                                                                                                    |
 | Containerization | Docker + docker-compose                                                                                                                    |
-| Build tooling    | Gradle (wrapper committed) for `reddit-api` <br> npm + Angular CLI for `reddit-app`                             | 
+| Build tooling    | Gradle (wrapper committed) for `reddit-api` <br> npm + Angular CLI for `reddit-app`                                                        | 
 | Code quality     | Checkstyle + Google ruleset (4-space) for Java <br> ESLint (`@angular-eslint`) + Prettier for Angular/TS <br> `.editorconfig` at repo root |
 | Testing          | JUnit + Mockito (backend) <br> Vitest                                                                                                      |
 | Observability    | Spring Boot Actuator + Micrometer → Prometheus → Grafana <br> Loki for logs <br> OpenTelemetry for tracing                                 |
@@ -59,7 +58,6 @@ flowchart TD
         direction TB
         API["Reddit API<br/><small>Spring Boot, validates JWT</small>"]:::container
         DB[("Postgres<br/><small>Data store</small>")]:::db
-        MQ{{"RabbitMQ<br/><small>Message broker (not used yet)</small>"}}:::db
         SILO[("Silo<br/><small>S3-compatible, media files</small>")]:::db
     end
 
@@ -93,7 +91,7 @@ catdevops26/
 ├── frontend/
 │   └── reddit-app/                  # Angular SPA (Angular CLI project)
 ├── infra/
-│   ├── docker-compose.yml           # local infra: postgres, rabbitmq, keycloak (dev mode), silo
+│   ├── docker-compose.yml           # local infra: postgres, keycloak (dev mode), silo
 │   ├── docker-compose.prod.yml      # production additions: traefik (TLS), prod keycloak, reddit-api, reddit-app
 │   ├── keycloak/                    # realm/client import config (dev and prod)
 │   ├── scripts/                     # VM setup and app deploy scripts

@@ -15,7 +15,7 @@ Pipeline structure: [pipeline.md](pipeline.md).
 | `/api/v1`, `/api/v1/ws` (websocket)      | reddit-api       |
 | `/auth/realms/reddit`, `/auth/resources` | Keycloak         |
 
-- Everything else is not reachable from outside: Keycloak admin console and `master` realm, Postgres, RabbitMQ, Silo, Swagger, actuator.
+- Everything else is not reachable from outside: Keycloak admin console and `master` realm, Postgres, Silo, Swagger, actuator.
 - Deploy jobs connect to the VM over SSH, copy files with rsync and run `docker compose` there. Application images are built on the VM.
 - Compose files: `infra/docker-compose.yml` (shared) + `infra/docker-compose.prod.yml` (production). Applications use the `apps` profile,
   so the infra deploy does not touch them.

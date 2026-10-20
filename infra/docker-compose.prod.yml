@@ -76,8 +76,6 @@ services:
 
   reddit_db:
     ports: !reset [ ]
-  rabbitmq:
-    ports: !reset [ ]
   reddit-keycloak:
     command: !override [ "start", "--import-realm" ]
     ports: !reset [ ]

@@ -15,7 +15,6 @@ flowchart TD
         direction TB
         API["Reddit API<br/><small>Spring Boot, validates JWT</small>"]:::container
         DB[("Postgres<br/><small>Data store</small>")]:::db
-        MQ{{"RabbitMQ<br/><small>Message broker (not used yet)</small>"}}:::db
         SILO[("Silo<br/><small>S3-compatible, media files</small>")]:::db
     end
 
@@ -33,7 +32,7 @@ flowchart TD
 ```
 
 Traefik is the only container with public ports (80/443). The SPA, the API (`/api/v1`) and Keycloak (`/auth/realms/reddit`) are reached through it;
-Postgres, RabbitMQ and Silo have no public port. `reddit-api` validates the JWT itself against Keycloak's JWKS endpoint, so a network-isolation
+Postgres and Silo have no public port. `reddit-api` validates the JWT itself against Keycloak's JWKS endpoint, so a network-isolation
 misconfiguration alone isn't enough to grant access without a valid token.
 
 **Live updates**: the SPA keeps a WebSocket (STOMP) connection to `reddit-api` (`/api/v1/ws`, through Traefik). After a vote or a new post `reddit-api`
