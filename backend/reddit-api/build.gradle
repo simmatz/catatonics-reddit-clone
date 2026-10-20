@@ -48,7 +48,8 @@ dependencies {
 	implementation platform('io.opentelemetry:opentelemetry-bom-alpha:1.62.0-alpha')
 	implementation 'io.opentelemetry:opentelemetry-api'
 	implementation 'io.opentelemetry:opentelemetry-sdk'
-	implementation 'io.opentelemetry:opentelemetry-exporter-prometheus'}
+	implementation 'io.opentelemetry:opentelemetry-exporter-prometheus'
+}
 
 tasks.register("createChangeDir") {
 	group = "liquibase"
