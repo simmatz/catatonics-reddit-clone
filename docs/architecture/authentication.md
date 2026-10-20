@@ -15,7 +15,7 @@ The realm files are `infra/keycloak/realm-reddit.json` (local, has a test user) 
 
 1. The user clicks "Log In". The Angular app (`keycloak-js`) redirects to Keycloak (authorization code flow, public client `reddit-app`).
 2. After login Keycloak redirects back to the app with a code, and the app exchanges it for an access token (JWT).
-3. The app adds the token as `Authorization: Bearer <token>` to every request to `/api/v1/...`.
+3. The app adds the token as `Authorization: Bearer <token>` to requests for `/api/v1/...` that require authentication.
 4. `reddit-api` validates the signature and the issuer of the token. It keeps no sessions and sets no cookies, so it is stateless (and CSRF protection is switched off, because no cookie is used for authentication).
 
 The login session itself lives in Keycloak. When the page is loaded, the app checks silently (`check-sso`, hidden iframe `silent-check-sso.html`)
