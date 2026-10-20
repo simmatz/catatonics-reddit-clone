@@ -25,6 +25,7 @@ public class SecurityConfig {
         "/swagger-ui.html",
         "/favicon.ico",
         "/.well-known/**",
+        "/api/v1/ws",
         "/api/v1/ws/**"
     };
 

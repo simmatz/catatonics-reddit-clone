@@ -121,7 +121,11 @@ public class PostService {
         var saved = postRepository.save(post);
         var hasImage = postImageRepository.findByPostId(postId).isPresent();
 
-        eventPublisher.publishEvent(PostEvent.hidden(postId));
+        if (isPrivate) {
+            eventPublisher.publishEvent(PostEvent.hidden(postId));
+        } else {
+            eventPublisher.publishEvent(PostEvent.published(postId));
+        }
 
         return postMapper.toResponse(
             saved,

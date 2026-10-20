@@ -35,19 +35,22 @@ export class PostListComponent implements AfterViewInit, OnDestroy {
     this.postLiveService.events$.pipe(takeUntilDestroyed()).subscribe(e => {
       switch (e.eventType) {
         case 'VOTE':
-          this.posts.update(list => list.map(p => p.id === e.postId ? {...p, voteCount: e.voteCount!} : p));
+          this.posts.update((list) =>
+            list.map((p) => (p.id === e.postId ? { ...p, voteCount: e.voteCount! } : p)),
+          );
           break;
         case 'HIDDEN':
-          this.posts.update(list => list.filter(p => p.id !== e.postId));
+          this.posts.update((list) => list.filter((p) => p.id !== e.postId));
           break;
+        case 'PUBLISHED':
         case 'CREATED':
-          if (this.posts().some(p => p.id === e.postId)) {
+          if (this.posts().some((p) => p.id === e.postId)) {
             break;
           }
           if (this.atTop) {
             this.refreshFeed();
           } else {
-            this.newPostsCount.update(n => n + 1);
+            this.newPostsCount.update((n) => n + 1);
           }
           break;
         case 'IMAGE_UPLOADED':
