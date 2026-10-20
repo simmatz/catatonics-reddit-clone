@@ -5,14 +5,21 @@ export class ButtonActionBase {
   private readonly keycloak = inject(Keycloak);
 
   protected login(): void {
-    void this.keycloak.login({redirectUri: window.location.origin + '/'});
+    void this.keycloak.login({ redirectUri: window.location.origin + '/' });
   }
 
   protected signUp(): void {
-    void this.keycloak.register({redirectUri: window.location.origin + '/'});
+    void this.keycloak.register({ redirectUri: window.location.origin + '/' });
   }
 
   protected logout(): void {
-    void this.keycloak.logout({redirectUri: window.location.origin + '/'});
+    void this.keycloak.logout({ redirectUri: window.location.origin + '/' });
+  }
+
+  protected changePassword(): void {
+    void this.keycloak.login({
+      action: 'UPDATE_PASSWORD',
+      redirectUri: window.location.origin + '/',
+    });
   }
 }
