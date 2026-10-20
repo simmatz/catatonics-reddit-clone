@@ -35,6 +35,7 @@ erDiagram
         uuid author_id
         varchar author_name
         boolean anonymous
+        boolean is_private
         varchar title
         text body
     }
@@ -69,6 +70,7 @@ Every table also has `created_at` and `updated_at` (`TIMESTAMPTZ`, filled automa
 | author_id    | UUID         | Keycloak user id (`sub`), also for anonymous posts                           |
 | author_name  | VARCHAR(255) | `preferred_username` at creation time (Keycloak allows up to 255 characters) |
 | anonymous    | BOOLEAN      | required, default `false`. If `true` the API hides the author                |
+| is_private   | BOOLEAN      | required, default `false`. If `true` only the author can see the post        |
 | title        | VARCHAR(300) | required (the API accepts at most 100 characters)                            |
 | body         | TEXT         | optional                                                                     |
 

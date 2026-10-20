@@ -12,16 +12,28 @@ PostResponse createPost(CreatePostRequest request, UUID authorId, String authorN
 `createPost`: creates a new post for the specified author (`authorId`, `authorName`: both come from the JWT) and publishes a `CREATED` event for the live update
 
 ```java
-PostResponse getPost(Long postId);
+PostResponse getPost(Long postId, UUID authorId);
 ```
 
-`getPost`: retrieves a post by given `postId`
+`getPost`: retrieves a post by given `postId`. A private post is returned only if `authorId` (the caller, `null` if not logged in) is its author, otherwise it behaves as if the post does not exist
 
 ```java
 PostPageResponse listPosts(String cursor, int limit);
 ```
 
-`listPost`: returns a `cursor`-paginated list of posts with a given `limit`ed number of posts
+`listPost`: returns a `cursor`-paginated list of public posts with a given `limit`ed number of posts
+
+```java
+PostResponse makePostPrivate(Long postId, UUID authorId);
+```
+
+`makePostPrivate`: hides the post from everybody except its author (`authorId` must be the author) and publishes a `HIDDEN` event
+
+```java
+List<PostResponse> getMyPosts(UUID authorId);
+```
+
+`getMyPosts`: returns all posts of the user (`authorId`), including private ones
 
 ### PostImageService
 

@@ -58,7 +58,8 @@ Topic: `/topic/posts` (public, everybody can subscribe).
 ## Security
 
 - Anonymous users may connect (anonymous browsing is allowed) and receive the public topic.
-- A logged-in user sends the JWT in the `Authorization` header of the STOMP `CONNECT` frame. It is validated like for REST requests. An invalid token rejects the connection.
+- All clients receive the same public events, so no login or token is needed to connect.
+- A post that was made private is announced with `HIDDEN` (only its id).
 - Clients are not allowed to send any message (`SEND` frames are rejected). Otherwise anybody could fake events for all users.
 - Allowed origins are the same as for REST (`CORS_ALLOWED_ORIGINS`).
 

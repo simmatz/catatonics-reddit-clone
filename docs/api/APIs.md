@@ -114,6 +114,7 @@ Example response Schema
   "subredditName": "gradle",
   "voteCount": 0,
   "hasImage": true,
+  "isPrivate": false,
   "createdAt": "2026-09-22T14:30:00"
 }
 ````
@@ -130,6 +131,7 @@ Example response Schema
 | subredditName | string    | Name of the subreddit this post belongs to                |
 | voteCount     | long      | Upvotes - downvotes                                       |
 | hasImage      | boolean   | Indicates whether the post has an associated image        |
+| isPrivate     | boolean   | `true` if the author made the post private                |
 | createdAt     | string    | When the post was created                                 |
 
 #### <u>List Posts</u>
@@ -152,6 +154,7 @@ GET /api/v1/posts
 | limit     | integer | Max number of posts to return (limits: 1 to 100, default: 20) |
 
 The posts are ordered by descending creation time first and descending id second.
+Private posts are not included.
 The given opaque cursor should stay unchanged by clients.
 
 **Example request**
@@ -179,6 +182,7 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
       "subredditName": "gradle",
       "voteCount": 0,
       "hasImage": true,
+      "isPrivate": false,
       "createdAt": "2026-09-22T14:30:00"
     },
     {
@@ -190,6 +194,7 @@ GET /api/v1/posts?cursor=<nextCursor>&limit=20
       "subredditName": "gradle",
       "voteCount": 2,
       "hasImage": false,
+      "isPrivate": false,
       "createdAt": "2026-09-22T13:45:00"
     }
   ],
@@ -216,7 +221,7 @@ Retrieved single post by ID
 GET /api/v1/posts/{postId}
 ```
 
-**Authentication**: Not required
+**Authentication**: Not required for public posts. A private post is returned only to its author (token required), for everybody else the response is `404`.
 
 **Path parameters**:
 
@@ -242,11 +247,40 @@ GET /api/v1/posts/42
   "subredditName": "gradle",
   "voteCount": 0,
   "hasImage": true,
+  "isPrivate": false,
   "createdAt": "2026-09-22T14:30:00"
 }
 ````
 
 **Response fields**: the same as in [Create post](#create-post).
+
+#### <u>Make a post private</u>
+
+Hides a post from everybody except its author. The post disappears from the post list of other users, and a `HIDDEN` event is sent.
+
+**Endpoint**:
+
+```http
+PATCH /api/v1/posts/{postId}/private
+```
+
+**Authentication**: Required. Only the author of the post can do this, otherwise the response is `403`.
+
+**Response**: the updated post with `"isPrivate": true`.
+
+#### <u>Get my posts</u>
+
+Returns all posts of the logged-in user, newest first, including the private ones and the anonymous ones (the author is hidden in anonymous posts here as well). The list is not paginated.
+
+**Endpoint**:
+
+```http
+GET /api/v1/posts/mine
+```
+
+**Authentication**: Required
+
+**Response**: an array of posts, the fields are the same as in [Create post](#create-post).
 
 ### Images
 
@@ -431,14 +465,14 @@ GET /api/v1/posts/42/votes/count
 
 Besides REST, `reddit-api` has a WebSocket endpoint (STOMP protocol) that tells browsers about new votes and new posts.
 
-| What           | Value                                                                                                                                |
-|----------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| Endpoint       | `/api/v1/ws` (`ws://localhost:8081/api/v1/ws` locally)                                                                               |
-| Authentication | Only needed for private posts to hide them. The token is sent in the `Authorization: Bearer ...` header of the STOMP `CONNECT` frame |
-| Subscribe to   | `/topic/posts`: public events, no token needed                                                                                       |
-| Sending        | Not allowed, clients can only receive                                                                                                |
+| What           | Value                                                  |
+|----------------|--------------------------------------------------------|
+| Endpoint       | `/api/v1/ws` (`ws://localhost:8081/api/v1/ws` locally) |
+| Authentication | Not required, the connection is public                 |
+| Subscribe to   | `/topic/posts`: public events                          |
+| Sending        | Not allowed, clients can only receive                  |
 
-A connection without a token only receives the public topic. An invalid token rejects the connection.
+Everybody receives the same events. Private posts never go through the socket, a hidden post is announced only with its id.
 
 Message example:
 
@@ -492,7 +526,7 @@ The Reddit API includes its own GlobalExceptionHandler which handles the followi
 
 **400**: Bad request - returns when request data is invalid. (failed request validation, value outside of limit ranges, invalid cursor or image file)
 
-**403**: Forbidden - the user is logged in but not allowed to do this. (uploading an image to a post of another user)
+**403**: Forbidden - the user is logged in but not allowed to do this. (uploading an image to, or making private, a post of another user)
 
 **404**: Not Found - requested resource does not exist. (Non-existing postId)
 

@@ -26,6 +26,7 @@ Direct password login (`grant_type=password`) is disabled in production.
 ## Anonymous browsing
 
 Reading is public: listing posts, getting a post, its image and its vote count need no token.
+A private post is visible only to its author: it is not in the list, and for everybody else `GET /posts/{id}` answers `404`.
 Everything else requires a JWT. In the frontend the create page is protected by a route guard,
 and clicking a vote button while logged out opens a "Login to proceed" window.
 
@@ -59,7 +60,6 @@ Votes are tracked the same way: one row per user and post (`votes.user_id` = `su
 | What                                 | Where                                          |
 |--------------------------------------|------------------------------------------------|
 | Public and protected endpoints, CORS | `reddit-api/.../config/SecurityConfig.java`    |
-| JWT check for WebSocket connections  | `reddit-api/.../config/WebsocketConfig.java`   |
 | Keycloak setup in the frontend       | `reddit-app/src/app/app.config.ts`             |
 | Route guard                          | `reddit-app/src/app/core/guards/auth.guard.ts` |
 | Production deployment of Keycloak    | [deployment](../cicd/deployment.md)            |
