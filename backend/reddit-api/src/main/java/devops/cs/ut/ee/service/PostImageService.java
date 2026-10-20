@@ -66,8 +66,7 @@ public class PostImageService {
             .orElseThrow(() -> new EntityNotFoundException(
                 String.format("Post %s not found", postId)));
 
-        if (post.isPrivate()
-            && (authorId == null || !post.getAuthorId().equals(authorId))) {
+        if (post.isPrivate() && !post.getAuthorId().equals(authorId)) {
             throw new EntityNotFoundException(
                 String.format("Post %s not found", postId));
         }
