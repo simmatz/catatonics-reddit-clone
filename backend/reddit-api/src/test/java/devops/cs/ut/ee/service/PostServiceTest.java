@@ -3,6 +3,7 @@ package devops.cs.ut.ee.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -32,6 +33,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.ScrollPosition;
 import org.springframework.data.domain.Window;
+import org.springframework.security.access.AccessDeniedException;
 
 @ExtendWith(MockitoExtension.class)
 class PostServiceTest {
@@ -112,7 +114,7 @@ class PostServiceTest {
         when(postImageRepository.findByPostId(1L)).thenReturn(Optional.empty());
         when(postMapper.toResponse(post, 5L, false)).thenReturn(expectedResponse);
 
-        var result = postService.getPost(1L);
+        var result = postService.getPost(1L, null);
 
         assertThat(result.voteCount()).isEqualTo(5L);
         verify(voteRepository).sumValueByPostId(1L);
@@ -122,7 +124,7 @@ class PostServiceTest {
     void getPost_throwsEntityNotFoundException_whenMissing() {
         when(postRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> postService.getPost(1L))
+        assertThatThrownBy(() -> postService.getPost(1L, null))
             .isInstanceOf(EntityNotFoundException.class)
             .hasMessage("Post 1 not found");
     }
@@ -145,7 +147,7 @@ class PostServiceTest {
             idx -> ScrollPosition.forward(Map.of("createdAt", post.getCreatedAt(), "id", post.getId())), true
         );
 
-        when(postRepository.findByOrderByCreatedAtDescIdDesc(any(), any())).thenReturn(window);
+        when(postRepository.findByIsPrivateFalseOrderByCreatedAtDescIdDesc(any(), any())).thenReturn(window);
         when(voteRepository.sumValuesByPostIds(List.of(1L))).thenReturn(List.of());
         when(postImageRepository.findPostIdsWithImage(Set.of(1L))).thenReturn(Set.of());
         when(postMapper.toResponse(post, 0L, false)).thenReturn(expectedResponse);
@@ -161,7 +163,7 @@ class PostServiceTest {
     void listPosts_returnsNullCursorAndEmptyList_whenNoPostsLeft() {
         Window<Post> window = Window.from(List.of(), idx -> ScrollPosition.keyset(), false);
 
-        when(postRepository.findByOrderByCreatedAtDescIdDesc(any(), any())).thenReturn(window);
+        when(postRepository.findByIsPrivateFalseOrderByCreatedAtDescIdDesc(any(), any())).thenReturn(window);
 
         var result = postService.listPosts(null, 20);
 
@@ -205,7 +207,7 @@ class PostServiceTest {
             }
         };
 
-        when(postRepository.findByOrderByCreatedAtDescIdDesc(any(), any()))
+        when(postRepository.findByIsPrivateFalseOrderByCreatedAtDescIdDesc(any(), any()))
             .thenReturn(window);
 
         when(voteRepository.sumValuesByPostIds(List.of(1L, 2L)))
@@ -216,5 +218,46 @@ class PostServiceTest {
         assertThat(result.posts()).hasSize(2);
         assertThat(result.posts().get(0).voteCount()).isEqualTo(5L);
         assertThat(result.posts().get(1).voteCount()).isZero();
+    }
+
+    @Test
+    void makePostPrivate_setsPostPrivate_whenUserIsAuthor() {
+        var authorId = UUID.randomUUID();
+        var post = Post.builder()
+            .authorId(authorId)
+            .build();
+        post.setId(1L);
+
+        var expectedResponse = PostResponse.builder().id(1L).build();
+
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+        when(postRepository.save(post)).thenReturn(post);
+        when(postImageRepository.findByPostId(1L)).thenReturn(Optional.empty());
+
+        doReturn(expectedResponse)
+            .when(postMapper).toResponse(post, 0L, false);
+
+        postService.makePostPrivate(1L, authorId);
+
+        assertThat(post.isPrivate()).isTrue();
+        verify(postRepository).save(post);
+    }
+
+
+    @Test
+    void makePostPrivate_throwsAccessDenied_whenUserIsNotAuthor() {
+        var post = Post.builder()
+            .authorId(UUID.randomUUID())
+            .build();
+        post.setId(1L);
+
+        var otherUserId = UUID.randomUUID();
+
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+
+        assertThatThrownBy(() -> postService.makePostPrivate(1L, otherUserId))
+            .isInstanceOf(AccessDeniedException.class);
+
+        verify(postRepository, never()).save(any());
     }
 }

@@ -75,8 +75,8 @@ public class PostImageController {
     @GetMapping
     @Operation(
         summary = "Get a post's image",
-        description = "Public, no bearer token required. Streams the currently attached image's "
-            + "raw bytes with its detected content type.")
+        description = "Streams the post's image. Public posts are accessible to everyone, "
+            + "but private posts are only accessible to their author.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "The image"),
         @ApiResponse(
@@ -84,8 +84,13 @@ public class PostImageController {
             description = "Post doesn't exist, or has no image",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
-    public InputStreamResource getImage(@PathVariable Long postId, HttpServletResponse response) {
-        var storedFile = postImageService.downloadImage(postId);
+    public InputStreamResource getImage(
+        @PathVariable Long postId,
+        @AuthenticationPrincipal Jwt jwt,
+        HttpServletResponse response
+    ) {
+        UUID userId = jwt != null ? UUID.fromString(jwt.getSubject()) : null;
+        var storedFile = postImageService.downloadImage(postId, userId);
 
         response.setContentType(storedFile.contentType());
         response.setContentLengthLong(storedFile.size());

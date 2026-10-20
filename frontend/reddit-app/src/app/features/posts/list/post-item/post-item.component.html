@@ -7,6 +7,21 @@
     <img [alt]="post().title" [src]="url" class="post-item__image"/>
   }
 
+  @if (isAuthor()) {
+    <div class="post-item__privacy">
+      @if (isPrivate()) {
+        <span>Private post</span>
+      } @else {
+        <button
+            type="button"
+            (click)="makePrivate()"
+            [disabled]="makingPrivate()">
+          {{ makingPrivate() ? 'Making private...' : 'Make Private' }}
+        </button>
+      }
+    </div>
+  }
+
   <div class="post-item__votes">
     <button (click)="upvote()" type="button">▲</button>
     <span>{{ voteCount() ?? post().voteCount }}</span>

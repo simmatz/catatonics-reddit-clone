@@ -13,4 +13,11 @@ export const routes: Routes = [
         import('./features/posts/create/create-post.component').then((m) => m.CreatePostComponent),
     canActivate: [authGuard],
   },
+  {
+    path: 'my-posts',
+    loadComponent: () =>
+      import('./features/posts/my-posts/my-posts.component')
+        .then((m) => m.MyPostsComponent),
+    canActivate: [authGuard],
+  },
 ];

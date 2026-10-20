@@ -24,6 +24,11 @@ export class PostService {
     return this.http.post<PostResponse>(`${environment.apiBaseUrl}/posts`, request);
   }
 
+  makePostPrivate(postId: number): Observable<PostResponse> {
+    return this.http.patch<PostResponse>(
+      `${environment.apiBaseUrl}/posts/${postId}/private`, {});
+  }
+
   upvote(postId: number): Observable<{ count: number }> {
     return this.http.post<{ count: number }>(
         `${environment.apiBaseUrl}/posts/${postId}/vote/up`,
@@ -47,5 +52,11 @@ export class PostService {
 
   getPostImageUrl(postId: number): string {
     return `${environment.apiBaseUrl}/posts/${postId}/image`;
+  }
+
+  getMyPosts(): Observable<PostResponse[]> {
+    return this.http.get<PostResponse[]>(
+      `${environment.apiBaseUrl}/posts/mine`
+    );
   }
 }

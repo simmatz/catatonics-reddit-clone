@@ -18,5 +18,6 @@ public record PostResponse(
     String subredditName,
     @Schema(description = "Net vote count (upvotes minus downvotes)", example = "0") long voteCount,
     @Schema(description = "Whether this post has an attached image") boolean hasImage,
+    @Schema(description = "Whether this post is private") boolean isPrivate,
     @Schema(description = "When the post was created") LocalDateTime createdAt) {
 }

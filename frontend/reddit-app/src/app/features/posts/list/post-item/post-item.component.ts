@@ -1,4 +1,4 @@
-import {Component, computed, inject, input, signal} from '@angular/core';
+import {Component, computed, inject, input, output, signal} from '@angular/core';
 import Keycloak from 'keycloak-js';
 import {PostResponse} from '../../../../shared/models/post.model';
 import {PostService} from '../../post.service';
@@ -13,8 +13,8 @@ import {LoginModalComponent} from '../../../../shared/components/login-modal/log
   ]
 })
 export class PostItemComponent {
-
   readonly post = input.required<PostResponse>();
+  readonly madePrivate = output<number>();
   readonly voteCount = signal<number | null>(null);
   readonly voting = signal(false);
   readonly showLoginModal = signal(false);
@@ -23,7 +23,11 @@ export class PostItemComponent {
   protected readonly keycloak = inject(Keycloak);
 
   readonly imageUrl = computed(() =>
-      this.post().hasImage ? this.postService.getPostImageUrl(this.post().id) : null,
+    this.post().hasImage ? this.postService.getPostImageUrl(this.post().id) : null,
+  );
+
+  readonly isAuthor = computed(
+    () => this.keycloak.authenticated && this.keycloak.tokenParsed?.sub === this.post().authorId,
   );
 
   upvote(): void {
@@ -64,6 +68,30 @@ export class PostItemComponent {
       error: (error) => {
         console.error('Downvote failed:', error);
         this.voting.set(false);
+      },
+    });
+  }
+
+  readonly makingPrivate = signal(false);
+  private readonly privateChanged = signal(false);
+  readonly isPrivate = computed(() =>
+    this.post().isPrivate || this.privateChanged()
+  );
+
+  makePrivate(): void {
+    if (!this.isAuthor() || this.makingPrivate() || this.isPrivate()) return;
+
+    this.makingPrivate.set(true);
+
+    this.postService.makePostPrivate(this.post().id).subscribe({
+      next: () => {
+        this.privateChanged.set(true);
+        this.makingPrivate.set(false);
+        this.madePrivate.emit(this.post().id);
+      },
+      error: (error) => {
+        console.error('Making post private failed:', error);
+        this.makingPrivate.set(false);
       },
     });
   }

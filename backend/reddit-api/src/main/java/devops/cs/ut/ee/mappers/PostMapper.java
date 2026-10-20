@@ -40,6 +40,7 @@ public class PostMapper {
             .subredditName(post.getSubreddit().getName())
             .voteCount(voteCount)
             .hasImage(hasImage)
+            .isPrivate(post.isPrivate())
             .createdAt(post.getCreatedAt())
             .build();
     }

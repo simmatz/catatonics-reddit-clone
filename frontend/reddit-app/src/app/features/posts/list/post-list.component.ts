@@ -43,6 +43,10 @@ export class PostListComponent implements AfterViewInit, OnDestroy {
     this.loadNextPage();
   }
 
+  protected removePrivatePost(postId: number): void {
+    this.posts.update((current) => current.filter((post) => post.id !== postId));
+  }
+
   private loadNextPage(): void {
     if (this.loading() || !this.hasMore()) {
       return;
