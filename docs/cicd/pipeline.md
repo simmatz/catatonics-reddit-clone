@@ -50,7 +50,7 @@ You can find the configurations inside the .gitlab-ci.yml files
 The root pipeline mostly contains triggers for either the child pipelines or a trigger called no-relevant-changes which triggers nothing when none of the components is affected by an event.
 `trigger:reddit-api` and `trigger:reddit-app` wait for `trigger:infra` (if infra changed), so infrastructure is deployed before the applications.
 
-To redeploy everything (for example after a cancelled deploy), run a new pipeline on `main` manually: Build → Pipelines → Run pipeline.
+To redeploy everything (for example after a cancelled deploy), run a new pipeline on `main` manually: Build -> Pipelines -> Run pipeline.
 For manually started pipelines all `changes:` rules count as matched, so every child pipeline runs.
 
 ### Reddit API pipeline
@@ -58,7 +58,7 @@ For manually started pipelines all `changes:` rules count as matched, so every c
 This pipeline contains four stages
 
 ```text
-checkstyle → assemble → test → deploy
+checkstyle -> assemble -> test -> deploy
 ```
 
 **Checkstyle**: checks main and test source code with
@@ -87,7 +87,7 @@ The script builds the image from the Dockerfile, starts the container and waits 
 This pipeline contains four stages
 
 ```text
-lint → build → test → deploy
+lint -> build -> test -> deploy
 ```
 
 Before each job it installs the dependencies inside the frontend directory with:
@@ -122,12 +122,12 @@ The image is built from the Dockerfile (Angular build, served by nginx).
 ### Infra pipeline
 
 ```text
-validate → bootstrap → deploy
+validate -> bootstrap -> deploy
 ```
 
 **Validate** (merge requests): checks that the production docker compose configuration is valid.
 
-**Bootstrap** (`main` only): prepares the VM with `infra/scripts/bootstrap-vm.sh` (installs Docker and rsync, creates a 1 GB swap file). Safe to run repeatedly.
+**Bootstrap** (`main` only): prepares the VM with `infra/scripts/bootstrap-vm.sh` (installs Docker, Grafana Alloy, rsync, creates a 1 GB swap file). Safe to run repeatedly.
 
 **Deploy** (`main` only): copies `infra/` to the VM, builds the `.env` file from GitLab CI/CD variables and starts all infrastructure containers
 with `docker compose up -d`. Traefik is always recreated, because it reads its config file only at startup.
