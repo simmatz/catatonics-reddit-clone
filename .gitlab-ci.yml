@@ -86,4 +86,4 @@ secrets-scan:
       else
         range="$CI_COMMIT_SHA"
       fi
-    - gitleaks git --no-banner --redact --verbose --config .gitleaks.toml -log-opts="$range" .
+    - gitleaks git --no-banner --redact --verbose --config .gitleaks.toml --log-opts="$range" .
