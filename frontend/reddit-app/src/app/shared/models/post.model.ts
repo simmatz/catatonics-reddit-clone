@@ -16,6 +16,7 @@ export interface PostResponse {
   hasImage: boolean;
   isPrivate: boolean;
   createdAt: string;
+  isOwner: boolean;
 }
 
 export interface PostPageResponse {

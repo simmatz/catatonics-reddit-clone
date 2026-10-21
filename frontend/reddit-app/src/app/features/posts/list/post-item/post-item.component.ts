@@ -33,7 +33,7 @@ export class PostItemComponent {
   );
 
   readonly isAuthor = computed(
-    () => this.keycloak.authenticated && this.keycloak.tokenParsed?.sub === this.post().authorId,
+      () => this.keycloak.authenticated && this.post().isOwner,
   );
 
   upvote(): void {
