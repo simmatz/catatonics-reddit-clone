@@ -39,17 +39,6 @@ trigger:infra:
     include: infra/.gitlab-ci.yml
     strategy: depend
 
-no-relevant-changes:
-  stage: trigger
-  rules:
-    - changes:
-        - backend/reddit-api/**/*
-        - frontend/reddit-app/**/*
-      when: never
-    - when: always
-  script:
-    - echo "No changes in reddit-api or reddit-app — nothing to run."
-
 reddit-api-coverage:
   stage: trigger
   image: eclipse-temurin:25-jdk
