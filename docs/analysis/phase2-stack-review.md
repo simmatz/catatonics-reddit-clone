@@ -15,11 +15,11 @@ In Phase 1, we predicted three difficulties related to container networking, Tra
 
 **1. VM memory limitations**
 
-The VM has only 5 GB of RAM, while Docker images and Gradle builds run directly on it alongside multiple containers, including Silo, Keycloak, PostgreSQL, Angular, and the backend. This creates a risk of running out of memory, which could cause containers to be terminated and make the application unavailable. We did not predict this because we underestimated the resources needed to build and run all services on the same VM.
+The VM has only 5 GB of RAM, while Docker images and Gradle builds run on it alongside multiple containers. This created a risk of running out of memory and containers being terminated unexpectedly. To reduce this risk, the team added 1 GB of swap memory, Docker cleanup commands for unused images and build cache, and dependency caching in Dockerfiles. We did not predict this because we underestimated the resources needed to build and run all services on the same VM.
 
 **2. WebSocket event timing issue**
 
-When a user created a post with an attached image, the post appeared without the image in another user's session. This happened because post creation and image upload are separate sequential processes, and the feed was updated before the image upload finished. We did not predict this because we had not considered the timing between WebSocket notifications and image uploads.
+When a user created a post with an attached image, the post initially appeared without the image in another user's session. This happened because post creation and image upload were separate sequential processes. The team solved this by adding a new image-uploaded event from `reddit-api`, allowing `reddit-app` to update the post when the image becomes available. We did not predict this because we had not considered the timing between WebSocket events and image uploads.
 
 ## Container Readiness
 
