@@ -4,6 +4,7 @@ import {FormsModule, NgForm} from '@angular/forms';
 import {Router} from '@angular/router';
 import {PostService} from '../post.service';
 import {validateImageFile} from '../../../shared/validators/image-file.validator';
+import {containsHtml} from '../../../shared/validators/no-html.validator';
 
 @Component({
   selector: 'app-create-post',
@@ -53,6 +54,11 @@ export class CreatePostComponent {
   }
 
   onSubmit(form: NgForm): void {
+    if (containsHtml(this.title) || containsHtml(this.body ?? '')) {
+      this.errorMessage.set('HTML tags are not allowed');
+      return;
+    }
+
     if (form.invalid || this.submitting()) {
       return;
     }
