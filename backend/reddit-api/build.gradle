@@ -33,6 +33,12 @@ dependencies {
 	implementation "org.springframework.boot:spring-boot-starter-webmvc"
 	implementation "org.springframework.boot:spring-boot-starter-websocket"
 	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0"
+	implementation "io.opentelemetry:opentelemetry-api"
+	implementation "io.opentelemetry:opentelemetry-sdk"
+	implementation "io.opentelemetry:opentelemetry-exporter-prometheus"
+	implementation "org.jsoup:jsoup:1.23.2"
+	implementation platform("io.opentelemetry:opentelemetry-bom:1.62.0")
+	implementation platform("io.opentelemetry:opentelemetry-bom-alpha:1.62.0-alpha")
 	compileOnly "org.projectlombok:lombok"
 	runtimeOnly "org.postgresql:postgresql"
 	annotationProcessor "org.projectlombok:lombok"
@@ -43,11 +49,6 @@ dependencies {
 	testCompileOnly "org.projectlombok:lombok"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 	testAnnotationProcessor "org.projectlombok:lombok"
-	implementation platform('io.opentelemetry:opentelemetry-bom:1.62.0')
-	implementation platform('io.opentelemetry:opentelemetry-bom-alpha:1.62.0-alpha')
-	implementation 'io.opentelemetry:opentelemetry-api'
-	implementation 'io.opentelemetry:opentelemetry-sdk'
-	implementation 'io.opentelemetry:opentelemetry-exporter-prometheus'
 }
 
 tasks.register("createChangeDir") {
