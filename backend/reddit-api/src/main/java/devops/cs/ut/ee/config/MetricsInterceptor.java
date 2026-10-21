@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.info.BuildProperties;
+import org.springframework.boot.info.GitProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
@@ -24,7 +25,9 @@ public class MetricsInterceptor implements HandlerInterceptor {
     private final LongUpDownCounter activeRequestsGauge;
     private final DoubleHistogram requestDurationHistogram;
 
-    public MetricsInterceptor(Meter meter, @Autowired(required = false) BuildProperties buildProperties) {
+    public MetricsInterceptor(Meter meter,
+                              @Autowired(required = false) BuildProperties buildProperties,
+                              @Autowired(required = false) GitProperties gitProperties) {
         String version = (buildProperties != null) ? buildProperties.getVersion() : "dev";
 
         this.requestsTotalCounter = meter.counterBuilder("http.server.requests.total")
@@ -42,11 +45,23 @@ public class MetricsInterceptor implements HandlerInterceptor {
 
         this.activeRequestsGauge.add(0, Attributes.of(AttributeKey.stringKey("method"), "GET"));
 
-        meter.upDownCounterBuilder("app.build.info")
-            .setDescription("Application build information")
+        meter.counterBuilder("app.deployments_total")
+            .setDescription("Total number of successful deployments")
             .build()
             .add(1, Attributes.of(
                 AttributeKey.stringKey("version"), version
+            ));
+
+        String commitTime = (gitProperties != null && gitProperties.getCommitTime() != null)
+            ? String.valueOf(gitProperties.getCommitTime().getEpochSecond())
+            : String.valueOf(System.currentTimeMillis() / 1000);
+
+        meter.upDownCounterBuilder("app.build.info")
+            .setDescription("Application build and deployment information")
+            .build()
+            .add(1, Attributes.of(
+                AttributeKey.stringKey("version"), version,
+                AttributeKey.stringKey("commit_time"), commitTime
             ));
     }
 
