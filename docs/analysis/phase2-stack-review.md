@@ -13,14 +13,13 @@ In Phase 1, we predicted three difficulties related to container networking, Tra
 
 ## Unexpected Problems in Phase 2
 
-**1. SSH configuration between GitLab and the VM**
+**1. VM memory limitations**
 
-Setting up SSH authentication between GitLab CI/CD and the VM required additional configuration. We did not predict this because our initial analysis focused on application containers rather than remote deployment and CI/CD access.
+The VM has only 5 GB of RAM, while Docker images and Gradle builds run directly on it alongside multiple containers, including Silo, Keycloak, PostgreSQL, Angular, and the backend. This creates a risk of running out of memory, which could cause containers to be terminated and make the application unavailable. We did not predict this because we underestimated the resources needed to build and run all services on the same VM.
 
-**2. Browser HTTP headers and authentication accessibility**
+**2. WebSocket event timing issue**
 
-The team encountered problems with HTTP headers in the browser and making Keycloak registration and login publicly accessible. We did not predict these issues because we focused on reverse proxy configuration rather than browser behavior and authentication endpoints.
-
+When a user created a post with an attached image, the post appeared without the image in another user's session. This happened because post creation and image upload are separate sequential processes, and the feed was updated before the image upload finished. We did not predict this because we had not considered the timing between WebSocket notifications and image uploads.
 
 ## Container Readiness
 
