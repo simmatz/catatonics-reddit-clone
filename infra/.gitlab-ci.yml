@@ -32,7 +32,7 @@ deploy:
     name: production
     url: https://$APP_HOST
   script:
-    - export COMMIT_HASH=$(git rev-parse --short HEAD)
+    - export COMMIT_HASH=$CI_COMMIT_SHORT_SHA
     - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" infra/ "$DEPLOY_USER@$APP_HOST:catdevops26/infra/"
     - |
       for name in $(grep -ohE '\$\{[A-Z_]+' infra/docker-compose*.yml | tr -d '${' | sort -u); do
