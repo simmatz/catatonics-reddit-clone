@@ -24,7 +24,6 @@ export class PostLiveService {
     brokerURL: environment.wsUrl,
     reconnectDelay: 5000,
     onConnect: () => {
-      console.log('WebSocket connected!');
       const handler = (m: IMessage) => this.eventsSubject.next(JSON.parse(m.body));
       this.client.subscribe(this.PUBLIC_TOPIC, handler);
 
@@ -36,7 +35,6 @@ export class PostLiveService {
   });
 
   connect(): void {
-    console.log('Trying to connect to WebSocket...');
     this.client.activate();
   }
 }

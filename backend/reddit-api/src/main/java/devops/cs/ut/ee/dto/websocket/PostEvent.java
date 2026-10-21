@@ -18,6 +18,6 @@ public record PostEvent(EventType eventType, Long postId, Long voteCount) {
     }
 
     public static PostEvent published(Long postId) {
-        return new PostEvent(EventType.IMAGE_UPLOADED, postId, null);
+        return new PostEvent(EventType.PUBLISHED, postId, null);
     }
 }
