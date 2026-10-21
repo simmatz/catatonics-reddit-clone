@@ -47,13 +47,14 @@ class PostMapperTest {
         post.setId(42L);
         post.setCreatedAt(createdAt);
 
-        var response = postMapper.toResponse(post, 7L, true);
+        var response = postMapper.toResponse(post, 7L, true, post.getAuthorId());
 
         assertThat(response.id()).isEqualTo(42L);
         assertThat(response.title()).isEqualTo("Title");
         assertThat(response.body()).isEqualTo("Body");
         assertThat(response.authorId()).isEqualTo(authorId);
         assertThat(response.authorName()).isEqualTo("user");
+        assertThat(response.isOwner()).isTrue();
         assertThat(response.subredditName()).isEqualTo("gradle");
         assertThat(response.voteCount()).isEqualTo(7L);
         assertThat(response.hasImage()).isTrue();
@@ -78,5 +79,25 @@ class PostMapperTest {
         var post = postMapper.toEntity(request, subreddit, authorId, "user");
 
         assertThat(post.getAuthorName()).isEqualTo("user");
+    }
+
+    @Test
+    void toResponse_anonymousPostHidesAuthorButRecognizesOwner() {
+        var authorId = UUID.randomUUID();
+        var subreddit = new Subreddit();
+        subreddit.setName("test");
+
+        var post = Post.builder()
+            .authorId(authorId)
+            .authorName("user")
+            .anonymous(true)
+            .subreddit(subreddit)
+            .build();
+
+        var response = postMapper.toResponse(post, 0L, false, authorId);
+
+        assertThat(response.authorId()).isNull();
+        assertThat(response.authorName()).isEqualTo("anonymous");
+        assertThat(response.isOwner()).isTrue();
     }
 }

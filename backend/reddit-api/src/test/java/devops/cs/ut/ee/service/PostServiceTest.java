@@ -92,7 +92,7 @@ class PostServiceTest {
         when(subredditRepository.findById(1L)).thenReturn(Optional.of(subreddit));
         when(postMapper.toEntity(request, subreddit, authorId, "user")).thenReturn(entityToSave);
         when(postRepository.save(entityToSave)).thenReturn(savedEntity);
-        when(postMapper.toResponse(savedEntity, 0L, false)).thenReturn(expectedResponse);
+        when(postMapper.toResponse(savedEntity, 0L, false, authorId)).thenReturn(expectedResponse);
 
         var result = postService.createPost(request, authorId, "user");
 
@@ -116,7 +116,7 @@ class PostServiceTest {
         when(postRepository.findById(1L)).thenReturn(Optional.of(post));
         when(voteRepository.sumValueByPostId(1L)).thenReturn(5L);
         when(postImageRepository.findByPostId(1L)).thenReturn(Optional.empty());
-        when(postMapper.toResponse(post, 5L, false)).thenReturn(expectedResponse);
+        when(postMapper.toResponse(post, 5L, false, null)).thenReturn(expectedResponse);
 
         var result = postService.getPost(1L, null);
 
@@ -154,9 +154,9 @@ class PostServiceTest {
         when(postRepository.findByIsPrivateFalseOrderByCreatedAtDescIdDesc(any(), any())).thenReturn(window);
         when(voteRepository.sumValuesByPostIds(List.of(1L))).thenReturn(List.of());
         when(postImageRepository.findPostIdsWithImage(Set.of(1L))).thenReturn(Set.of());
-        when(postMapper.toResponse(post, 0L, false)).thenReturn(expectedResponse);
+        when(postMapper.toResponse(post, 0L, false, null)).thenReturn(expectedResponse);
 
-        var result = postService.listPosts(null, 20);
+        var result = postService.listPosts(null, 20, null);
 
         assertThat(result.posts()).containsExactly(expectedResponse);
         assertThat(result.hasMore()).isTrue();
@@ -169,7 +169,7 @@ class PostServiceTest {
 
         when(postRepository.findByIsPrivateFalseOrderByCreatedAtDescIdDesc(any(), any())).thenReturn(window);
 
-        var result = postService.listPosts(null, 20);
+        var result = postService.listPosts(null, 20, null);
 
         assertThat(result.posts()).isEmpty();
         assertThat(result.hasMore()).isFalse();
@@ -217,7 +217,7 @@ class PostServiceTest {
         when(voteRepository.sumValuesByPostIds(List.of(1L, 2L)))
             .thenReturn(List.of(firstPostVotes));
 
-        var result = postService.listPosts(null, 20);
+        var result = postService.listPosts(null, 20, null);
 
         assertThat(result.posts()).hasSize(2);
         assertThat(result.posts().get(0).voteCount()).isEqualTo(5L);
@@ -239,7 +239,7 @@ class PostServiceTest {
         when(postImageRepository.findByPostId(1L)).thenReturn(Optional.empty());
 
         doReturn(expectedResponse)
-            .when(postMapper).toResponse(post, 0L, false);
+            .when(postMapper).toResponse(post, 0L, false, authorId);
 
         postService.makePostPrivate(1L, authorId, true);
 
@@ -263,7 +263,7 @@ class PostServiceTest {
         when(postImageRepository.findByPostId(1L)).thenReturn(Optional.empty());
 
         doReturn(expectedResponse)
-            .when(postMapper).toResponse(post, 0L, false);
+            .when(postMapper).toResponse(post, 0L, false, authorId);
 
         postService.makePostPrivate(1L, authorId, false);
 

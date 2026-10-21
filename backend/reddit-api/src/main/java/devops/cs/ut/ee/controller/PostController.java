@@ -102,9 +102,11 @@ public class PostController {
         @RequestParam(defaultValue = "20")
         @Min(1)
         @Max(100)
-        int limit
+        int limit,
+        @AuthenticationPrincipal Jwt jwt
     ) {
-        return postService.listPosts(cursor, limit);
+        UUID userId = jwt != null ? UUID.fromString(jwt.getSubject()) : null;
+        return postService.listPosts(cursor, limit, userId);
     }
 
     @GetMapping("/{postId:[0-9]+}")

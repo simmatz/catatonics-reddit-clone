@@ -59,7 +59,7 @@ public class PostService {
         // A post can't have votes or an image before it exists, so both start at their
         // empty defaults; the image is attached via a separate follow-up call.
         eventPublisher.publishEvent(PostEvent.created(saved.getId()));
-        return postMapper.toResponse(saved, 0L, false);
+        return postMapper.toResponse(saved, 0L, false, authorId);
     }
 
     @Transactional(readOnly = true)
@@ -73,11 +73,11 @@ public class PostService {
 
         var hasImage = postImageRepository.findByPostId(postId).isPresent();
 
-        return postMapper.toResponse(post, voteRepository.sumValueByPostId(postId), hasImage);
+        return postMapper.toResponse(post, voteRepository.sumValueByPostId(postId), hasImage, authorId);
     }
 
     @Transactional(readOnly = true)
-    public PostPageResponse listPosts(String cursor, int limit) {
+    public PostPageResponse listPosts(String cursor, int limit, UUID currentUserId) {
         var defaultValue = 0L;
         var position = cursor == null ? ScrollPosition.keyset() : PostCursorCodec.decode(cursor);
         var window = postRepository.findByIsPrivateFalseOrderByCreatedAtDescIdDesc(Limit.of(limit), position);
@@ -98,7 +98,8 @@ public class PostService {
             .map(post -> postMapper.toResponse(
                 post,
                 voteCounts.getOrDefault(post.getId(), defaultValue),
-                postIdsWithImage.contains(post.getId())))
+                postIdsWithImage.contains(post.getId()),
+                currentUserId))
             .toList();
 
         var hasMore = window.hasNext();
@@ -130,7 +131,8 @@ public class PostService {
         return postMapper.toResponse(
             saved,
             voteRepository.sumValueByPostId(postId),
-            hasImage
+            hasImage,
+            authorId
         );
     }
 
@@ -146,7 +148,8 @@ public class PostService {
                 return postMapper.toResponse(
                     post,
                     voteRepository.sumValueByPostId(postId),
-                    hasImage
+                    hasImage,
+                    authorId
                 );
             })
             .toList();
