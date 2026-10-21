@@ -1,5 +1,6 @@
 package devops.cs.ut.ee.dto.request;
 
+import devops.cs.ut.ee.validation.NoHtml;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -11,6 +12,7 @@ public record CreatePostRequest(
     @Schema(description = "Post title", example = "What's your favorite build tool?")
     @NotBlank
     @Size(max = 100)
+    @NoHtml
     String title,
 
     @Schema(
@@ -19,6 +21,7 @@ public record CreatePostRequest(
     )
     @Pattern(regexp = "^(?:[\\s\\S]*\\S[\\s\\S]*)?$", message = "must not be whitespace-only")
     @Size(max = 20000)
+    @NoHtml
     String body,
 
     @Schema(description = "Id of the subreddit this post is created in", example = "1")
