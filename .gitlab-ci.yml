@@ -71,7 +71,7 @@ reddit-api-coverage:
       ' build/reports/jacoco/test/jacocoTestReport.xml
   coverage: '/Total coverage: ([0-9]+(?:\.[0-9]+)?)%/'
 
-secret-scan:
+secrets-scan:
   stage: trigger
   image:
     name: zricethezav/gitleaks:v8.30.1
