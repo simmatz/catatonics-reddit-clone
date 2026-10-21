@@ -76,7 +76,7 @@ services:
     ports: [ "9000:9000", "9001:9001" ]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_ROOT_PASSWORD: 9fK3xT7qLw2Vb8Nz
     volumes:
       - silo_data:/data
     healthcheck:
