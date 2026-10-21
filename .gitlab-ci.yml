@@ -9,6 +9,7 @@ stages:
 trigger:reddit-api:
   stage: trigger
   needs:
+    - secrets-scan
     - job: trigger:infra
       optional: true
   rules:
@@ -21,6 +22,7 @@ trigger:reddit-api:
 trigger:reddit-app:
   stage: trigger
   needs:
+    - secrets-scan
     - job: trigger:infra
       optional: true
   rules:
@@ -38,17 +40,8 @@ trigger:infra:
   trigger:
     include: infra/.gitlab-ci.yml
     strategy: depend
-
-no-relevant-changes:
-  stage: trigger
-  rules:
-    - changes:
-        - backend/reddit-api/**/*
-        - frontend/reddit-app/**/*
-      when: never
-    - when: always
-  script:
-    - echo "No changes in reddit-api or reddit-app — nothing to run."
+  needs:
+    - secrets-scan
 
 reddit-api-coverage:
   stage: trigger
@@ -77,3 +70,20 @@ reddit-api-coverage:
         }
       ' build/reports/jacoco/test/jacocoTestReport.xml
   coverage: '/Total coverage: ([0-9]+(?:\.[0-9]+)?)%/'
+
+secrets-scan:
+  stage: trigger
+  image:
+    name: zricethezav/gitleaks:v8.30.1
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - |
+      if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
+        range="$CI_MERGE_REQUEST_DIFF_BASE_SHA..$CI_COMMIT_SHA"
+      else
+        range="$CI_COMMIT_SHA"
+      fi
+    - gitleaks git --no-banner --redact --verbose --config .gitleaks.toml --log-opts="$range" .

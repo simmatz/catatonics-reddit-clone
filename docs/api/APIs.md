@@ -251,7 +251,8 @@ GET /api/v1/posts/42
 
 #### <u>Make a post private</u>
 
-Hides a post from everybody except its author. The post disappears from the post list of other users, and a `HIDDEN` event is sent.
+Hides a post from everybody except its author. The post disappears from the post list of other users, and a `HIDDEN` event is sent. When a post is made 
+public again, a `PUBLISHED` event is sent.
 
 **Endpoint**:
 
@@ -259,9 +260,25 @@ Hides a post from everybody except its author. The post disappears from the post
 PATCH /api/v1/posts/{postId}/private
 ```
 
-**Authentication**: Required. Only the author of the post can do this, otherwise the response is `403`.
+**Authentication**: Required. Only the author of the post can change its visibility.
+
+**Request Parameters:**
+
+| Parameter | Type    | Description                                        |
+|-----------|---------|----------------------------------------------------|
+| postId    | long    | ID of the post                                     |
+| isPrivate | boolean | true makes the post private, false makes it public |
 
 **Response**: the updated post with `"isPrivate": true`.
+
+**Access Control**
+Private posts are excluded from the public feed using findByIsPrivateFalseOrderByCreatedAtDescIdDesc().
+
+When a user requests a private post by ID, the backend compares the post's authorID with the authenticated 
+user's ID. If they do not match, the API returns `404 Not Found`.
+
+The user's ID is retrieved from the JWT token's sub claim. When changing a post's visibility, the backend checks 
+that the authenticated user is the author. Otherwise, the API returns `403 Forbidden`.
 
 #### <u>Get my posts</u>
 

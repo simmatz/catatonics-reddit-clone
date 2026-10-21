@@ -1,0 +1,9 @@
+title = "catdevops gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "JDBC URL of the Keycloak database: 'keycloak' in the host name looks like a key to the generic rule"
+regexTarget = "line"
+regexes = ['''jdbc:postgresql://reddit_keycloak_db:5432/keycloak''']

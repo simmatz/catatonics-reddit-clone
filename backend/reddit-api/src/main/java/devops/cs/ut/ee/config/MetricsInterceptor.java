@@ -9,6 +9,8 @@ import io.opentelemetry.api.metrics.Meter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
@@ -22,7 +24,9 @@ public class MetricsInterceptor implements HandlerInterceptor {
     private final LongUpDownCounter activeRequestsGauge;
     private final DoubleHistogram requestDurationHistogram;
 
-    public MetricsInterceptor(Meter meter) {
+    public MetricsInterceptor(Meter meter, @Autowired(required = false) BuildProperties buildProperties) {
+        String version = (buildProperties != null) ? buildProperties.getVersion() : "dev";
+
         this.requestsTotalCounter = meter.counterBuilder("http.server.requests.total")
             .setDescription("Total number of HTTP requests")
             .build();
@@ -37,6 +41,13 @@ public class MetricsInterceptor implements HandlerInterceptor {
             .build();
 
         this.activeRequestsGauge.add(0, Attributes.of(AttributeKey.stringKey("method"), "GET"));
+
+        meter.upDownCounterBuilder("app.build.info")
+            .setDescription("Application build information")
+            .build()
+            .add(1, Attributes.of(
+                AttributeKey.stringKey("version"), version
+            ));
     }
 
     @Override
