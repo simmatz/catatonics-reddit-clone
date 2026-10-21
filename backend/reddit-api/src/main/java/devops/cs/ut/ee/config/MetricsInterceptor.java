@@ -52,16 +52,22 @@ public class MetricsInterceptor implements HandlerInterceptor {
                 AttributeKey.stringKey("version"), version
             ));
 
-        String commitTime = (gitProperties != null && gitProperties.getCommitTime() != null)
-            ? String.valueOf(gitProperties.getCommitTime().getEpochSecond())
-            : String.valueOf(System.currentTimeMillis() / 1000);
+        long commitTimestampEpoch = (gitProperties != null && gitProperties.getCommitTime() != null)
+            ? gitProperties.getCommitTime().getEpochSecond()
+            : System.currentTimeMillis() / 1000;
+
+        meter.gaugeBuilder("app_commit_timestamp_seconds")
+            .setDescription("Timestamp of the last git commit in epoch seconds")
+            .buildWithCallback(result -> result.record(
+                commitTimestampEpoch,
+                Attributes.of(AttributeKey.stringKey("version"), version)
+            ));
 
         meter.upDownCounterBuilder("app.build.info")
             .setDescription("Application build and deployment information")
             .build()
             .add(1, Attributes.of(
-                AttributeKey.stringKey("version"), version,
-                AttributeKey.stringKey("commit_time"), commitTime
+                AttributeKey.stringKey("version"), version
             ));
     }
 
