@@ -1,15 +1,20 @@
 # Pipeline
 
-[Root pipeline](#root-pipeline)<br>
+[Pipeline structure](#pipeline-structure)<br>
+[Stages at a glance](#stages-at-a-glance)<br>
+[Secrets](#secrets)<br>
+[Automatic deployment end to end](#automatic-deployment-end-to-end)<br>
 [Reddit-api pipeline](#reddit-api-pipeline)<br>
 [Frontend pipeline](#frontend-pipeline)<br>
 [Infra pipeline](#infra-pipeline)<br>
 See also: [Deployment](deployment.md)
 
-The projects current pipeline structure looks like this:
+## Pipeline structure
 
 ```text
-Root pipeline
+Root pipeline (merge requests and pushes to main)
+│
+├── secrets-scan ─────────────────> gitleaks, must pass before anything is deployed
 │
 ├── changed infra? ───────────────> infra child pipeline
 │   ├── validate        (merge requests)
@@ -22,35 +27,87 @@ Root pipeline
 │   ├── test
 │   └── deploy          (main only)
 │
-└── changed reddit-app? ──────────> frontend child pipeline (waits for infra)
-    ├── lint
-    ├── build
-    ├── test
-    └── deploy          (main only)
+├── changed reddit-app? ──────────> frontend child pipeline (waits for infra)
+│   ├── lint
+│   ├── build
+│   ├── test
+│   └── deploy          (main only)
+│
+└── reddit-api-coverage ──────────> backend test coverage (main only)
 ```
 
-As you can see there is a single root pipeline with the corresponding child pipelines per application component.
-The root pipeline triggers on merge requests and on pushes to `main` whereas the child pipelines trigger when something inside their respective component gets changed.
-`deploy` is the last stage, so it only runs if all previous stages succeeded, and only on `main`.
+There is a single root pipeline with a child pipeline per component.
+The root pipeline runs on merge requests and on pushes to `main`. A child pipeline starts only when something inside its component changed.
+`deploy` is the last stage of every child pipeline, so it runs only if all earlier stages succeeded, and only on `main`.
 
-You can find the configurations inside the .gitlab-ci.yml files
+The configurations are in the `.gitlab-ci.yml` files:
 
-| Component                | Configuration                                      |
-|--------------------------|----------------------------------------------------|
-| root                     | /.gitlab-ci.yml                                    |
-| reddit-api               | /backend/reddit-api/.gitlab-ci.yml                 |
-| reddit app               | /frontend/reddit-app/.gitlab-ci.yml                |
-| infra                    | /infra/.gitlab-ci.yml                              |
-| shared SSH/deploy job    | /.gitlab/ci/ssh-deploy.yml (included by the above) |
+| Component             | Configuration                                      |
+|-----------------------|----------------------------------------------------|
+| root                  | /.gitlab-ci.yml                                    |
+| reddit-api            | /backend/reddit-api/.gitlab-ci.yml                 |
+| reddit app            | /frontend/reddit-app/.gitlab-ci.yml                |
+| infra                 | /infra/.gitlab-ci.yml                              |
+| shared SSH/deploy job | /.gitlab/ci/ssh-deploy.yml (included by the above) |
+| secrets scan rules    | /.gitleaks.toml                                    |
 
-## Stages
+## Stages at a glance
 
-### Root pipeline
+| Stage               | Pipeline             | What it does                                                                         | Runs on                   |
+|---------------------|----------------------|--------------------------------------------------------------------------------------|---------------------------|
+| secrets-scan        | root                 | looks for passwords, keys and tokens in the commits (gitleaks)                       | merge requests and `main` |
+| checkstyle          | reddit-api           | checks the code style, no warnings allowed                                           | reddit-api changed        |
+| assemble (build)    | reddit-api           | compiles the backend and builds the jar                                              | reddit-api changed        |
+| test                | reddit-api           | runs unit tests and measures coverage                                                | reddit-api changed        |
+| lint                | frontend             | checks the code with ESLint                                                          | reddit-app changed        |
+| build               | frontend             | builds the Angular app                                                               | reddit-app changed        |
+| test                | frontend             | runs the frontend tests                                                              | reddit-app changed        |
+| validate            | infra                | checks that the production compose files are valid                                   | merge requests            |
+| bootstrap           | infra                | prepares the VM: Docker, rsync, swap file, Grafana Alloy                             | `main`                    |
+| deploy              | infra                | copies files, writes the `.env` from CI variables, starts the infra containers       | `main`                    |
+| deploy              | reddit-api, frontend | copies the sources, builds the image on the VM, starts it, waits until it is healthy | `main`                    |
+| reddit-api-coverage | root                 | runs the backend tests once more to report the coverage number                       | `main`                    |
 
-The root pipeline mostly contains triggers for either the child pipelines or a trigger called no-relevant-changes which triggers nothing when none of the components is affected by an event.
-`trigger:reddit-api` and `trigger:reddit-app` wait for `trigger:infra` (if infra changed), so infrastructure is deployed before the applications.
+## Secrets
 
-To redeploy everything (for example after a cancelled deploy), run a new pipeline on `main` manually: Build -> Pipelines -> Run pipeline.
+**Where they are stored.** Only in GitLab: Settings -> CI/CD -> Variables (the list is in [deployment.md](deployment.md#gitlab-cicd-variables)).
+The repository contains no real secrets, only `${NAME}` placeholders in the compose files and local development values in `.env.example`.
+
+**How they are protected.**
+
+- All variables are *Protected*: they exist only in pipelines on the protected `main` branch. Pipelines of other branches and merge requests cannot read them
+  (the merge request jobs do not need them: `validate` uses a fake `APP_HOST`).
+- Passwords are *Masked*: if one is ever printed, GitLab replaces it with `[MASKED]` in the job log.
+- The SSH deploy key is a *File* variable: GitLab writes it to a temporary file inside the job and the scripts only use the path.
+- No job prints a value. The `.env` file is written with `printf` straight into a file, and a missing variable is reported by name only.
+- The VM is reached over SSH with a dedicated deploy key. The host key is pinned in `SSH_KNOWN_HOSTS`, password login is not used.
+
+**How they reach the application.** The infra deploy takes every `${NAME}` it finds in the compose files, reads the value from the job environment
+and writes it to `.env`. The file is copied over SSH to the VM (`catdevops26/.env`) and gets `chmod 600`, so only its owner can read it.
+Docker Compose then passes the values to the containers that list them in their `environment:`.
+
+**How accidental leaks are caught.** The `secrets-scan` job runs [gitleaks](https://github.com/gitleaks/gitleaks) with the default rules and `--redact`,
+so found values are not printed to the log either.
+
+- In a merge request it scans only the commits of that merge request.
+  On `main` it scans the history reachable from the current commit. Secrets in other branches do not affect it.
+- A failed scan stops every deploy: `trigger:infra`, `trigger:reddit-api` and `trigger:reddit-app` need `secrets-scan`.
+- `.gitleaks.toml` contains one narrow exception: the JDBC URL of the Keycloak database (from local development configuration), whose name contains the word "key".
+
+## Automatic deployment end to end
+
+1. A developer opens a merge request. The pipeline runs `secrets-scan` and the checks of the changed components (code style, build, tests, lint, compose validation). Nothing is deployed.
+2. The merge request is merged into `main`. The push starts the root pipeline.
+3. `secrets-scan` checks the history. If it fails, nothing is deployed.
+4. The root pipeline starts a child pipeline for every changed component. `trigger:reddit-api` and `trigger:reddit-app` wait for the infra pipeline if infra changed too.
+5. Every child pipeline runs its checks first. Its `deploy` stage starts only after all of them passed.
+6. Infra deploy: `bootstrap` prepares the VM (Docker, swap, Alloy), then `deploy` copies `infra/`, writes the `.env` from the CI variables, runs `docker compose up -d` and recreates Traefik.
+7. Application deploy: the job copies `infra/` and the sources to the VM and runs `infra/scripts/deploy-app.sh`.
+   It builds the image from the Dockerfile on the VM, starts the container and waits up to 180 seconds for its health check.
+   If the container does not become healthy, the job fails. Old images are removed afterwards.
+8. `resource_group: production` lets only one deploy run at a time. The `production` environment with its URL is shown in GitLab under Operate -> Environments.
+
+There is no automatic rollback. To redeploy everything (for example after a cancelled deploy), run a new pipeline on `main` manually: Build -> Pipelines -> Run pipeline.
 For manually started pipelines all `changes:` rules count as matched, so every child pipeline runs.
 
 ### Reddit API pipeline
@@ -127,7 +184,7 @@ validate -> bootstrap -> deploy
 
 **Validate** (merge requests): checks that the production docker compose configuration is valid.
 
-**Bootstrap** (`main` only): prepares the VM with `infra/scripts/bootstrap-vm.sh` (installs Docker, Grafana Alloy, rsync, creates a 1 GB swap file). Safe to run repeatedly.
+**Bootstrap** (`main` only): prepares the VM with `infra/scripts/bootstrap-vm.sh`: installs Docker and rsync, creates a 1 GB swap file and installs Grafana Alloy as a systemd service. Alloy reads the metrics of `reddit-api` from `localhost:9464` every 60 seconds and pushes them to the course monitoring system. The script writes the Alloy config and reloads the service, so it is safe to run repeatedly.
 
 **Deploy** (`main` only): copies `infra/` to the VM, builds the `.env` file from GitLab CI/CD variables and starts all infrastructure containers
 with `docker compose up -d`. Traefik is always recreated, because it reads its config file only at startup.
