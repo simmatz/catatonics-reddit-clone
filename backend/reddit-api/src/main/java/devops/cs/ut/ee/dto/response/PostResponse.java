@@ -14,6 +14,7 @@ public record PostResponse(
     String body,
     @Schema(description = "Id of the user who authored this post") UUID authorId,
     @Schema(description = "Display name of the post author", example = "User") String authorName,
+    @Schema(description = "Whether the current user owns this post") boolean isOwner,
     @Schema(description = "Name of the subreddit this post belongs to", example = "gradle")
     String subredditName,
     @Schema(description = "Net vote count (upvotes minus downvotes)", example = "0") long voteCount,

@@ -24,9 +24,14 @@ export class PostService {
     return this.http.post<PostResponse>(`${environment.apiBaseUrl}/posts`, request);
   }
 
-  makePostPrivate(postId: number): Observable<PostResponse> {
+  makePostPrivate(postId: number, isPrivate: boolean): Observable<PostResponse> {
+    const params = new HttpParams().set('isPrivate', isPrivate);
+
     return this.http.patch<PostResponse>(
-      `${environment.apiBaseUrl}/posts/${postId}/private`, {});
+      `${environment.apiBaseUrl}/posts/${postId}/private`,
+      {},
+      {params}
+    );
   }
 
   upvote(postId: number): Observable<{ count: number }> {

@@ -102,9 +102,11 @@ public class PostController {
         @RequestParam(defaultValue = "20")
         @Min(1)
         @Max(100)
-        int limit
+        int limit,
+        @AuthenticationPrincipal Jwt jwt
     ) {
-        return postService.listPosts(cursor, limit);
+        UUID userId = jwt != null ? UUID.fromString(jwt.getSubject()) : null;
+        return postService.listPosts(cursor, limit, userId);
     }
 
     @GetMapping("/{postId:[0-9]+}")
@@ -133,9 +135,10 @@ public class PostController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Make a post private")
     public PostResponse makePostPrivate(@PathVariable Long postId,
+                                        @RequestParam boolean isPrivate,
                                         @AuthenticationPrincipal Jwt jwt) {
         var authorId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
-        return postService.makePostPrivate(postId, authorId);
+        return postService.makePostPrivate(postId, authorId, isPrivate);
     }
 
     @GetMapping("/mine")

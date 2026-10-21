@@ -5,4 +5,5 @@ public enum EventType {
     CREATED,
     HIDDEN,
     IMAGE_UPLOADED,
+    PUBLISHED,
 }

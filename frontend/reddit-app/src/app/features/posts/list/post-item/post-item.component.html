@@ -9,16 +9,16 @@
 
   @if (isAuthor()) {
     <div class="post-item__privacy">
-      @if (isPrivate()) {
-        <span>Private post</span>
-      } @else {
         <button
             type="button"
             (click)="makePrivate()"
             [disabled]="makingPrivate()">
-          {{ makingPrivate() ? 'Making private...' : 'Make Private' }}
+          @if (makingPrivate()) {
+            Saving...
+          } @else {
+            {{ isPrivate() ? 'Make Public' : 'Make Private' }}
+          }
         </button>
-      }
     </div>
   }
 

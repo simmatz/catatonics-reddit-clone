@@ -23,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.ScrollPosition;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,7 +59,7 @@ public class PostService {
         // A post can't have votes or an image before it exists, so both start at their
         // empty defaults; the image is attached via a separate follow-up call.
         eventPublisher.publishEvent(PostEvent.created(saved.getId()));
-        return postMapper.toResponse(saved, 0L, false);
+        return postMapper.toResponse(saved, 0L, false, authorId);
     }
 
     @Transactional(readOnly = true)
@@ -74,11 +73,11 @@ public class PostService {
 
         var hasImage = postImageRepository.findByPostId(postId).isPresent();
 
-        return postMapper.toResponse(post, voteRepository.sumValueByPostId(postId), hasImage);
+        return postMapper.toResponse(post, voteRepository.sumValueByPostId(postId), hasImage, authorId);
     }
 
     @Transactional(readOnly = true)
-    public PostPageResponse listPosts(String cursor, int limit) {
+    public PostPageResponse listPosts(String cursor, int limit, UUID currentUserId) {
         var defaultValue = 0L;
         var position = cursor == null ? ScrollPosition.keyset() : PostCursorCodec.decode(cursor);
         var window = postRepository.findByIsPrivateFalseOrderByCreatedAtDescIdDesc(Limit.of(limit), position);
@@ -99,7 +98,8 @@ public class PostService {
             .map(post -> postMapper.toResponse(
                 post,
                 voteCounts.getOrDefault(post.getId(), defaultValue),
-                postIdsWithImage.contains(post.getId())))
+                postIdsWithImage.contains(post.getId()),
+                currentUserId))
             .toList();
 
         var hasMore = window.hasNext();
@@ -109,26 +109,30 @@ public class PostService {
     }
 
     @Transactional
-    public PostResponse makePostPrivate(Long postId, UUID authorId) {
+    public PostResponse makePostPrivate(Long postId, UUID authorId, boolean isPrivate) {
         var post = postRepository.findById(postId)
             .orElseThrow(() -> new EntityNotFoundException(
                 String.format("Post %s not found", postId)));
 
         if (!post.getAuthorId().equals(authorId)) {
-            throw new ForbiddenException("You can only make your own posts private.");
+            throw new ForbiddenException("You can only change the visibility of your own posts.");
         }
 
-        post.setPrivate(true);
-
+        post.setPrivate(isPrivate);
         var saved = postRepository.save(post);
         var hasImage = postImageRepository.findByPostId(postId).isPresent();
 
-        eventPublisher.publishEvent(PostEvent.hidden(postId));
+        if (isPrivate) {
+            eventPublisher.publishEvent(PostEvent.hidden(postId));
+        } else {
+            eventPublisher.publishEvent(PostEvent.published(postId));
+        }
 
         return postMapper.toResponse(
             saved,
             voteRepository.sumValueByPostId(postId),
-            hasImage
+            hasImage,
+            authorId
         );
     }
 
@@ -144,7 +148,8 @@ public class PostService {
                 return postMapper.toResponse(
                     post,
                     voteRepository.sumValueByPostId(postId),
-                    hasImage
+                    hasImage,
+                    authorId
                 );
             })
             .toList();

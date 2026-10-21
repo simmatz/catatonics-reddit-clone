@@ -4,7 +4,7 @@ import {Client, IMessage} from '@stomp/stompjs';
 import {environment} from '../../../environments/environment';
 
 export interface PostEvent {
-  eventType: 'VOTE' | 'CREATED' | 'HIDDEN' | 'IMAGE_UPLOADED',
+  eventType: 'VOTE' | 'CREATED' | 'HIDDEN' | 'IMAGE_UPLOADED' | 'PUBLISHED',
   postId: number,
   voteCount: number | null
 }

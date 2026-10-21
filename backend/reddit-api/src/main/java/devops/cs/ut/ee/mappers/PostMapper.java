@@ -23,7 +23,7 @@ public class PostMapper {
             .build();
     }
 
-    public PostResponse toResponse(Post post, long voteCount, boolean hasImage) {
+    public PostResponse toResponse(Post post, long voteCount, boolean hasImage, UUID currentUserId) {
         String authorName = post.getAuthorName();
         UUID authorId = post.getAuthorId();
         if (Boolean.TRUE.equals(post.getAnonymous())) {
@@ -31,12 +31,15 @@ public class PostMapper {
             authorId = null;
         }
 
+        boolean isOwner = currentUserId != null && currentUserId.equals(post.getAuthorId());
+
         return PostResponse.builder()
             .id(post.getId())
             .title(post.getTitle())
             .body(post.getBody())
             .authorId(authorId)
             .authorName(authorName)
+            .isOwner(isOwner)
             .subredditName(post.getSubreddit().getName())
             .voteCount(voteCount)
             .hasImage(hasImage)
