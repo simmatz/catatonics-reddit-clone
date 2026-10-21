@@ -17,6 +17,9 @@ services:
     profiles: [ apps ]
     build:
       context: ../backend/reddit-api
+      args:
+        - BUILD_VERSION=1.0.0
+        - COMMIT_HASH=${COMMIT_HASH:-unknown}
     container_name: reddit-api
     restart: unless-stopped
     ports:
