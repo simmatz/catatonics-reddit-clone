@@ -14,7 +14,7 @@ The WebSocket lives in `reddit-api`: it already knows about every vote and post,
 ## How it works
 
 ```text
-vote / create post
+vote / create post / change post visibility
       │
 VoteService / PostService      saves to the database and publishes a PostEvent (Spring event)
       │
@@ -42,6 +42,7 @@ Topic: `/topic/posts` (public, everybody can subscribe).
 | `VOTE`           | someone voted                          | new total of the post | the number on the post is replaced                                             |
 | `CREATED`        | a post was created                     | `null`                | shown at once at the top of the list, otherwise a "N new posts" button appears |
 | `HIDDEN`         | a post was hidden (made private)       | `null`                | the post is removed from the list                                              |
+| `PUBLISHED`      | a private post was made public         | `null`                | the post is automatically added back to the public feed |
 | `IMAGE_UPLOADED` | a post was created with image uploaded | `null`                | image appears automatically for a new post                                     |
 
 `voteCount` is the new total, not "+1". If an event is lost or arrives late, the next one still shows the correct number.
@@ -54,6 +55,8 @@ Topic: `/topic/posts` (public, everybody can subscribe).
     - further down: nothing moves. A button "N new posts" appears, and a click reloads the first page and scrolls to the top. If the user scrolls back to the top without clicking, the new posts are shown automatically.
 - Events about the user's own vote arrive as well; this is harmless, because every event carries the final value.
 - When the connection is lost and restored, the list is reloaded from the first page, because events sent in the meantime were missed.
+- When a post is made private (`HIDDEN`), it is removed from the public feed.
+- When a private post is made public (`PUBLISHED`), the public feed is updated so the post becomes visible again.
 
 ## Security
 
