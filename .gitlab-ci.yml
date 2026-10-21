@@ -9,6 +9,7 @@ stages:
 trigger:reddit-api:
   stage: trigger
   needs:
+    - secrets-scan
     - job: trigger:infra
       optional: true
   rules:
@@ -21,6 +22,7 @@ trigger:reddit-api:
 trigger:reddit-app:
   stage: trigger
   needs:
+    - secrets-scan
     - job: trigger:infra
       optional: true
   rules:
@@ -38,6 +40,8 @@ trigger:infra:
   trigger:
     include: infra/.gitlab-ci.yml
     strategy: depend
+  needs:
+    - secrets-scan
 
 reddit-api-coverage:
   stage: trigger
