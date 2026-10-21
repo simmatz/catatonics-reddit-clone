@@ -7,6 +7,7 @@ ENV NODE_OPTIONS="--max-old-space-size=1024"
 RUN npm run build
 
 FROM nginx:1.30-alpine
+COPY security-headers.conf /etc/nginx/security-headers.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist/reddit-app/browser /usr/share/nginx/html
 EXPOSE 80
