@@ -2,7 +2,7 @@
 
 ### ai
 
-&emsp;&emsp;[aiUsage](./ai/aiUsage.md)
+&emsp;&emsp;[aiUsage](ai/ai-usage.md)
 
 ### api <br>
 
@@ -14,7 +14,7 @@
 &emsp;&emsp;[authentication](./architecture/authentication.md)<br>
 &emsp;&emsp;[database](./architecture/database.md)<br>
 &emsp;&emsp;[realtime](./architecture/realtime.md)<br>
-&emsp;&emsp;[importantFunctions](./architecture/importantFunctions.md)
+&emsp;&emsp;[importantFunctions](architecture/important-functions.md)
 
 ### cicd <br>
 
@@ -23,11 +23,11 @@
 
 ### development <br>
 
-&emsp;&emsp;[codingGuidelines](./development/codingGuidelines.md)<br>
-&emsp;&emsp;[devInfos](./development/devInfos.md)<br>
+&emsp;&emsp;[codingGuidelines](development/coding-guidelines.md)<br>
+&emsp;&emsp;[devInfos](development/dev-infos.md)<br>
 &emsp;&emsp;[localSetup](./development/localSetup.md)<br>
 &emsp;&emsp;[testing](./development/testing.md)<br>
 
 ### project <br>
 
-&emsp;&emsp;[techstackAndStructure](project/techstackAndStructure.md)
+&emsp;&emsp;[techstackAndStructure](project/techstack-and-structure.md)

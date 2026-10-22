@@ -23,7 +23,7 @@ We're building a minimal Reddit-like platform as a set of independently deployab
 | Build tooling    | Gradle (wrapper committed) for `reddit-api` <br> npm + Angular CLI for `reddit-app`                                                        | 
 | Code quality     | Checkstyle + Google ruleset (4-space) for Java <br> ESLint (`@angular-eslint`) + Prettier for Angular/TS <br> `.editorconfig` at repo root |
 | Testing          | JUnit + Mockito (backend) <br> Vitest                                                                                                      |
-| Observability    | Spring Boot Actuator + Micrometer → Prometheus → Grafana <br> Loki for logs <br> OpenTelemetry for tracing                                 |
+| Observability    | Spring Boot Actuator + Micrometer -> Prometheus -> Grafana <br> Loki for logs <br> OpenTelemetry for tracing                               |
 
 For sturcture we decided on using a **Monorepo** with **separated frontend and backend**.
 We´ll also go with two separate network zones (**public and internal**) and wont use a custom auth/gateway service.
@@ -35,7 +35,7 @@ The application itself consists out of two independently deployable services:
 
 Supporting infrastructure is provided through Docker Compose.
 
-For more detailed infos about techstack and structure see [here](docs/project/techstackAndStructure.md)
+For more detailed infos about techstack and structure see [here](docs/project/techstack-and-structure.md)
 
 ## Test Coverage
 
