@@ -107,7 +107,7 @@ Each top-level folder under `backend/` and `frontend/` is an independent unit wi
 
 ## Running locally
 
-To run the Setup locally follow the full guide in [localSetup](docs/development/localSetup.md)
+To run the Setup locally follow the full guide in [localSetup](docs/development/local-setup.md)
 
 ### Quickstart
 
