@@ -25,12 +25,23 @@ We implemented three core metric types to monitor both system-level performance 
 **Measures**: The total number of upvotes and downvotes successfully cast by users on posts. <br>
 **Why Counter**: Represents a distinct business event that accumulates over time.
 
+### app_deployments_total (Counter):
+
+**Measures**: The total number of successful deployments or application container startups.<br>
+**Why Counter**: Deployment counts increase over time with each new release cycle.
+
+### app_commit_timestamp_seconds (Gauge):
+
+**Measures**: The Unix epoch timestamp of the underlying Git commit associated with the running build.<br>
+**Why Gauge**: Represents a point-in-time reference value reflecting the exact age of the deployed code, acting as the baseline to calculate DORA Lead Time for Changes (time() - app_commit_timestamp_seconds).
+
+
 ## Label Hygiene & Cardinality Protection
 
 To strictly comply with Prometheus and OpenTelemetry best practices, preventing high-cardinality issues that can inflate memory usage and degrade scraping performance, our implementation enforces strict label boundaries:
    
 **http.server.requests.total & http.server.request.duration**:
-* method: HTTP method (GET, POST, DELETE, etc.).
+* method: HTTP method (GET, POST, etc.).
 * route: The sanitized Spring routing template (e.g., /api/v1/posts/{id}) rather than raw URLs with dynamic IDs.
 * status: HTTP response status code as a string (200, 400, 404, 500, etc.).
 
@@ -39,6 +50,9 @@ To strictly comply with Prometheus and OpenTelemetry best practices, preventing 
 
 **reddit.votes.cast**:
 * direction: Strictly bounded to two fixed values: "up" or "down".
+
+**app_deployments_total & app_commit_timestamp_seconds**:
+* version: The application version or git commit hash linked to the deployment build.
 
 ## Port & Security Configuration
 **Port**: The metrics are exposed on a dedicated HTTP server running on port 9464 via the OpenTelemetry Prometheus Exporter (PrometheusHttpServer).
