@@ -25,7 +25,7 @@
 
 &emsp;&emsp;[codingGuidelines](development/coding-guidelines.md)<br>
 &emsp;&emsp;[devInfos](development/dev-infos.md)<br>
-&emsp;&emsp;[localSetup](./development/localSetup.md)<br>
+&emsp;&emsp;[localSetup](development/local-setup.md)<br>
 &emsp;&emsp;[testing](./development/testing.md)<br>
 
 ### project <br>
