@@ -62,7 +62,7 @@ Base URL: http://localhost:8081/api/v1
 
 ### Posts
 
-#### <u>Create post</u>
+#### Create post
 
 Creates a new post for an authenticated user. The author id and name are taken from the token.
 
@@ -552,6 +552,8 @@ By using the Authorize button in Swagger UI, you get provided with a valid JWT b
 ### Reddit API
 
 You can access the Swagger UI while the reddit api service is running locally (port 8081) by putting
+
+DISCLAIMER: this only works when the application runs locally. Since it's deployed to production environments by now, you won't have access to swagger except you run the backend on your machine.
 
 ``
 http://localhost:8081/swagger-ui/index.html
