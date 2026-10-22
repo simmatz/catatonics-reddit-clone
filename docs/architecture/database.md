@@ -103,4 +103,4 @@ The schema is created by Liquibase migrations (SQL files in `backend/reddit-api/
 The migration `seed-dummy-posts` (300 test posts) runs only with the Liquibase context `development`, never in production.
 
 Two Postgres roles are used: `reddit_migrator` runs migrations (can change the schema) and `reddit_app` is used by the running service (only reads and writes data).
-Details: [devInfos](../development/devInfos.md).
+Details: [devInfos](../development/dev-infos.md).

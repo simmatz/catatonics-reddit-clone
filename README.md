@@ -35,7 +35,7 @@ The application itself consists out of two independently deployable services:
 
 Supporting infrastructure is provided through Docker Compose.
 
-For more detailed infos about techstack and structure see [here](docs/project/techstackAndStructure.md)
+For more detailed infos about techstack and structure see [here](docs/project/techstack-and-structure.md)
 
 ## Test Coverage
 
