@@ -1,5 +1,6 @@
 include:
   - local: .gitlab/ci/ssh-deploy.yml
+  - local: .gitlab/ci/build-image.yml
 
 workflow:
   rules:
@@ -9,6 +10,7 @@ stages:
   - checkstyle
   - assemble
   - test
+  - build-image
   - deploy
 
 variables:
@@ -78,6 +80,12 @@ test:
         path: backend/reddit-api/build/reports/jacoco/test/jacocoTestReport.xml
     paths:
       - backend/reddit-api/build/reports/jacoco/test/jacocoTestReport.xml
+
+build-image:
+  extends: .build-image
+  variables:
+    IMAGE_NAME: reddit-api
+    CONTEXT: backend/reddit-api
 
 deploy:
   extends: .ssh-job
