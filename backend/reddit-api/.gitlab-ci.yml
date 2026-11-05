@@ -86,6 +86,7 @@ build-image:
   variables:
     IMAGE_NAME: reddit-api
     CONTEXT: backend/reddit-api
+    BUILD_ARGS: "--build-arg COMMIT_HASH=$CI_COMMIT_SHORT_SHA"
 
 deploy:
   extends: .ssh-job
@@ -97,4 +98,4 @@ deploy:
   script:
     - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" infra/ "$DEPLOY_USER@$APP_HOST:catdevops26/infra/"
     - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" backend/reddit-api/ "$DEPLOY_USER@$APP_HOST:catdevops26/backend/reddit-api/"
-    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "bash catdevops26/infra/scripts/deploy-app.sh reddit-api"
+    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "COMMIT_HASH=$CI_COMMIT_SHORT_SHA bash catdevops26/infra/scripts/deploy-app.sh reddit-api"

@@ -32,10 +32,9 @@ deploy:
     name: production
     url: https://$APP_HOST
   script:
-    - export COMMIT_HASH=$CI_COMMIT_SHORT_SHA
     - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" infra/ "$DEPLOY_USER@$APP_HOST:catdevops26/infra/"
     - |
-      for name in $(grep -ohE '\$\{[A-Z_]+' infra/docker-compose*.yml | tr -d '${' | sort -u); do
+      for name in $(grep -ohE '\$\{[A-Z_]+(\}|:\?)' infra/docker-compose*.yml | sed -E 's/^\$\{([A-Z_]+).*/\1/' | sort -u); do
         value="$(printenv "$name")"
         [ -n "$value" ] || { echo "Missing CI variable: $name"; exit 1; }
         printf '%s=%s\n' "$name" "$value" >> prod.env
