@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25-jdk AS build
+FROM docker.io/library/eclipse-temurin:25-jdk AS build
 WORKDIR /src
 
 ARG BUILD_VERSION=1.0.0
@@ -13,7 +13,7 @@ RUN mkdir -p build/resources/main && \
 
 RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon bootJar -x test
 
-FROM eclipse-temurin:25-jre
+FROM docker.io/library/eclipse-temurin:25-jre
 WORKDIR /app
 RUN useradd --system --no-create-home app
 COPY --from=build /src/build/libs/*-SNAPSHOT.jar app.jar
