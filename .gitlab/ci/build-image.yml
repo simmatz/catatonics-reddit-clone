@@ -1,5 +1,5 @@
 .build-image:
-  stage: image
+  stage: build-image
   image: quay.io/buildah/stable:v1.43.5
   rules:
     - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"

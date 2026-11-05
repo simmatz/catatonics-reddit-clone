@@ -1,5 +1,6 @@
 include:
   - local: .gitlab/ci/ssh-deploy.yml
+  - local: .gitlab/ci/build-image.yml
 
 workflow:
   rules:
@@ -9,6 +10,7 @@ stages:
   - lint
   - build
   - test
+  - build-image
   - deploy
 
 variables:
@@ -43,6 +45,12 @@ test:
   stage: test
   script:
     - npm test
+
+build-image:
+  extends: .build-image
+  variables:
+    IMAGE_NAME: reddit-app
+    CONTEXT: frontend/reddit-app
 
 deploy:
   extends: .ssh-job
