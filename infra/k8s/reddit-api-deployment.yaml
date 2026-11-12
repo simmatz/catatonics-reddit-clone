@@ -1,0 +1,87 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reddit-api
+  namespace: ns-catatonics-staging
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: reddit-api
+  template:
+    metadata:
+      labels:
+        app: reddit-api
+    spec:
+      imagePullSecrets:
+        - name: gitlab-registry
+      containers:
+        - name: reddit-api
+          image: gitlab.cs.ut.ee:5050/devops/teams/catatonics/catdevops26/reddit-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8081
+              name: http
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xmx384m"
+            - name: DB_HOST
+              value: "reddit-db"
+            - name: DB_PORT
+              value: "5432"
+            - name: POSTGRES_DB
+              value: "postgres"
+            - name: STORAGE_ENDPOINT
+              value: "http://silo:9000"
+            - name: STORAGE_BUCKET
+              value: "post-images"
+            - name: KEYCLOAK_ISSUER_URI
+              value: "https://REPLACE_WITH_PUBLIC_HOST/auth/realms/reddit"
+            - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+              value: "http://reddit-keycloak:8080/auth/realms/reddit/protocol/openid-connect/certs"
+            - name: CORS_ALLOWED_ORIGINS
+              value: "https://REPLACE_WITH_PUBLIC_HOST"
+            - name: REDDIT_APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: reddit-secrets
+                  key: reddit-app-password
+            - name: REDDIT_MIGRATOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: reddit-secrets
+                  key: reddit-migrator-password
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: reddit-secrets
+                  key: minio-root-user
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: reddit-secrets
+                  key: minio-root-password
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
