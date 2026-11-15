@@ -6,6 +6,7 @@
 [Automatic deployment end to end](#automatic-deployment-end-to-end)<br>
 [Reddit-api pipeline](#reddit-api-pipeline)<br>
 [Frontend pipeline](#frontend-pipeline)<br>
+[Container Image Building and Registry](#container-image-building-and-registry)<br>
 [Infra pipeline](#infra-pipeline)<br>
 See also: [Deployment](deployment.md)
 
@@ -175,6 +176,49 @@ npm test
 
 **Deploy** (`main` only): copies `infra/` and the frontend sources to the VM and runs `infra/scripts/deploy-app.sh reddit-app` there.
 The image is built from the Dockerfile (Angular build, served by nginx).
+
+### Container Image Building and Registry
+
+The project uses GitLab CI/CD to build container images for the backend (`reddit-api`) and frontend (`reddit-app`). The image-building configuration is shared between both components and is defined in `.gitlab/ci/build-image.yml`.
+
+**Building container images**
+
+The images are built using Buildah (`quay.io/buildah/stable:v1.43.5`) in the GitLab CI/CD pipeline.
+
+The backend uses `backend/reddit-api` as its build context, while the frontend uses `frontend/reddit-app`.
+
+The `build-image` job runs only on the default branch, after the preceding validation, build, and test stages have succeeded.
+
+**Image tagging and versioning**
+
+Each container image receives two tags:
+
+- `$CI_COMMIT_SHORT_SHA` – identifies the Git commit used to build the image.
+- `latest` – identifies the most recently published image from the default branch.
+
+For example, the backend image is tagged as:
+
+```text
+$CI_REGISTRY_IMAGE/reddit-api:$CI_COMMIT_SHORT_SHA
+$CI_REGISTRY_IMAGE/reddit-api:latest
+```
+
+The frontend uses the same strategy with the image name `reddit-app`.
+
+**Pushing images to GitLab Container Registry**
+
+The pipeline authenticates to the private GitLab Container Registry using the predefined variables `CI_REGISTRY`, `CI_REGISTRY_USER`, and `CI_REGISTRY_PASSWORD`.
+
+Buildah then builds each image and pushes both tags to the registry:
+
+```shell
+buildah push "$CI_REGISTRY_IMAGE/$IMAGE_NAME:$CI_COMMIT_SHORT_SHA"
+buildah push "$CI_REGISTRY_IMAGE/$IMAGE_NAME:latest"
+```
+
+The resulting images are available in the project's GitLab Container Registry and can be referenced by Kubernetes Deployment manifests.
+
+The existing production deployment on the ETAIS VM is managed separately through SSH-based deployment scripts.
 
 ### Infra pipeline
 
