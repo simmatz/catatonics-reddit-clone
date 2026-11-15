@@ -1,0 +1,89 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reddit-keycloak
+  namespace: ns-catatonics-staging
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: reddit-keycloak
+  template:
+    metadata:
+      labels:
+        app: reddit-keycloak
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8
+          args:
+            - start
+            - --import-realm
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 9000
+          env:
+            - name: KC_DB
+              value: postgres
+            - name: KC_DB_URL
+              value: jdbc:postgresql://reddit-keycloak-db:5432/keycloak
+            - name: KC_DB_USERNAME
+              value: keycloak
+            - name: KC_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: reddit-secrets
+                  key: keycloak-db-password
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_HTTP_RELATIVE_PATH
+              value: /auth
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: KC_HOSTNAME
+              value: "__APP_ORIGIN__/auth"
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: reddit-secrets
+                  key: keycloak-admin-user
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: reddit-secrets
+                  key: keycloak-admin-password
+            - name: JAVA_OPTS_KC_HEAP
+              value: "-Xms128m -Xmx512m"
+          volumeMounts:
+            - name: realm-config
+              mountPath: /opt/keycloak/data/import/realm-reddit-prod.json
+              subPath: realm-reddit-prod.json
+              readOnly: true
+          startupProbe:
+            httpGet:
+              path: /auth/health/started
+              port: management
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /auth/health/ready
+              port: management
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: 400m
+              memory: 1Gi
+      volumes:
+        - name: realm-config
+          configMap:
+            name: reddit-keycloak-realm
+
