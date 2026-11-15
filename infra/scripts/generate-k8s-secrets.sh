@@ -1,12 +1,13 @@
-
 #!/usr/bin/env bash
 set -euo pipefail
+
+cd "$(dirname "$0")/../.."
 
 OUTPUT="infra/k8s/reddit-secrets.local.yaml"
 
 if [[ -e "$OUTPUT" ]]; then
-  echo "Secret file already exists: $OUTPUT"
-  exit 1
+  echo "Secret file already exists, keeping it: $OUTPUT"
+  exit 0
 fi
 
 umask 077
@@ -14,6 +15,10 @@ umask 077
 random_password() {
   openssl rand -hex 24
 }
+
+# Written to a temporary file first, so a failure does not leave an empty or partial $OUTPUT
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
 
 kubectl create secret generic reddit-secrets \
   --namespace=ns-catatonics-staging \
@@ -26,6 +31,7 @@ kubectl create secret generic reddit-secrets \
   --from-literal=minio-root-user="silo-admin" \
   --from-literal=minio-root-password="$(random_password)" \
   --dry-run=client \
-  -o yaml > "$OUTPUT"
+  -o yaml > "$tmp"
 
+mv "$tmp" "$OUTPUT"
 echo "Created $OUTPUT"

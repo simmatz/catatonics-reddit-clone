@@ -46,7 +46,7 @@ spec:
             - name: KC_HEALTH_ENABLED
               value: "true"
             - name: KC_HOSTNAME
-              value: "http://localhost:8080/auth"
+              value: "__APP_ORIGIN__/auth"
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -66,13 +66,13 @@ spec:
               readOnly: true
           startupProbe:
             httpGet:
-              path: /health/started
+              path: /auth/health/started
               port: management
             periodSeconds: 10
             failureThreshold: 30
           readinessProbe:
             httpGet:
-              path: /health/ready
+              path: /auth/health/ready
               port: management
             periodSeconds: 10
           resources:
@@ -80,7 +80,7 @@ spec:
               cpu: 100m
               memory: 512Mi
             limits:
-              cpu: 500m
+              cpu: 400m
               memory: 1Gi
       volumes:
         - name: realm-config
