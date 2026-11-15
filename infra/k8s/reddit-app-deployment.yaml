@@ -17,7 +17,7 @@ spec:
         - name: gitlab-registry
       containers:
         - name: reddit-app
-          image: gitlab.cs.ut.ee:5050/devops/teams/catatonics/catdevops26/reddit-app:latest
+          image: registry.gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26/reddit-app:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 80

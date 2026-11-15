@@ -67,13 +67,5 @@ spec:
         - name: init-script
           configMap:
             name: reddit-db-init
-  volumeClaimTemplates:
-    - metadata:
-        name: postgres-data
-      spec:
-        accessModes:
-          - ReadWriteOnce
-        resources:
-          requests:
-            storage: 2Gi
-
+        - name: postgres-data
+          emptyDir: {}

@@ -18,7 +18,7 @@ spec:
         - name: gitlab-registry
       containers:
         - name: reddit-api
-          image: gitlab.cs.ut.ee:5050/devops/teams/catatonics/catdevops26/reddit-api:latest
+          image: registry.gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26/reddit-api:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8081
@@ -37,11 +37,11 @@ spec:
             - name: STORAGE_BUCKET
               value: "post-images"
             - name: KEYCLOAK_ISSUER_URI
-              value: "https://REPLACE_WITH_PUBLIC_HOST/auth/realms/reddit"
+              value: "http://localhost:8080/auth/realms/reddit"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://reddit-keycloak:8080/auth/realms/reddit/protocol/openid-connect/certs"
             - name: CORS_ALLOWED_ORIGINS
-              value: "https://REPLACE_WITH_PUBLIC_HOST"
+              value: "http://localhost:8080"
             - name: REDDIT_APP_PASSWORD
               valueFrom:
                 secretKeyRef:

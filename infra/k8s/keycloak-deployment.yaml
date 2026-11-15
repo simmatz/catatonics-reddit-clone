@@ -46,7 +46,7 @@ spec:
             - name: KC_HEALTH_ENABLED
               value: "true"
             - name: KC_HOSTNAME
-              value: "https://REPLACE_WITH_PUBLIC_HOST/auth"
+              value: "http://localhost:8080/auth"
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -57,24 +57,22 @@ spec:
                 secretKeyRef:
                   name: reddit-secrets
                   key: keycloak-admin-password
-            - name: APP_HOST
-              value: REPLACE_WITH_PUBLIC_HOST
             - name: JAVA_OPTS_KC_HEAP
               value: "-Xms128m -Xmx512m"
           volumeMounts:
             - name: realm-config
-              mountPath: /opt/keycloak/data/import/realm-reddit.json
-              subPath: realm-reddit.json
+              mountPath: /opt/keycloak/data/import/realm-reddit-prod.json
+              subPath: realm-reddit-prod.json
               readOnly: true
           startupProbe:
             httpGet:
-              path: /auth/health/started
+              path: /health/started
               port: management
             periodSeconds: 10
             failureThreshold: 30
           readinessProbe:
             httpGet:
-              path: /auth/health/ready
+              path: /health/ready
               port: management
             periodSeconds: 10
           resources:

@@ -13,11 +13,11 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "https://${APP_HOST}/",
-        "https://${APP_HOST}/silent-check-sso.html"
+        "http://localhost:8080/",
+        "http://localhost:8080/silent-check-sso.html"
       ],
       "webOrigins": [
-        "https://${APP_HOST}"
+        "http://localhost:8080"
       ]
     }
   ]
