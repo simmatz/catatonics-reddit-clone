@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reddit-config
+  namespace: ns-catatonics-staging
+data:
+  postgres-user: postgres
+  postgres-db: postgres
+  java-tool-options: "-Xmx384m"
+  db-host: "reddit-db"
+  db-port: "5432"
+  storage-endpoint: "http://silo:9000"
+  storage-bucket: "post-images"
+  keycloak-issuer-uri: "__APP_ORIGIN__/auth/realms/reddit"
+  spring-security-oauth2-resourceserver-jwt-jwk-set-uri: "http://reddit-keycloak:8080/auth/realms/reddit/protocol/openid-connect/certs"
+  cors-allowed-origins: "__APP_ORIGIN__"

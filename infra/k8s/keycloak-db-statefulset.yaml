@@ -23,9 +23,15 @@ spec:
               containerPort: 5432
           env:
             - name: POSTGRES_DB
-              value: keycloak
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: postgres-db
             - name: POSTGRES_USER
-              value: keycloak
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: postgres-user
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:

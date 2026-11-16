@@ -27,26 +27,50 @@ spec:
               containerPort: 9000
           env:
             - name: KC_DB
-              value: postgres
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: kc-db
             - name: KC_DB_URL
-              value: jdbc:postgresql://reddit-keycloak-db:5432/keycloak
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: kc-db-url
             - name: KC_DB_USERNAME
-              value: keycloak
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: kc-db-username
             - name: KC_DB_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: reddit-secrets
                   key: keycloak-db-password
             - name: KC_HTTP_ENABLED
-              value: "true"
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: kc-http-enabled
             - name: KC_HTTP_RELATIVE_PATH
-              value: /auth
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: kc-http-relative-path
             - name: KC_PROXY_HEADERS
-              value: xforwarded
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: kc-proxy-headers
             - name: KC_HEALTH_ENABLED
-              value: "true"
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: kc-health-enabled
             - name: KC_HOSTNAME
-              value: "__APP_ORIGIN__/auth"
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: kc-hostname
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -58,7 +82,10 @@ spec:
                   name: reddit-secrets
                   key: keycloak-admin-password
             - name: JAVA_OPTS_KC_HEAP
-              value: "-Xms128m -Xmx512m"
+              valueFrom:
+                configMapKeyRef:
+                  name: keycloak-config
+                  key: java-opts-kc-heap
           volumeMounts:
             - name: realm-config
               mountPath: /opt/keycloak/data/import/realm-reddit-prod.json
