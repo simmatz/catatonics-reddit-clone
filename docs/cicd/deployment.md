@@ -68,6 +68,87 @@ Rules:
 - A variable reaches a container only if it is also listed in the `environment:` of that service in `docker-compose.prod.yml`.
 - Do not change database names and passwords after the first start: Postgres and Keycloak apply them only when their data is created.
 
+## Kubernetes Deployment
+
+In addition to the existing VM-based deployment using Docker Compose, the project includes Kubernetes manifests for deploying the application to the course Kubernetes cluster.
+
+The Kubernetes configuration is located in `infra/k8s/` and targets the namespace `ns-catatonics-staging`.
+
+### Kubernetes Manifest Files
+
+The application is divided into multiple Kubernetes resources:
+
+| Component | Kubernetes resources | Purpose |
+|---|---|---|
+| Frontend | Deployment and Service (`reddit-app`) | Runs the Angular frontend served by nginx |
+| Backend | Deployment and Service (`reddit-api`) | Runs the backend REST API |
+| Keycloak | Deployment and Service (`reddit-keycloak`) | Provides authentication and identity management |
+| Application database | StatefulSet and Service (`reddit-db`) | Runs the PostgreSQL database for the application |
+| Keycloak database | StatefulSet and Service (`reddit-keycloak-db`) | Runs PostgreSQL for Keycloak |
+| Silo | Deployment and Service (`silo`) | Provides object storage |
+| Configuration | ConfigMaps | Supplies the PostgreSQL initialization script and Keycloak realm configuration |
+| Credentials | Secrets | Supplies application credentials and private registry authentication |
+
+The database StatefulSets and Silo deployment use `emptyDir` volumes for temporary storage. Data stored in these volumes does not persist when the corresponding Pod is removed or replaced.
+
+The frontend nginx configuration forwards `/api/v1` requests to the backend Service and `/auth` requests to Keycloak.
+
+### Accessing Images from the Private GitLab Registry
+
+The backend and frontend container images are stored in the project's private GitLab Container Registry:
+
+```text
+registry.gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26/reddit-api:latest
+registry.gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26/reddit-app:latest
+```
+
+Because the registry is private, Kubernetes needs authentication credentials to pull these images.
+
+The project uses a Kubernetes Secret named `gitlab-registry` to provide registry authentication. The Secret must exist in the same namespace as the Pods that use it.
+
+The application Deployment manifests reference this Secret through `imagePullSecrets`, allowing Kubernetes to authenticate when downloading container images.
+
+### Registry Authentication and Secret Management
+
+Registry authentication uses a GitLab deploy token with permission to read images from the Container Registry.
+
+The credentials are stored in a Kubernetes Secret of type `kubernetes.io/dockerconfigjson`, named `gitlab-registry`.
+
+The local Secret manifest is stored in `infra/k8s/gitlab-registry.local.yaml`. It contains sensitive authentication data and is excluded from Git using `.gitignore`.
+
+Other application credentials are stored separately in the `reddit-secrets` Kubernetes Secret. Its local manifest, `infra/k8s/reddit-secrets.local.yaml`, is also excluded from version control.
+
+The application Deployments reference the required Secret values through Kubernetes environment variable references (`secretKeyRef`).
+
+Real credentials must never be committed to the repository.
+
+### Deployment Procedure
+
+The intended deployment process is:
+
+1. Configure access to the course Kubernetes cluster and select the correct Kubernetes context.
+2. Ensure the namespace `ns-catatonics-staging` exists and the user has the required permissions.
+3. Create the registry authentication Secret and application Secrets.
+4. Apply the ConfigMaps and Kubernetes manifests from `infra/k8s/`.
+5. Verify that Pods start successfully and that the required images can be pulled from the private registry.
+6. Check the Services and test application connectivity.
+
+For local testing, the frontend Service can be accessed using:
+
+```shell
+kubectl port-forward -n ns-catatonics-staging svc/reddit-app 8080:80
+```
+
+The application would then be available at `http://localhost:8080`, provided the Pods are running and the authentication configuration is compatible with this address.
+
+### Current Deployment Status
+
+The Kubernetes manifests have passed local client-side parsing checks, and the frontend nginx configuration has passed a syntax check.
+
+However, deployment to the Kubernetes cluster has not yet been verified because the current user does not have the required Kubernetes RBAC permissions.
+
+The current `localhost:8080` authentication configuration is intended for local port-forward testing. A permanent externally accessible Kubernetes deployment would require an appropriate public hostname, routing configuration, and further integration testing.
+
 ## Troubleshooting
 
 | Problem                                           | What to do                                                                                                                                                    |
