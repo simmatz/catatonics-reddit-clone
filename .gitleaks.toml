@@ -4,6 +4,6 @@ title = "catdevops gitleaks config"
 useDefault = true
 
 [[allowlists]]
-description = "JDBC URL of the Keycloak database: 'keycloak' in the host name looks like a key to the generic rule"
+description = "JDBC URL of the Keycloak database: 'keycloak' in the host name looks like a key to the generic rule. Compose uses reddit_keycloak_db, Kubernetes reddit-keycloak-db"
 regexTarget = "line"
-regexes = ['''jdbc:postgresql://reddit_keycloak_db:5432/keycloak''']
+regexes = ['''jdbc:postgresql://reddit[-_]keycloak[-_]db:5432/keycloak''']

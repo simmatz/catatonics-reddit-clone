@@ -19,7 +19,8 @@
 ### cicd <br>
 
 &emsp;&emsp;[pipeline](./cicd/pipeline.md)<br>
-&emsp;&emsp;[deployment](./cicd/deployment.md)
+&emsp;&emsp;[deployment](./cicd/deployment.md)<br>
+&emsp;&emsp;[kubernetes](./cicd/kubernetes.md)
 
 ### development <br>
 
