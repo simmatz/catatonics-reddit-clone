@@ -5,6 +5,7 @@ workflow:
 
 stages:
   - trigger
+  - deploy
 
 trigger:reddit-api:
   stage: trigger
@@ -87,3 +88,36 @@ secrets-scan:
         range="$CI_COMMIT_SHA"
       fi
     - gitleaks git --no-banner --redact --verbose --config .gitleaks.toml --log-opts="$range" .
+
+deploy_k8s:
+  stage: deploy
+  image:
+    name: alpine/k8s:1.37.2
+    entrypoint: [""]
+  needs:
+    - job: trigger:infra
+      optional: true
+    - job: trigger:reddit-api
+      optional: true
+    - job: trigger:reddit-app
+      optional: true
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - apk add --no-cache git skopeo
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - export API_TAG="$(bash infra/scripts/resolve-tag.sh reddit-api)"
+    - export APP_TAG="$(bash infra/scripts/resolve-tag.sh reddit-app)"
+    - echo "API_TAG=$API_TAG APP_TAG=$APP_TAG"
+    - mkdir -p ~/.kube
+    - echo "$KUBECONFIG" | base64 -d > ~/.kube/config
+    - bash infra/scripts/deploy-k8s.sh
+    - kubectl -n ns-catatonics-staging rollout status deployment --timeout=5m
+  environment:
+    name: staging
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - backend/reddit-api/**/*
+        - frontend/reddit-app/**/*
+        - infra/**/*
