@@ -5,7 +5,9 @@ Production now sits on Kubernetes ([deployment.md](deployment.md)).
 
 Deployment is handled automatically via **GitLab CI/CD** on the `main` branch, but **manual deployment** from a local developer computer is fully supported as a fallback and for local testing.
 
-For now the application is opened with `kubectl port-forward`; Ingress and HTTPS come later.
+The application also runs in the course Kubernetes cluster, in the namespace `ns-catatonics-staging`,
+at https://catatonics.kubernetes.devops.cs.ut.ee.
+Production is still the VM ([deployment.md](deployment.md)). This page describes the manual deployment from a developer computer.
 
 ## Automated Deployment (GitLab CI/CD)
 
@@ -20,34 +22,48 @@ Whenever changes are pushed to `main` involving infrastructure (`infra/`), the G
 
 ## What runs in the cluster
 
-| Component            | Kind        | Image                            | Port               | Storage    |
-|----------------------|-------------|----------------------------------|--------------------|------------|
-| `reddit-db`          | StatefulSet | `postgres:18.6`                  | 5432               | `emptyDir` |
-| `reddit-keycloak-db` | StatefulSet | `postgres:18.6`                  | 5432               | `emptyDir` |
-| `silo`               | Deployment  | `pgsty/silo`                     | 9000               | `emptyDir` |
-| `reddit-keycloak`    | Deployment  | `quay.io/keycloak/keycloak:26.8` | 8080 (9000 health) | -          |
-| `reddit-api`         | Deployment  | our `reddit-api` image           | 8081               | -          |
-| `reddit-app`         | Deployment  | our `reddit-app` image (nginx)   | 80                 | -          |
+| Component            | Kind        | Image                            | Port               | Storage               |
+|----------------------|-------------|----------------------------------|--------------------|-----------------------|
+| `reddit-db`          | StatefulSet | `postgres:18.6`                  | 5432               | `emptyDir`, max 400Mi |
+| `reddit-keycloak-db` | StatefulSet | `postgres:18.6`                  | 5432               | `emptyDir`, max 400Mi |
+| `silo`               | Deployment  | `pgsty/silo`                     | 9000               | `emptyDir`, max 400Mi |
+| `reddit-keycloak`    | Deployment  | `quay.io/keycloak/keycloak:26.8` | 8080 (9000 health) | -                     |
+| `reddit-api`         | Deployment  | our `reddit-api` image           | 8081               | -                     |
+| `reddit-app`         | Deployment  | our `reddit-app` image (nginx)   | 80                 | -                     |
 
-Every component has a Service with the same name (the databases use headless Services). The Services are reachable only inside the cluster.
+Every component has a Service with the same name, type `ClusterIP` (the databases use headless Services).
+The Services are reachable only inside the cluster; the only way in from outside is the Ingress `reddit`.
 
 How a request travels:
 
 ```text
-browser -> kubectl port-forward (localhost:8080) -> reddit-app (nginx)
-                                                     ├── /                                       -> frontend files
-                                                     ├── /api/v1 (also the WebSocket /api/v1/ws) -> reddit-api
-                                                     └── /auth/realms/reddit, /auth/resources    -> reddit-keycloak
+browser -> https://catatonics.kubernetes.devops.cs.ut.ee -> Ingress "reddit" (central Traefik, TLS)
+                                                             ├── /api/v1 (also the WebSocket /api/v1/ws) -> Service reddit-api:8081
+                                                             ├── /auth/realms/reddit, /auth/resources    -> Service reddit-keycloak:8080
+                                                             └── /                                       -> Service reddit-app:80 (nginx, frontend files)
 ```
 
-The nginx config with this routing exists only in Kubernetes (`infra/k8s/reddit-app-nginx-configmap.yaml`).
+Like on the VM, the Keycloak admin console and the `master` realm are not routed, so they are not reachable.
+
+The nginx config in `infra/k8s/reddit-app-nginx-configmap.yaml` also proxies `/api/v1` and the public Keycloak paths.
+It is only used when testing with `kubectl port-forward` (see the end of [Deploy](#deploy)); with the Ingress the requests go to the Services directly.
 The image itself keeps its normal `nginx.conf`, because on the VM Traefik does the routing.
-Like on the VM, the Keycloak admin console and the `master` realm are not reachable.
 
 **`emptyDir` means the data is lost when a pod restarts.** `reddit-api` creates the database schema and the image bucket again,
 Keycloak imports the realm again, but registered users, posts and images are gone.
 
-## One-time setup (Manual / Local fallback)
+## Ingress and TLS
+
+The Ingress is defined in `infra/k8s/ingress.yaml`:
+
+- `ingressClassName: traefik`: the cluster has one central Traefik controller.
+- Host `catatonics.kubernetes.devops.cs.ut.ee`: the course requires the format `<name>.kubernetes.devops.cs.ut.ee`, other names do not reach the cluster.
+- Annotation `cert-manager.io/cluster-issuer: letsencrypt-prod` and the `tls` block: cert-manager creates the Certificate `reddit-tls`,
+  proves to Let's Encrypt that we control the host (HTTP-01 check, a short-lived pod `cm-acme-http-solver-*` appears for it),
+  stores the certificate in the Secret `reddit-tls` and renews it automatically before it expires.
+  The host in `tls` and in `rules` must be the same, without the `tls` block no certificate is requested.
+
+## One-time setup
 
 1. Install `kubectl` and the `kubelogin` plugin (macOS: `brew install kubectl kubelogin`).
 2. Put the shared course kubeconfig into `~/.kube/config` (it is on the week 9 course page).
@@ -73,7 +89,7 @@ Check: `kubectl auth can-i create deployments` answers `yes`.
 
 | File                                    | What it is                                                                                                          |
 |-----------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-| `infra/k8s/*.yaml`                      | manifests. They contain the placeholders `__API_TAG__`, `__APP_TAG__` and `__APP_ORIGIN__`                          |
+| `infra/k8s/*.yaml`                      | manifests. They contain the placeholders `__API_TAG__`, `__APP_TAG__`, `__APP_ORIGIN__` and `__APP_HOST__`          |
 | `infra/scripts/generate-k8s-secrets.sh` | creates `infra/k8s/reddit-secrets.local.yaml` with random passwords. An existing file is kept                       |
 | `infra/scripts/deploy-k8s-man.sh`       | applies the local secret file, builds ConfigMaps, fills placeholders, and applies manifests manually                |
 
@@ -88,6 +104,8 @@ Where the configuration comes from:
 | ConfigMap `reddit-db-init`        | `init-roles.sh` (database roles and schema)          | `infra/postgres/init-roles.sh`                                                               |
 | ConfigMap `reddit-keycloak-realm` | realm `reddit`                                       | `infra/keycloak/realm-reddit-prod.json`, with `https://${APP_HOST}` replaced by `APP_ORIGIN` |
 | ConfigMap `reddit-app-nginx`      | nginx config for Kubernetes                          | `infra/k8s/reddit-app-nginx-configmap.yaml`                                                  |
+| Secret `reddit-tls`               | TLS certificate and key                              | created and renewed by cert-manager                                                          |
+| plain settings (`DB_HOST`, URLs)  | not secret values                                    | `env` in the Deployment manifests                                                            |
 
 ## Manual Deployment (Fallback & Local Testing)
 
@@ -124,14 +142,23 @@ All commands run from the repository root. Use `deploy-k8s-man.sh` when deployin
    The databases, Silo and the frontend are ready in about 20 seconds. Keycloak and `reddit-api` need 1-3 minutes.
    Failed startup or readiness probes of Keycloak in the first minutes and one or two restarts of `reddit-api` are normal.
 
-6. Open the application:
+6. Check the Ingress and the certificate. `ADDRESS` has to be set and the Certificate `READY` has to be `True`
+   (after the first deploy this takes 1-2 minutes):
 
    ```bash
-   kubectl port-forward svc/reddit-app 8080:80
+   kubectl get ingress,certificate
    ```
 
-   Then open http://localhost:8080. The local port has to be 8080, because Keycloak and the realm use `APP_ORIGIN`,
-   which is `http://localhost:8080` by default. For another port, deploy with `APP_ORIGIN=http://localhost:<port>`.
+7. Open https://catatonics.kubernetes.devops.cs.ut.ee.
+
+`APP_ORIGIN` is the address the browser uses, by default `https://catatonics.kubernetes.devops.cs.ut.ee`.
+The Ingress host, `KC_HOSTNAME`, the token issuer the API expects, CORS and the redirect URIs in the realm are all built from it.
+
+**When `APP_ORIGIN` changes, recreate the Keycloak database** (`kubectl delete statefulset reddit-keycloak-db`, then deploy again):
+Keycloak imports the realm only into an empty database, so otherwise it keeps the old redirect URIs.
+
+To test without the Ingress, deploy with `APP_ORIGIN=http://localhost:8080`, then run
+`kubectl port-forward svc/reddit-app 8080:80` and open http://localhost:8080. The local port has to match `APP_ORIGIN`.
 
 ## Resources and quota
 
@@ -149,21 +176,25 @@ kubectl describe resourcequota managed-quota
 
 ## Troubleshooting
 
-| Problem                                      | Check                                         | Usual cause                                                                   |
-|----------------------------------------------|-----------------------------------------------|-------------------------------------------------------------------------------|
-| `ImagePullBackOff`, `not found`              | `kubectl describe pod <name>`                 | wrong tag (Digest instead of tag, or no image for that commit)                |
-| `ImagePullBackOff`, `401 Unauthorized`       | `kubectl get secret gitlab-registry`          | wrong or missing deploy token secret                                          |
-| pods not created, `exceeded quota`           | `kubectl get events --sort-by=.lastTimestamp` | the limits do not fit into the quota, see above                               |
-| `CreateContainerConfigError`                 | `kubectl describe pod <name>`                 | the secret `reddit-secrets` or a ConfigMap is missing                         |
-| Keycloak stays `0/1` for more than 5 minutes | `kubectl logs deploy/reddit-keycloak`         | database connection or realm import problem                                   |
-| `reddit-api` keeps restarting                | `kubectl logs deploy/reddit-api --previous`   | database, Keycloak or Silo not reachable                                      |
-| login says "Invalid redirect uri"            | -                                             | the port-forward does not use local port 8080, or `APP_ORIGIN` does not match |
+| Problem                                      | Check                                         | Usual cause                                                                                                            |
+|----------------------------------------------|-----------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `ImagePullBackOff`, `not found`              | `kubectl describe pod <name>`                 | wrong tag (Digest instead of tag, or no image for that commit)                                                         |
+| `ImagePullBackOff`, `401 Unauthorized`       | `kubectl get secret gitlab-registry`          | wrong or missing deploy token secret                                                                                   |
+| pods not created, `exceeded quota`           | `kubectl get events --sort-by=.lastTimestamp` | the limits do not fit into the quota, see above                                                                        |
+| `CreateContainerConfigError`                 | `kubectl describe pod <name>`                 | the secret `reddit-secrets` or a ConfigMap is missing                                                                  |
+| Keycloak stays `0/1` for more than 5 minutes | `kubectl logs deploy/reddit-keycloak`         | database connection or realm import problem                                                                            |
+| `reddit-api` keeps restarting                | `kubectl logs deploy/reddit-api --previous`   | database, Keycloak or Silo not reachable                                                                               |
+| Ingress has no `ADDRESS`                     | `kubectl get ingress`                         | wrong `ingressClassName`                                                                                               |
+| Certificate stays `READY False`              | `kubectl describe certificate reddit-tls`     | wrong issuer name in the annotation, or different hosts in `tls` and `rules`                                           |
+| login says "Invalid redirect uri"            | -                                             | `APP_ORIGIN` changed but the Keycloak database was not recreated, or the port-forward port does not match `APP_ORIGIN` |
 
 ## Start over
 
-Removes everything the deploy created (the secret `gitlab-registry` stays, the data in `emptyDir` is lost):
+Removes everything the deploy created (the data in `emptyDir` is lost). The secret `gitlab-registry` stays,
+and so does the secret `reddit-tls`: the certificate is reused instead of requested again (Let's Encrypt limits repeated certificates for the same host).
 
 ```bash
+kubectl delete ingress reddit
 kubectl delete deployment reddit-api reddit-app reddit-keycloak silo
 kubectl delete statefulset reddit-db reddit-keycloak-db
 kubectl delete service reddit-api reddit-app reddit-keycloak reddit-keycloak-db reddit-db silo

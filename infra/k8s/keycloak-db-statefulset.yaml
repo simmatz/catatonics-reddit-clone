@@ -57,4 +57,5 @@ spec:
               memory: 512Mi
       volumes:
         - name: postgres-data
-          emptyDir: { }
+          emptyDir:
+            sizeLimit: 400Mi

@@ -60,5 +60,6 @@ spec:
               memory: 512Mi
       volumes:
         - name: silo-data
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 400Mi
 

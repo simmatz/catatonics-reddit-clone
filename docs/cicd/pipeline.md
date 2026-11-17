@@ -26,12 +26,14 @@ Root pipeline (merge requests and pushes to main)
 │   ├── checkstyle
 │   ├── assemble
 │   ├── test
+│   ├── build-image     (main only)
 │   └── deploy          (main only)
 │
 ├── changed reddit-app? ──────────> frontend child pipeline (waits for infra)
 │   ├── lint
 │   ├── build
 │   ├── test
+│   ├── build-image     (main only)
 │   └── deploy          (main only)
 │
 └── reddit-api-coverage ──────────> backend test coverage (main only)
@@ -54,20 +56,21 @@ The configurations are in the `.gitlab-ci.yml` files:
 
 ## Stages at a glance
 
-| Stage               | Pipeline             | What it does                                                                         | Runs on                   |
-|---------------------|----------------------|--------------------------------------------------------------------------------------|---------------------------|
-| secrets-scan        | root                 | looks for passwords, keys and tokens in the commits (gitleaks)                       | merge requests and `main` |
-| checkstyle          | reddit-api           | checks the code style, no warnings allowed                                           | reddit-api changed        |
-| assemble (build)    | reddit-api           | compiles the backend and builds the jar                                              | reddit-api changed        |
-| test                | reddit-api           | runs unit tests and measures coverage                                                | reddit-api changed        |
-| lint                | frontend             | checks the code with ESLint                                                          | reddit-app changed        |
-| build               | frontend             | builds the Angular app                                                               | reddit-app changed        |
-| test                | frontend             | runs the frontend tests                                                              | reddit-app changed        |
-| validate            | infra                | checks that the production compose files are valid                                   | merge requests            |
-| bootstrap           | infra                | prepares the VM: Docker, rsync, swap file, Grafana Alloy                             | `main`                    |
-| deploy              | infra                | copies files, writes the `.env` from CI variables, starts the infra containers       | `main`                    |
-| deploy              | reddit-api, frontend | copies the sources, builds the image on the VM, starts it, waits until it is healthy | `main`                    |
-| reddit-api-coverage | root                 | runs the backend tests once more to report the coverage number                       | `main`                    |
+| Stage               | Pipeline             | What it does                                                                           | Runs on                   |
+|---------------------|----------------------|----------------------------------------------------------------------------------------|---------------------------|
+| secrets-scan        | root                 | looks for passwords, keys and tokens in the commits (gitleaks)                         | merge requests and `main` |
+| checkstyle          | reddit-api           | checks the code style, no warnings allowed                                             | reddit-api changed        |
+| assemble (build)    | reddit-api           | compiles the backend and builds the jar                                                | reddit-api changed        |
+| test                | reddit-api           | runs unit tests and measures coverage                                                  | reddit-api changed        |
+| lint                | frontend             | checks the code with ESLint                                                            | reddit-app changed        |
+| build               | frontend             | builds the Angular app                                                                 | reddit-app changed        |
+| test                | frontend             | runs the frontend tests                                                                | reddit-app changed        |
+| build-image         | reddit-api, frontend | builds the container image with Buildah and pushes it to the GitLab Container Registry | `main`                    |
+| validate            | infra                | checks that the production compose files are valid                                     | merge requests            |
+| bootstrap           | infra                | prepares the VM: Docker, rsync, swap file, Grafana Alloy                               | `main`                    |
+| deploy              | infra                | copies files, writes the `.env` from CI variables, starts the infra containers         | `main`                    |
+| deploy              | reddit-api, frontend | copies the sources, builds the image on the VM, starts it, waits until it is healthy   | `main`                    |
+| reddit-api-coverage | root                 | runs the backend tests once more to report the coverage number                         | `main`                    |
 
 ## Secrets
 
@@ -188,6 +191,14 @@ The images are built using Buildah (`quay.io/buildah/stable:v1.43.5`) in the Git
 The backend uses `backend/reddit-api` as its build context, while the frontend uses `frontend/reddit-app`.
 
 The `build-image` job runs only on the default branch, after the preceding validation, build, and test stages have succeeded.
+
+Why Buildah: the GitLab runners run as pods in Kubernetes, so there is no Docker daemon, and Docker-in-Docker would need privileged containers.
+Buildah builds images from the same Dockerfiles without a daemon and without root (`STORAGE_DRIVER=vfs`, `BUILDAH_ISOLATION=chroot`).
+The course recommends Buildah or BuildKit. The base images in the Dockerfiles use full names (`docker.io/library/...`),
+because Buildah cannot ask which registry to use for a short name when there is no terminal.
+
+The `reddit-api` job passes `--build-arg COMMIT_HASH=$CI_COMMIT_SHORT_SHA` (variable `BUILD_ARGS`), so the commit is written into
+`git.properties` inside the image and matches the image tag.
 
 **Image tagging and versioning**
 

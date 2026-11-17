@@ -74,4 +74,5 @@ spec:
           configMap:
             name: reddit-db-init
         - name: postgres-data
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 400Mi
