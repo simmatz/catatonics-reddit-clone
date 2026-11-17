@@ -5,8 +5,7 @@
 #
 # API_TAG, APP_TAG  tags of the reddit-api and reddit-app images in the GitLab registry (commit SHAs, the
 #                   two images are built only when their own files change, so the tags can differ)
-# APP_ORIGIN        address of the application as the browser sees it, default http://localhost:8080
-#                   (kubectl port-forward), later https://<name>.kubernetes.devops.cs.ut.ee (Ingress)
+# APP_ORIGIN        address of the application as the browser sees it https://<name>.kubernetes.devops.cs.ut.ee (Ingress)
 # APPLY_ARGS        extra kubectl apply arguments, for example --dry-run=server to only validate
 set -euo pipefail
 
@@ -14,7 +13,8 @@ cd "$(dirname "$0")/../.."
 
 : "${API_TAG:?API_TAG is required (tag of the reddit-api image)}"
 : "${APP_TAG:?APP_TAG is required (tag of the reddit-app image)}"
-APP_ORIGIN="${APP_ORIGIN:-http://localhost:8080}"
+APP_ORIGIN="${APP_ORIGIN:-https://catatonics.kubernetes.devops.cs.ut.ee}"
+APP_HOST="${APP_ORIGIN#*://}"
 APPLY_ARGS="${APPLY_ARGS:-}"
 NAMESPACE=ns-catatonics-staging
 
@@ -41,6 +41,6 @@ kubectl -n "$NAMESPACE" create configmap reddit-keycloak-realm \
 
 # Manifests: the placeholders are replaced with the image tags and the application address
 for f in $(find infra/k8s -name '*.yaml' ! -name '*.local.yaml' | sort); do
-  sed -e "s#__API_TAG__#${API_TAG}#g" -e "s#__APP_TAG__#${APP_TAG}#g" -e "s#__APP_ORIGIN__#${APP_ORIGIN}#g" "$f"
+    sed -e "s#__API_TAG__#${API_TAG}#g" -e "s#__APP_TAG__#${APP_TAG}#g" -e "s#__APP_ORIGIN__#${APP_ORIGIN}#g" -e "s#__APP_HOST__#${APP_HOST}#g" "$f"
   echo '---'
 done | kubectl apply $APPLY_ARGS -f -
