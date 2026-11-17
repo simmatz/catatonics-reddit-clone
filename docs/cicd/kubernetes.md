@@ -1,8 +1,22 @@
-# Kubernetes (manual deployment)
+# Kubernetes Deployment
 
-The application also runs in the course Kubernetes cluster, in the namespace `ns-catatonics-staging`.
-Production is still the VM ([deployment.md](deployment.md)). This page describes the manual deployment from a developer computer.
+The application runs in the course Kubernetes cluster in the namespace `ns-catatonics-staging`.
+Production now sits on Kubernetes ([deployment.md](deployment.md)).
+
+Deployment is handled automatically via **GitLab CI/CD** on the `main` branch, but **manual deployment** from a local developer computer is fully supported as a fallback and for local testing.
+
 For now the application is opened with `kubectl port-forward`; Ingress and HTTPS come later.
+
+## Automated Deployment (GitLab CI/CD)
+
+Whenever changes are pushed to `main` involving infrastructure (`infra/`), the GitLab CI/CD pipeline automatically triggers the deployment job (`deploy_k8s`).
+
+### How it works:
+1. **Authentication:** The pipeline uses a base64-encoded `KUBECONFIG` secret variable stored in GitLab CI/CD settings to configure access to the cluster via a dedicated `cicd-serviceaccount`.
+2. **Dynamic Secrets:** Sensitive passwords and credentials are injected securely via GitLab CI/CD variables and created dynamically during the pipeline run.
+3. **Execution:** The automated pipeline runs `infra/scripts/deploy-k8s.sh` to apply ConfigMaps and updated manifests using the commit SHAs (`API_TAG` and `APP_TAG`) as image tags.
+
+---
 
 ## What runs in the cluster
 
@@ -33,7 +47,7 @@ Like on the VM, the Keycloak admin console and the `master` realm are not reacha
 **`emptyDir` means the data is lost when a pod restarts.** `reddit-api` creates the database schema and the image bucket again,
 Keycloak imports the realm again, but registered users, posts and images are gone.
 
-## One-time setup
+## One-time setup (Manual / Local fallback)
 
 1. Install `kubectl` and the `kubelogin` plugin (macOS: `brew install kubectl kubelogin`).
 2. Put the shared course kubeconfig into `~/.kube/config` (it is on the week 9 course page).
@@ -61,7 +75,7 @@ Check: `kubectl auth can-i create deployments` answers `yes`.
 |-----------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `infra/k8s/*.yaml`                      | manifests. They contain the placeholders `__API_TAG__`, `__APP_TAG__` and `__APP_ORIGIN__`                          |
 | `infra/scripts/generate-k8s-secrets.sh` | creates `infra/k8s/reddit-secrets.local.yaml` with random passwords. An existing file is kept                       |
-| `infra/scripts/deploy-k8s.sh`           | applies the secret file, builds the ConfigMaps from the source files, fills the placeholders, applies the manifests |
+| `infra/scripts/deploy-k8s-man.sh`       | applies the local secret file, builds ConfigMaps, fills placeholders, and applies manifests manually                |
 
 Do not run `kubectl apply -f infra/k8s/` directly: the placeholders would stay in the manifests.
 
@@ -69,17 +83,17 @@ Where the configuration comes from:
 
 | Object                            | Contains                                             | Source                                                                                       |
 |-----------------------------------|------------------------------------------------------|----------------------------------------------------------------------------------------------|
-| Secret `reddit-secrets`           | database passwords, Keycloak admin, Silo credentials | `generate-k8s-secrets.sh` (the file is ignored by git)                                       |
+| Secret `reddit-secrets`           | database passwords, Keycloak admin, Silo credentials | `generate-k8s-secrets.sh` (the file is ignored by git) or GitLab CI/CD secrets               |
 | Secret `gitlab-registry`          | deploy token for pulling our images                  | created once by hand (see above)                                                             |
 | ConfigMap `reddit-db-init`        | `init-roles.sh` (database roles and schema)          | `infra/postgres/init-roles.sh`                                                               |
 | ConfigMap `reddit-keycloak-realm` | realm `reddit`                                       | `infra/keycloak/realm-reddit-prod.json`, with `https://${APP_HOST}` replaced by `APP_ORIGIN` |
 | ConfigMap `reddit-app-nginx`      | nginx config for Kubernetes                          | `infra/k8s/reddit-app-nginx-configmap.yaml`                                                  |
 
-## Deploy
+## Manual Deployment (Fallback & Local Testing)
 
-All commands run from the repository root.
+All commands run from the repository root. Use `deploy-k8s-man.sh` when deploying manually from your developer machine.
 
-1. Create the secrets (only the first time, an existing file is kept):
+1. Create the local secrets (only the first time, an existing file is kept):
 
    ```bash
    bash infra/scripts/generate-k8s-secrets.sh
@@ -92,13 +106,13 @@ All commands run from the repository root.
 3. Check everything without creating anything:
 
    ```bash
-   API_TAG=<api tag> APP_TAG=<app tag> APPLY_ARGS=--dry-run=server bash infra/scripts/deploy-k8s.sh
+   API_TAG=<api tag> APP_TAG=<app tag> APPLY_ARGS=--dry-run=server bash infra/scripts/deploy-k8s-man.sh
    ```
 
-4. Deploy:
+4. Deploy manually:
 
    ```bash
-   API_TAG=<api tag> APP_TAG=<app tag> bash infra/scripts/deploy-k8s.sh
+   API_TAG=<api tag> APP_TAG=<app tag> bash infra/scripts/deploy-k8s-man.sh
    ```
 
 5. Watch the pods until all are `Running` and `1/1` (Ctrl+C to stop):
@@ -156,4 +170,4 @@ kubectl delete service reddit-api reddit-app reddit-keycloak reddit-keycloak-db 
 kubectl delete configmap reddit-db-init reddit-keycloak-realm reddit-app-nginx
 ```
 
-Then deploy again from step 4.
+Then start again from step 4.
