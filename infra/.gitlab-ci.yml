@@ -27,7 +27,7 @@ bootstrap:
 deploy_k8s:
   stage: deploy
   image:
-    name: bitnami/kubectl:1.36
+    name: bitnami/kubectl:sha256-e1ebf82e57ca4eb6fb2bd13ea1b28e1fb077eb9bf906149584df327f9148879b
     entrypoint: [""]
   script:
     - mkdir -p ~/.kube
