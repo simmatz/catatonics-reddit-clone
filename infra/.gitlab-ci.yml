@@ -27,7 +27,7 @@ bootstrap:
 deploy_k8s:
   stage: deploy
   image:
-    name: bitnami/kubectl:1.32
+    name: bitnami/kubectl:1.37.2-debian-12-r0
     entrypoint: [""]
   script:
     - mkdir -p ~/.kube
