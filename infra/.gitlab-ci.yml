@@ -24,6 +24,20 @@ bootstrap:
   script:
     - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" 'bash -s' < infra/scripts/bootstrap-vm.sh
 
+deploy_k8s:
+  stage: deploy
+  image:
+    name: bitnami/kubectl:1.37
+    entrypoint: [""]
+  script:
+    - mkdir -p ~/.kube
+    - echo "$KUBECONFIG" | base64 -d > ~/.kube/config
+    - bash infra/scripts/deploy-k8s.sh
+  environment:
+    name: staging
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
 deploy:
   extends: .ssh-job
   stage: deploy
