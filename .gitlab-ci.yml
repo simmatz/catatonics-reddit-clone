@@ -11,8 +11,6 @@ trigger:reddit-api:
   stage: trigger
   needs:
     - secrets-scan
-    - job: trigger:infra
-      optional: true
   rules:
     - changes:
         - backend/reddit-api/**/*
@@ -24,25 +22,12 @@ trigger:reddit-app:
   stage: trigger
   needs:
     - secrets-scan
-    - job: trigger:infra
-      optional: true
   rules:
     - changes:
         - frontend/reddit-app/**/*
   trigger:
     include: frontend/reddit-app/.gitlab-ci.yml
     strategy: depend
-
-trigger:infra:
-  stage: trigger
-  rules:
-    - changes:
-        - infra/**/*
-  trigger:
-    include: infra/.gitlab-ci.yml
-    strategy: depend
-  needs:
-    - secrets-scan
 
 reddit-api-coverage:
   stage: trigger
@@ -95,8 +80,7 @@ deploy_k8s:
     name: alpine/k8s:1.37.2
     entrypoint: [""]
   needs:
-    - job: trigger:infra
-      optional: true
+    - secrets-scan
     - job: trigger:reddit-api
       optional: true
     - job: trigger:reddit-app

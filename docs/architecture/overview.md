@@ -31,7 +31,7 @@ flowchart TD
     classDef db fill:#2e6295,stroke:#1c3f5c,color:#fff
 ```
 
-Traefik is the only container with public ports (80/443). The SPA, the API (`/api/v1`) and Keycloak (`/auth/realms/reddit`) are reached through it;
+Traefik (the Ingress controller of the Kubernetes cluster, Ingress `reddit`) is the only entry point from the internet (80/443). The SPA, the API (`/api/v1`) and Keycloak (`/auth/realms/reddit`) are reached through it;
 Postgres and Silo have no public port. `reddit-api` validates the JWT itself against Keycloak's JWKS endpoint, so a network-isolation
 misconfiguration alone isn't enough to grant access without a valid token.
 

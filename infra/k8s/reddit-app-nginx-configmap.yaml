@@ -1,7 +1,7 @@
-# nginx config for the Kubernetes deployment only (mounted over /etc/nginx/conf.d/default.conf).
-# The shared frontend/reddit-app/nginx.conf stays unchanged, because on the VM Traefik routes /api and /auth.
-# It lets one address (kubectl port-forward now, an Ingress later) serve the app, the API and Keycloak.
-# Only the public Keycloak paths are proxied, like on the VM: the admin console and the master realm are not reachable.
+# nginx config of the frontend in Kubernetes (mounted over /etc/nginx/conf.d/default.conf of the reddit-app image).
+# With the Ingress, /api/v1 and the Keycloak paths go to their Services directly, only the rest reaches this nginx.
+# The proxy rules are used when testing with `kubectl port-forward svc/reddit-app`: one local address serves the app, the API and Keycloak.
+# Only the public Keycloak paths are proxied: the admin console and the master realm are not reachable.
 apiVersion: v1
 kind: ConfigMap
 metadata:
