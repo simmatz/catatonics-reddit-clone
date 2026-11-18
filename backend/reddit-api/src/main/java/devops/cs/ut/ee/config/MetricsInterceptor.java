@@ -8,6 +8,7 @@ import io.opentelemetry.api.metrics.LongUpDownCounter;
 import io.opentelemetry.api.metrics.Meter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.info.BuildProperties;
@@ -41,6 +42,7 @@ public class MetricsInterceptor implements HandlerInterceptor {
         this.requestDurationHistogram = meter.histogramBuilder("http.server.request.duration")
             .setDescription("HTTP request duration in seconds")
             .setUnit("s")
+            .setExplicitBucketBoundariesAdvice(List.of(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0))
             .build();
 
         this.activeRequestsGauge.add(0, Attributes.of(AttributeKey.stringKey("method"), "GET"));
