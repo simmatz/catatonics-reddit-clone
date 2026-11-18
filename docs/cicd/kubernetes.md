@@ -24,9 +24,9 @@ Whenever changes are pushed to `main` involving infrastructure (`infra/`), the G
 
 | Component            | Kind        | Image                            | Port               | Storage               |
 |----------------------|-------------|----------------------------------|--------------------|-----------------------|
-| `reddit-db`          | StatefulSet | `postgres:18.6`                  | 5432               | `emptyDir`, max 400Mi |
-| `reddit-keycloak-db` | StatefulSet | `postgres:18.6`                  | 5432               | `emptyDir`, max 400Mi |
-| `silo`               | Deployment  | `pgsty/silo`                     | 9000               | `emptyDir`, max 400Mi |
+| `reddit-db`          | StatefulSet | `postgres:18.6`                  | 5432               | Longhorn PVC, 1Gi     |
+| `reddit-keycloak-db` | StatefulSet | `postgres:18.6`                  | 5432               | Longhorn PVC, 1Gi     |
+| `silo`               | StatefulSet | `pgsty/silo`                     | 9000               | Longhorn PVC, 2Gi     |
 | `reddit-keycloak`    | Deployment  | `quay.io/keycloak/keycloak:26.8` | 8080 (9000 health) | -                     |
 | `reddit-api`         | Deployment  | our `reddit-api` image           | 8081               | -                     |
 | `reddit-app`         | Deployment  | our `reddit-app` image (nginx)   | 80                 | -                     |
@@ -49,8 +49,28 @@ The nginx config in `infra/k8s/reddit-app-nginx-configmap.yaml` also proxies `/a
 It is only used when testing with `kubectl port-forward` (see the end of [Deploy](#deploy)); with the Ingress the requests go to the Services directly.
 The image itself keeps its normal `nginx.conf`, because on the VM Traefik does the routing.
 
-**`emptyDir` means the data is lost when a pod restarts.** `reddit-api` creates the database schema and the image bucket again,
-Keycloak imports the realm again, but registered users, posts and images are gone.
+## Storage
+
+The two databases and Silo keep their data on Longhorn volumes (StorageClass `longhorn`, 3 copies on different nodes).
+Each StatefulSet has a `volumeClaimTemplates` entry, so Kubernetes creates one PVC per pod:
+
+| PVC                                  | Pod                    | Mounted at            |
+|--------------------------------------|------------------------|-----------------------|
+| `postgres-data-reddit-db-0`          | `reddit-db-0`          | `/var/lib/postgresql` |
+| `postgres-data-reddit-keycloak-db-0` | `reddit-keycloak-db-0` | `/var/lib/postgresql` |
+| `silo-data-silo-0`                   | `silo-0`               | `/data`               |
+
+- Deleting a pod or a StatefulSet keeps the PVC. The new pod gets the same volume and the same data.
+- Deleting the PVC or the namespace deletes the data.
+- Silo is a StatefulSet and not a Deployment: the CI service account may not create PVCs itself,
+  but the StatefulSet controller creates them from the template. A volume is `ReadWriteOnce`, so only one pod may use it at a time.
+- Postgres sets the passwords only when the database is created the first time. After that, changing the passwords in
+  `reddit-secrets` (CI variables or the local file) breaks the login to the database. Change them in Postgres first, or delete the PVC (data is lost).
+- Keycloak imports the realm only into an empty database, so later changes to `realm-reddit-prod.json` are not applied automatically.
+
+```bash
+kubectl get pvc
+```
 
 ## Ingress and TLS
 
@@ -154,7 +174,8 @@ All commands run from the repository root. Use `deploy-k8s-man.sh` when deployin
 `APP_ORIGIN` is the address the browser uses, by default `https://catatonics.kubernetes.devops.cs.ut.ee`.
 The Ingress host, `KC_HOSTNAME`, the token issuer the API expects, CORS and the redirect URIs in the realm are all built from it.
 
-**When `APP_ORIGIN` changes, recreate the Keycloak database** (`kubectl delete statefulset reddit-keycloak-db`, then deploy again):
+**When `APP_ORIGIN` changes, recreate the Keycloak database** (`kubectl delete statefulset reddit-keycloak-db`,
+`kubectl delete pvc postgres-data-reddit-keycloak-db-0`, then deploy again; all Keycloak users are lost):
 Keycloak imports the realm only into an empty database, so otherwise it keeps the old redirect URIs.
 
 To test without the Ingress, deploy with `APP_ORIGIN=http://localhost:8080`, then run
@@ -162,7 +183,7 @@ To test without the Ingress, deploy with `APP_ORIGIN=http://localhost:8080`, the
 
 ## Resources and quota
 
-The namespace has the quota `managed-quota`: `limits.cpu` 2, `limits.memory` 6Gi, `requests.storage` 20Gi.
+The namespace has the quota `managed-quota`: `limits.cpu` 2, `limits.memory` 6Gi, `requests.storage` 20Gi (our PVCs use 4Gi).
 
 - Every container must have `requests` and `limits` for CPU and memory, otherwise its pods are not created (`FailedCreate`).
 - The CPU limits add up to 1500m. 500m stay free on purpose: when a Deployment is updated, the new pod starts before the old one stops,
@@ -181,6 +202,8 @@ kubectl describe resourcequota managed-quota
 | `ImagePullBackOff`, `not found`              | `kubectl describe pod <name>`                 | wrong tag (Digest instead of tag, or no image for that commit)                                                         |
 | `ImagePullBackOff`, `401 Unauthorized`       | `kubectl get secret gitlab-registry`          | wrong or missing deploy token secret                                                                                   |
 | pods not created, `exceeded quota`           | `kubectl get events --sort-by=.lastTimestamp` | the limits do not fit into the quota, see above                                                                        |
+| pod and PVC stay `Pending`                   | `kubectl describe pvc <name>`                 | wrong `storageClassName`, or `requests.storage` of the quota is used up                                                |
+| `password authentication failed` in the logs | `kubectl logs deploy/reddit-api`              | the passwords in `reddit-secrets` changed after the database was created, see [Storage](#storage)                      |
 | `CreateContainerConfigError`                 | `kubectl describe pod <name>`                 | the secret `reddit-secrets` or a ConfigMap is missing                                                                  |
 | Keycloak stays `0/1` for more than 5 minutes | `kubectl logs deploy/reddit-keycloak`         | database connection or realm import problem                                                                            |
 | `reddit-api` keeps restarting                | `kubectl logs deploy/reddit-api --previous`   | database, Keycloak or Silo not reachable                                                                               |
@@ -190,15 +213,21 @@ kubectl describe resourcequota managed-quota
 
 ## Start over
 
-Removes everything the deploy created (the data in `emptyDir` is lost). The secret `gitlab-registry` stays,
+Removes everything the deploy created. The secret `gitlab-registry` stays,
 and so does the secret `reddit-tls`: the certificate is reused instead of requested again (Let's Encrypt limits repeated certificates for the same host).
 
 ```bash
 kubectl delete ingress reddit
-kubectl delete deployment reddit-api reddit-app reddit-keycloak silo
-kubectl delete statefulset reddit-db reddit-keycloak-db
+kubectl delete deployment reddit-api reddit-app reddit-keycloak
+kubectl delete statefulset reddit-db reddit-keycloak-db silo
 kubectl delete service reddit-api reddit-app reddit-keycloak reddit-keycloak-db reddit-db silo
 kubectl delete configmap reddit-db-init reddit-keycloak-realm reddit-app-nginx
+```
+
+The PVCs stay, so the next deploy finds the old data. To delete the data too (cannot be undone):
+
+```bash
+kubectl delete pvc postgres-data-reddit-db-0 postgres-data-reddit-keycloak-db-0 silo-data-silo-0
 ```
 
 Then start again from step 4.
