@@ -2,7 +2,7 @@
 
 Production runs on one VM (ETAIS): https://catvm.cloud.ut.ee.
 Everything is deployed by the GitLab pipelines when changes are merged into `main`, not by hand.
-Pipeline structure: [pipeline.md](pipeline.md). 
+Pipeline structure: [pipeline.md](pipeline.md).
 The Kubernetes deployment [kubernetes.md](kubernetes.md).
 
 ## How the application is accessed
