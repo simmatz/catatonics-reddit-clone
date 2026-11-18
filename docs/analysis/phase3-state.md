@@ -63,6 +63,7 @@ Notes:
     After a namespace deletion we have to apply `infra/k8s-bootstrap/cicd-rbac.yaml` again, put a new token into the CI variable `KUBECONFIG_B64`
     and create a new GitLab deploy token for `gitlab-registry` (GitLab shows the token only once).
 11. **Metric counters** start from 0 in a new Pod. VictoriaMetrics `rate()` and `increase()` handle counter resets, so the graphs stay correct.
+    The gauge `reddit.posts.existing` is not affected: it is read from the database again after the start.
 
 ## Sessions
 
