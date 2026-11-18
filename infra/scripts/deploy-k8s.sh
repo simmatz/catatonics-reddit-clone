@@ -25,6 +25,10 @@ kubectl create secret generic reddit-secrets \
   --from-literal=reddit-migrator-password="${REDDIT_MIGRATOR_PASSWORD}" \
   --from-literal=minio-root-user="${MINIO_ROOT_USER}" \
   --from-literal=minio-root-password="${MINIO_ROOT_PASSWORD}" \
+  --from-literal=postgres-password="${POSTGRES_PASSWORD}" \
+  --from-literal=keycloak-db-password="${KEYCLOAK_DB_PASSWORD}" \
+  --from-literal=keycloak-admin-user="${KEYCLOAK_ADMIN}" \
+  --from-literal=keycloak-admin-password="${KEYCLOAK_ADMIN_PASSWORD}" \
   --dry-run=client -o yaml | kubectl apply -f -
 
 # ConfigMaps are built from the source files, so there are no copies to keep in sync
