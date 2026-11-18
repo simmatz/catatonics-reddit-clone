@@ -2,6 +2,8 @@
 
 We're building a minimal Reddit-like platform as a set of independently deployable services in a single repository.
 
+The application is accessible via this link: https://catatonics.kubernetes.devops.cs.ut.ee
+
 ## Features
 
 - subreddits
