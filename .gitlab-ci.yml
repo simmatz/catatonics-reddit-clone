@@ -114,7 +114,10 @@ deploy_k8s:
     - chmod 600 ~/.kube/config
     - export KUBECONFIG=~/.kube/config
     - bash infra/scripts/deploy-k8s.sh
-    - kubectl -n ns-catatonics-staging rollout status deployment --timeout=5m
+    - kubectl -n ns-catatonics-staging rollout status deployment/reddit-api --timeout=5m
+    - kubectl -n ns-catatonics-staging rollout status deployment/reddit-app --timeout=5m
+    - kubectl -n ns-catatonics-staging rollout status deployment/reddit-keycloak --timeout=5m
+    - kubectl -n ns-catatonics-staging rollout status deployment/silo --timeout=5m
   environment:
     name: staging
   rules:
