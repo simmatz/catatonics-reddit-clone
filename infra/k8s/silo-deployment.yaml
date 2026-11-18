@@ -51,6 +51,14 @@ spec:
                 - ready
             initialDelaySeconds: 10
             periodSeconds: 10
+          livenessProbe:
+            exec:
+              command:
+                - silo
+                - healthcheck
+                - live
+            initialDelaySeconds: 10
+            periodSeconds: 20
           resources:
             requests:
               cpu: 100m
