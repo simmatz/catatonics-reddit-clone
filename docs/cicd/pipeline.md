@@ -4,6 +4,7 @@
 [Stages at a glance](#stages-at-a-glance)<br>
 [Secrets](#secrets)<br>
 [Automatic deployment end to end](#automatic-deployment-end-to-end)<br>
+[Kubernetes Deployment Stage](#kubernetes-deployment-stage)<br>
 [Reddit-api pipeline](#reddit-api-pipeline)<br>
 [Frontend pipeline](#frontend-pipeline)<br>
 [Container Image Building and Registry](#container-image-building-and-registry)<br>
@@ -113,6 +114,30 @@ so found values are not printed to the log either.
 
 There is no automatic rollback. To redeploy everything (for example after a cancelled deploy), run a new pipeline on `main` manually: Build -> Pipelines -> Run pipeline.
 For manually started pipelines all `changes:` rules count as matched, so every child pipeline runs.
+
+## Kubernetes Deployment Stage
+
+The Kubernetes deployment is automated through the `deploy_k8s` job defined in the root `.gitlab-ci.yml` file. The job runs on the default branch when changes are made to the backend, frontend, or infrastructure files.
+
+The deployment process consists of the following steps:
+
+1. **Pipeline dependencies:** The deployment job waits for the relevant backend, frontend, and infrastructure child pipelines to complete successfully.
+
+2. **Container image resolution:** The `infra/scripts/resolve-tag.sh` script determines the appropriate GitLab Container Registry image tags for `reddit-api` and `reddit-app`. The tags can differ because the two images are built independently.
+
+3. **Kubernetes authentication:** The job decodes the `KUBECONFIG_B64` GitLab CI/CD variable into a kubeconfig file and uses it to authenticate with the Kubernetes cluster.
+
+4. **Secret management:** The `infra/scripts/deploy-k8s.sh` script creates or updates the `reddit-secrets` Kubernetes Secret using credentials supplied through GitLab CI/CD environment variables. These include PostgreSQL, Keycloak, Silo object storage, and application database credentials.
+
+5. **ConfigMap generation:** The deployment script generates and applies the `reddit-db-init` ConfigMap from the PostgreSQL initialization script and the `reddit-keycloak-realm` ConfigMap from the production Keycloak realm configuration.
+
+6. **Manifest preparation:** The script processes the Kubernetes manifests in `infra/k8s`, replacing placeholders with the resolved container image tags, application origin, and hostname. Local-only YAML files are excluded.
+
+7. **Kubernetes deployment:** The prepared manifests are applied using `kubectl apply`, creating or updating resources in the `ns-catatonics-staging` namespace.
+
+8. **Rollout verification:** The pipeline checks the rollout status of the `reddit-api`, `reddit-app`, and `reddit-keycloak` Deployments, as well as the `silo` StatefulSet. Each check has a five-minute timeout.
+
+The deployment job targets the GitLab `staging` environment. If a deployment command fails or a rollout does not complete successfully within the timeout, the job fails.
 
 ### Reddit API pipeline
 
