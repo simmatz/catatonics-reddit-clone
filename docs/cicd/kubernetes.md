@@ -127,6 +127,64 @@ Where the configuration comes from:
 | Secret `reddit-tls`               | TLS certificate and key                              | created and renewed by cert-manager                                                          |
 | plain settings (`DB_HOST`, URLs)  | not secret values                                    | `env` in the Deployment manifests                                                            |
 
+## Configuration Management
+
+Kubernetes configuration is managed using ConfigMaps for non-sensitive settings and Secrets for sensitive credentials. This separates environment-specific configuration from application code and container images.
+
+### ConfigMaps
+
+The main application ConfigMap is `reddit-config`, defined in `infra/k8s/reddit-configmap.yaml` in the `ns-catatonics-staging` namespace.
+
+It contains the following configuration values:
+
+| Key | Purpose |
+|---|---|
+| `postgres-user` | PostgreSQL username (`postgres`). |
+| `postgres-db` | PostgreSQL database name (`postgres`). |
+| `java-tool-options` | JVM memory configuration (`-Xmx384m`). |
+| `db-host` | PostgreSQL service hostname (`reddit-db`). |
+| `db-port` | PostgreSQL service port (`5432`). |
+| `storage-endpoint` | Internal Silo object storage endpoint (`http://silo:9000`). |
+| `storage-bucket` | Object storage bucket (`post-images`). |
+| `keycloak-issuer-uri` | Public Keycloak issuer URL used for authentication. |
+| `spring-security-oauth2-resourceserver-jwt-jwk-set-uri` | Internal Keycloak endpoint for retrieving JWT verification keys. |
+| `cors-allowed-origins` | Allowed frontend origin for cross-origin requests. |
+
+Kubernetes Deployments reference these values using `configMapKeyRef`.
+
+Additional ConfigMaps are used for specific components:
+
+- `reddit-db-init` contains the PostgreSQL initialization script.
+- `reddit-keycloak-realm` contains the production Keycloak realm configuration.
+- `reddit-app-nginx` contains the frontend's Kubernetes-specific Nginx configuration.
+
+The deployment script generates the database initialization and Keycloak realm ConfigMaps from their source files, keeping the deployed configuration synchronized with the repository.
+
+### Secrets
+
+Sensitive credentials are stored in the Kubernetes Secret `reddit-secrets`, located in the `ns-catatonics-staging` namespace.
+
+The Secret contains:
+
+| Key | Purpose |
+|---|---|
+| `keycloak-admin-user` | Keycloak administrator username. |
+| `keycloak-admin-password` | Keycloak administrator password. |
+| `keycloak-db-password` | Keycloak database password. |
+| `minio-root-user` | Object storage administrator username. |
+| `minio-root-password` | Object storage administrator password. |
+| `postgres-password` | PostgreSQL administrator password. |
+| `reddit-app-password` | Application database user password. |
+| `reddit-migrator-password` | Database migration user password. |
+
+During automated deployment, `infra/scripts/deploy-k8s.sh` creates or updates `reddit-secrets` using credentials supplied through GitLab CI/CD environment variables. The generated Secret is applied to Kubernetes using `kubectl`.
+
+Applications access the required credentials through Kubernetes Secret references, such as `secretKeyRef`, instead of hardcoding passwords in application source code.
+
+For manual deployment, credentials can be generated using `infra/scripts/generate-k8s-secrets.sh` and stored in the Git-ignored `reddit-secrets.local.yaml` file.
+
+Other Kubernetes Secrets include `gitlab-registry`, which provides credentials for pulling private container images, and `reddit-tls`, which contains the TLS certificate and private key managed by cert-manager.
+
 ## Manual Deployment (Fallback & Local Testing)
 
 All commands run from the repository root. Use `deploy-k8s-man.sh` when deploying manually from your developer machine.
