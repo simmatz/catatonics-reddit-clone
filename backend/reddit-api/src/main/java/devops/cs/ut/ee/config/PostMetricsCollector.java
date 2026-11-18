@@ -3,10 +3,10 @@ package devops.cs.ut.ee.config;
 import devops.cs.ut.ee.repository.PostRepository;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.atomic.AtomicLong;
 
 @Component
 public class PostMetricsCollector {
