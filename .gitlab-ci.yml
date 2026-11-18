@@ -110,7 +110,9 @@ deploy_k8s:
     - export APP_TAG="$(bash infra/scripts/resolve-tag.sh reddit-app)"
     - echo "API_TAG=$API_TAG APP_TAG=$APP_TAG"
     - mkdir -p ~/.kube
-    - echo "$KUBECONFIG" | base64 -d > ~/.kube/config
+    - echo "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+    - chmod 600 ~/.kube/config
+    - export KUBECONFIG=~/.kube/config
     - bash infra/scripts/deploy-k8s.sh
     - kubectl -n ns-catatonics-staging rollout status deployment --timeout=5m
   environment:
