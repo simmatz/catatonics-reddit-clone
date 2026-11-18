@@ -13,6 +13,11 @@ spec:
     metadata:
       labels:
         app: reddit-api
+      annotations:
+        agent.victoriametrics.io/scrape: "true"
+        agent.victoriametrics.io/port: "9464"
+        agent.victoriametrics.io/path: "/metrics"
+        agent.victoriametrics.io/team: "catatonics"
     spec:
       imagePullSecrets:
         - name: gitlab-registry
@@ -23,6 +28,8 @@ spec:
           ports:
             - containerPort: 8081
               name: http
+            - containerPort: 9464
+              name: metrics
           env:
             - name: JAVA_TOOL_OPTIONS
               valueFrom:
