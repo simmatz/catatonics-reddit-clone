@@ -1,37 +1,43 @@
 package devops.cs.ut.ee.config;
 
 import devops.cs.ut.ee.repository.PostRepository;
-import io.micrometer.core.instrument.Gauge;
-import io.micrometer.core.instrument.MeterRegistry;
+import io.opentelemetry.api.metrics.Meter;
 import java.util.concurrent.atomic.AtomicLong;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-
 
 @Component
 public class PostMetricsCollector {
 
-    private final PostRepository postRepository;
-    private final AtomicLong cachedPostCount = new AtomicLong(0);
+    private static final Logger LOG = LoggerFactory.getLogger(PostMetricsCollector.class);
+    private static final long NOT_LOADED = -1;
 
-    public PostMetricsCollector(PostRepository postRepository, MeterRegistry registry) {
+    private final PostRepository postRepository;
+    private final AtomicLong cachedPostCount = new AtomicLong(NOT_LOADED);
+
+    public PostMetricsCollector(PostRepository postRepository, Meter meter) {
         this.postRepository = postRepository;
 
-        Gauge.builder("posts_existing", cachedPostCount, AtomicLong::get)
-            .description("Total number of posts existing in the system")
-            .register(registry);
-
-        refreshPostCount();
+        meter.gaugeBuilder("reddit.posts.existing")
+            .ofLongs()
+            .setDescription("Number of posts in the database")
+            .buildWithCallback(measurement -> {
+                long count = cachedPostCount.get();
+                // Until the first successful DB read, report nothing instead of a misleading 0
+                if (count != NOT_LOADED) {
+                    measurement.record(count);
+                }
+            });
     }
 
-    // Refresh every 60 seconds
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(fixedRate = 60_000)
     public void refreshPostCount() {
         try {
-            long count = postRepository.count();
-            cachedPostCount.set(count);
-        } catch (Exception e) {
-            // Gracefully handle transient database errors during scrape cycles
+            cachedPostCount.set(postRepository.count());
+        } catch (RuntimeException e) {
+            LOG.warn("Could not refresh post count: {}", e.getMessage());
         }
     }
 }
