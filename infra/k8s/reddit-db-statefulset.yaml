@@ -73,6 +73,12 @@ spec:
         - name: init-script
           configMap:
             name: reddit-db-init
-        - name: postgres-data
-          emptyDir:
-            sizeLimit: 400Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: longhorn
+        resources:
+          requests:
+            storage: 1Gi

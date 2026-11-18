@@ -1,13 +1,12 @@
 
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: silo
   namespace: ns-catatonics-staging
 spec:
+  serviceName: silo
   replicas: 1
-  strategy:
-    type: Recreate
   selector:
     matchLabels:
       app: silo
@@ -58,8 +57,12 @@ spec:
             limits:
               cpu: 200m
               memory: 512Mi
-      volumes:
-        - name: silo-data
-          emptyDir:
-            sizeLimit: 400Mi
-
+  volumeClaimTemplates:
+    - metadata:
+        name: silo-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: longhorn
+        resources:
+          requests:
+            storage: 2Gi

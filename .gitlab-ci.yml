@@ -117,7 +117,7 @@ deploy_k8s:
     - kubectl -n ns-catatonics-staging rollout status deployment/reddit-api --timeout=5m
     - kubectl -n ns-catatonics-staging rollout status deployment/reddit-app --timeout=5m
     - kubectl -n ns-catatonics-staging rollout status deployment/reddit-keycloak --timeout=5m
-    - kubectl -n ns-catatonics-staging rollout status deployment/silo --timeout=5m
+    - kubectl -n ns-catatonics-staging rollout status statefulset/silo --timeout=5m
   environment:
     name: staging
   rules:
