@@ -19,6 +19,8 @@ export class ButtonActionBase {
   protected changePassword(): void {
     void this.keycloak.login({
       action: 'UPDATE_PASSWORD',
+      prompt: 'login',
+      maxAge: 0,
       redirectUri: window.location.origin + '/',
     });
   }
