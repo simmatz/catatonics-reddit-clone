@@ -14,12 +14,13 @@ import devops.cs.ut.ee.repository.PostImageRepository;
 import devops.cs.ut.ee.repository.PostRepository;
 import devops.cs.ut.ee.repository.SubredditRepository;
 import devops.cs.ut.ee.repository.VoteRepository;
+import io.opentelemetry.api.metrics.LongCounter;
+import io.opentelemetry.api.metrics.Meter;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.ScrollPosition;
@@ -27,7 +28,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 public class PostService {
 
     private final PostRepository postRepository;
@@ -36,6 +36,28 @@ public class PostService {
     private final PostImageRepository postImageRepository;
     private final PostMapper postMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final LongCounter postsCreatedCounter;
+
+    public PostService(
+        PostRepository postRepository,
+        SubredditRepository subredditRepository,
+        VoteRepository voteRepository,
+        PostImageRepository postImageRepository,
+        PostMapper postMapper,
+        ApplicationEventPublisher eventPublisher,
+        Meter meter
+    ) {
+        this.postRepository = postRepository;
+        this.subredditRepository = subredditRepository;
+        this.voteRepository = voteRepository;
+        this.postImageRepository = postImageRepository;
+        this.postMapper = postMapper;
+        this.eventPublisher = eventPublisher;
+
+        this.postsCreatedCounter = meter.counterBuilder("reddit.posts.created")
+            .setDescription("Total number of posts created")
+            .build();
+    }
 
     private static String resolveAuthorName(String usernameFromToken) {
         if (usernameFromToken == null || usernameFromToken.isBlank()) {
@@ -59,6 +81,7 @@ public class PostService {
         // A post can't have votes or an image before it exists, so both start at their
         // empty defaults; the image is attached via a separate follow-up call.
         eventPublisher.publishEvent(PostEvent.created(saved.getId()));
+        postsCreatedCounter.add(1);
         return postMapper.toResponse(saved, 0L, false, authorId);
     }
 
