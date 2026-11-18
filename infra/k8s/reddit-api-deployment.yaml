@@ -98,18 +98,18 @@ spec:
                   key: minio-root-password
           startupProbe:
             httpGet:
-              path: /actuator/health/liveness
+              path: /healthz
               port: http
             failureThreshold: 30
             periodSeconds: 10
           readinessProbe:
             httpGet:
-              path: /actuator/health/readiness
+              path: /readyz
               port: http
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /actuator/health/liveness
+              path: /healthz
               port: http
             periodSeconds: 20
           resources:
