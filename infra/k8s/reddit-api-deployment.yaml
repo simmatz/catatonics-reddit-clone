@@ -25,23 +25,50 @@ spec:
               name: http
           env:
             - name: JAVA_TOOL_OPTIONS
-              value: "-Xmx384m"
+              valueFrom:
+                configMapKeyRef:
+                  name: reddit-config
+                  key: java-tool-options
             - name: DB_HOST
-              value: "reddit-db"
+              valueFrom:
+                configMapKeyRef:
+                  name: reddit-config
+                  key: db-host
             - name: DB_PORT
-              value: "5432"
+              valueFrom:
+                configMapKeyRef:
+                  name: reddit-config
+                  key: db-port
             - name: POSTGRES_DB
-              value: "postgres"
+              valueFrom:
+                configMapKeyRef:
+                  name: reddit-config
+                  key: postgres-db
             - name: STORAGE_ENDPOINT
-              value: "http://silo:9000"
+              valueFrom:
+                configMapKeyRef:
+                  name: reddit-config
+                  key: storage-endpoint
             - name: STORAGE_BUCKET
-              value: "post-images"
+              valueFrom:
+                configMapKeyRef:
+                  name: reddit-config
+                  key: storage-bucket
             - name: KEYCLOAK_ISSUER_URI
-              value: "__APP_ORIGIN__/auth/realms/reddit"
+              valueFrom:
+                configMapKeyRef:
+                  name: reddit-config
+                  key: keycloak-issuer-uri
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "http://reddit-keycloak:8080/auth/realms/reddit/protocol/openid-connect/certs"
+              valueFrom:
+                configMapKeyRef:
+                  name: reddit-config
+                  key: spring-security-oauth2-resourceserver-jwt-jwk-set-uri
             - name: CORS_ALLOWED_ORIGINS
-              value: "__APP_ORIGIN__"
+              valueFrom:
+                configMapKeyRef:
+                  name: reddit-config
+                  key: cors-allowed-origins
             - name: REDDIT_APP_PASSWORD
               valueFrom:
                 secretKeyRef:
