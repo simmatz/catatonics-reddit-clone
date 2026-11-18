@@ -27,7 +27,7 @@ Design decisions:
 - **`/readyz` checks only the database.** Keycloak and Silo are not checked, so an outage there does not take the API out of the Service.
   A Pod that is not ready gets no traffic but keeps running, and becomes ready again on its own when the database is back.
 - **The endpoints are not reachable from the internet.** The Ingress forwards only `/api/v1` to the API. The probes talk to the Pod directly.
-- The Actuator endpoints (`/actuator/health/*`) still exist. The VM deployment uses `/actuator/health/readiness` in `docker-compose.prod.yml`.
+- The Actuator endpoints (`/actuator/health/*`) still exist, but no probe uses them.
 
 ## Probes of the workloads
 

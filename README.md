@@ -92,10 +92,11 @@ catdevops26/
 │   └── reddit-app/                  # Angular SPA (Angular CLI project)
 ├── infra/
 │   ├── docker-compose.yml           # local infra: postgres, keycloak (dev mode), silo
-│   ├── docker-compose.prod.yml      # production additions: traefik (TLS), prod keycloak, reddit-api, reddit-app
+│   ├── k8s/                         # Kubernetes manifests (deployed by the deploy_k8s job)
+│   ├── k8s-bootstrap/               # one-time cluster setup: ServiceAccount and Role for CI
 │   ├── keycloak/                    # realm/client import config (dev and prod)
-│   ├── scripts/                     # VM setup and app deploy scripts
-│   └── traefik/                     # traefik config (Let's Encrypt)
+│   ├── postgres/                    # database init script (roles and schema)
+│   └── scripts/                     # Kubernetes deploy and helper scripts
 ├── .editorconfig                    # one root config for the whole monorepo, per-filetype sections
 ├── .env.example                     # template for secrets - copy to .env and fill in
 ├── .gitlab-ci.yml                   # root pipeline: triggers a child pipeline per changed folder (see docs/cicd)
@@ -103,7 +104,7 @@ catdevops26/
 ```
 
 Each top-level folder under `backend/` and `frontend/` is an independent unit with its own CI pipeline in this one repository.
-`reddit-api` and `reddit-app` also have a Dockerfile and are deployed automatically (see [deployment](docs/cicd/deployment.md)).
+`reddit-api` and `reddit-app` also have a Dockerfile and are deployed automatically to Kubernetes (see [deployment](docs/cicd/deployment.md)).
 
 ## Running locally
 

@@ -1,24 +1,10 @@
 # Kubernetes Deployment
 
-The application runs in the course Kubernetes cluster in the namespace `ns-catatonics-staging`.
-Production now sits on Kubernetes ([deployment.md](deployment.md)).
-
-Deployment is handled automatically via **GitLab CI/CD** on the `main` branch, but **manual deployment** from a local developer computer is fully supported as a fallback and for local testing.
-
-The application also runs in the course Kubernetes cluster, in the namespace `ns-catatonics-staging`,
+The application runs in the course Kubernetes cluster in the namespace `ns-catatonics-staging`,
 at https://catatonics.kubernetes.devops.cs.ut.ee.
-Production is still the VM ([deployment.md](deployment.md)). This page describes the manual deployment from a developer computer.
 
-## Automated Deployment (GitLab CI/CD)
-
-Whenever changes are pushed to `main` involving infrastructure (`infra/`), the GitLab CI/CD pipeline automatically triggers the deployment job (`deploy_k8s`).
-
-### How it works:
-1. **Authentication:** The pipeline uses a base64-encoded `KUBECONFIG` secret variable stored in GitLab CI/CD settings to configure access to the cluster via a dedicated `cicd-serviceaccount`.
-2. **Dynamic Secrets:** Sensitive passwords and credentials are injected securely via GitLab CI/CD variables and created dynamically during the pipeline run.
-3. **Execution:** The automated pipeline runs `infra/scripts/deploy-k8s.sh` to apply ConfigMaps and updated manifests using the commit SHAs (`API_TAG` and `APP_TAG`) as image tags.
-
----
+Deployment is automatic: the GitLab job `deploy_k8s` deploys every change merged into `main` ([deployment.md](deployment.md)).
+This page describes what runs in the cluster and the **manual deployment** from a developer computer, used as a fallback and for testing.
 
 ## What runs in the cluster
 
@@ -43,11 +29,11 @@ browser -> https://catatonics.kubernetes.devops.cs.ut.ee -> Ingress "reddit" (ce
                                                              └── /                                       -> Service reddit-app:80 (nginx, frontend files)
 ```
 
-Like on the VM, the Keycloak admin console and the `master` realm are not routed, so they are not reachable.
+The Keycloak admin console and the `master` realm are not routed, so they are not reachable.
 
 The nginx config in `infra/k8s/reddit-app-nginx-configmap.yaml` also proxies `/api/v1` and the public Keycloak paths.
-It is only used when testing with `kubectl port-forward` (see the end of [Deploy](#deploy)); with the Ingress the requests go to the Services directly.
-The image itself keeps its normal `nginx.conf`, because on the VM Traefik does the routing.
+It is only used when testing with `kubectl port-forward` (see the end of [Manual Deployment](#manual-deployment-fallback--local-testing));
+with the Ingress the requests go to the Services directly.
 
 ## Storage
 

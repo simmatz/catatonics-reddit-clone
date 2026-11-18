@@ -1,5 +1,4 @@
 include:
-  - local: .gitlab/ci/ssh-deploy.yml
   - local: .gitlab/ci/build-image.yml
 
 workflow:
@@ -11,7 +10,6 @@ stages:
   - build
   - test
   - build-image
-  - deploy
 
 variables:
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm-cache"
@@ -51,15 +49,3 @@ build-image:
   variables:
     IMAGE_NAME: reddit-app
     CONTEXT: frontend/reddit-app
-
-deploy:
-  extends: .ssh-job
-  stage: deploy
-  resource_group: production
-  environment:
-    name: production
-    url: https://$APP_HOST
-  script:
-    - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" infra/ "$DEPLOY_USER@$APP_HOST:catdevops26/infra/"
-    - rsync -az --delete --mkpath -e "ssh $SSH_OPTS" frontend/reddit-app/ "$DEPLOY_USER@$APP_HOST:catdevops26/frontend/reddit-app/"
-    - ssh $SSH_OPTS "$DEPLOY_USER@$APP_HOST" "bash catdevops26/infra/scripts/deploy-app.sh reddit-app"

@@ -8,7 +8,6 @@
 [Reddit-api pipeline](#reddit-api-pipeline)<br>
 [Frontend pipeline](#frontend-pipeline)<br>
 [Container Image Building and Registry](#container-image-building-and-registry)<br>
-[Infra pipeline](#infra-pipeline)<br>
 See also: [Deployment](deployment.md)
 
 ## Pipeline structure
@@ -18,31 +17,27 @@ Root pipeline (merge requests and pushes to main)
 │
 ├── secrets-scan ─────────────────> gitleaks, must pass before anything is deployed
 │
-├── changed infra? ───────────────> infra child pipeline
-│   ├── validate        (merge requests)
-│   ├── bootstrap       (main only)
-│   └── deploy          (main only)
-│
-├── changed reddit-api? ──────────> reddit-api child pipeline (waits for infra)
+├── changed reddit-api? ──────────> reddit-api child pipeline
 │   ├── checkstyle
 │   ├── assemble
 │   ├── test
-│   ├── build-image     (main only)
-│   └── deploy          (main only)
+│   └── build-image     (main only)
 │
-├── changed reddit-app? ──────────> frontend child pipeline (waits for infra)
+├── changed reddit-app? ──────────> frontend child pipeline
 │   ├── lint
 │   ├── build
 │   ├── test
-│   ├── build-image     (main only)
-│   └── deploy          (main only)
+│   └── build-image     (main only)
 │
-└── reddit-api-coverage ──────────> backend test coverage (main only)
+├── reddit-api-coverage ──────────> backend test coverage (main only)
+│
+└── deploy_k8s ───────────────────> deploy to Kubernetes (main only, after the child pipelines,
+                                     when reddit-api, reddit-app or infra changed)
 ```
 
 There is a single root pipeline with a child pipeline per component.
 The root pipeline runs on merge requests and on pushes to `main`. A child pipeline starts only when something inside its component changed.
-`deploy` is the last stage of every child pipeline, so it runs only if all earlier stages succeeded, and only on `main`.
+`deploy_k8s` is the last stage of the root pipeline. It waits for the child pipelines, so it runs only if their checks and image builds succeeded, and only on `main`.
 
 The configurations are in the `.gitlab-ci.yml` files:
 
@@ -51,8 +46,8 @@ The configurations are in the `.gitlab-ci.yml` files:
 | root                  | /.gitlab-ci.yml                                    |
 | reddit-api            | /backend/reddit-api/.gitlab-ci.yml                 |
 | reddit app            | /frontend/reddit-app/.gitlab-ci.yml                |
-| infra                 | /infra/.gitlab-ci.yml                              |
-| shared SSH/deploy job | /.gitlab/ci/ssh-deploy.yml (included by the above) |
+| shared image build    | /.gitlab/ci/build-image.yml (included by the above) |
+| deploy script         | /infra/scripts/deploy-k8s.sh                       |
 | secrets scan rules    | /.gitleaks.toml                                    |
 
 ## Stages at a glance
@@ -67,50 +62,44 @@ The configurations are in the `.gitlab-ci.yml` files:
 | build               | frontend             | builds the Angular app                                                                 | reddit-app changed        |
 | test                | frontend             | runs the frontend tests                                                                | reddit-app changed        |
 | build-image         | reddit-api, frontend | builds the container image with Buildah and pushes it to the GitLab Container Registry | `main`                    |
-| validate            | infra                | checks that the production compose files are valid                                     | merge requests            |
-| bootstrap           | infra                | prepares the VM: Docker, rsync, swap file, Grafana Alloy                               | `main`                    |
-| deploy              | infra                | copies files, writes the `.env` from CI variables, starts the infra containers         | `main`                    |
-| deploy              | reddit-api, frontend | copies the sources, builds the image on the VM, starts it, waits until it is healthy   | `main`                    |
 | reddit-api-coverage | root                 | runs the backend tests once more to report the coverage number                         | `main`                    |
+| deploy_k8s          | root                 | applies the Kubernetes manifests with the newest image tags, waits for the rollout     | `main`                    |
 
 ## Secrets
 
 **Where they are stored.** Only in GitLab: Settings -> CI/CD -> Variables (the list is in [deployment.md](deployment.md#gitlab-cicd-variables)).
-The repository contains no real secrets, only `${NAME}` placeholders in the compose files and local development values in `.env.example`.
+The repository contains no real secrets, only local development values in `.env.example`.
 
 **How they are protected.**
 
 - All variables are *Protected*: they exist only in pipelines on the protected `main` branch. Pipelines of other branches and merge requests cannot read them
-  (the merge request jobs do not need them: `validate` uses a fake `APP_HOST`).
+  (the merge request jobs do not need them).
 - Passwords are *Masked*: if one is ever printed, GitLab replaces it with `[MASKED]` in the job log.
-- The SSH deploy key is a *File* variable: GitLab writes it to a temporary file inside the job and the scripts only use the path.
-- No job prints a value. The `.env` file is written with `printf` straight into a file, and a missing variable is reported by name only.
-- The VM is reached over SSH with a dedicated deploy key. The host key is pinned in `SSH_KNOWN_HOSTS`, password login is not used.
+- No job prints a value. The kubeconfig is written straight into a file with `chmod 600`.
+- The cluster is reached with the token of the ServiceAccount `cicd-serviceaccount`. Its Role allows only the resources the deploy needs in our namespace.
 
-**How they reach the application.** The infra deploy takes every `${NAME}` it finds in the compose files, reads the value from the job environment
-and writes it to `.env`. The file is copied over SSH to the VM (`catdevops26/.env`) and gets `chmod 600`, so only its owner can read it.
-Docker Compose then passes the values to the containers that list them in their `environment:`.
+**How they reach the application.** `deploy-k8s.sh` creates the Kubernetes Secret `reddit-secrets` from the CI variables
+(`kubectl create secret --dry-run=client -o yaml | kubectl apply -f -`, so the values are not written to a file).
+The Pods read the values from that Secret as environment variables.
 
 **How accidental leaks are caught.** The `secrets-scan` job runs [gitleaks](https://github.com/gitleaks/gitleaks) with the default rules and `--redact`,
 so found values are not printed to the log either.
 
 - In a merge request it scans only the commits of that merge request.
   On `main` it scans the history reachable from the current commit. Secrets in other branches do not affect it.
-- A failed scan stops every deploy: `trigger:infra`, `trigger:reddit-api` and `trigger:reddit-app` need `secrets-scan`.
+- A failed scan stops every deploy: `trigger:reddit-api`, `trigger:reddit-app` and `deploy_k8s` need `secrets-scan`.
 - `.gitleaks.toml` contains one narrow exception: the JDBC URL of the Keycloak database (from local development configuration), whose name contains the word "key".
 
 ## Automatic deployment end to end
 
-1. A developer opens a merge request. The pipeline runs `secrets-scan` and the checks of the changed components (code style, build, tests, lint, compose validation). Nothing is deployed.
+1. A developer opens a merge request. The pipeline runs `secrets-scan` and the checks of the changed components (code style, build, tests, lint). Nothing is deployed.
 2. The merge request is merged into `main`. The push starts the root pipeline.
 3. `secrets-scan` checks the history. If it fails, nothing is deployed.
-4. The root pipeline starts a child pipeline for every changed component. `trigger:reddit-api` and `trigger:reddit-app` wait for the infra pipeline if infra changed too.
-5. Every child pipeline runs its checks first. Its `deploy` stage starts only after all of them passed.
-6. Infra deploy: `bootstrap` prepares the VM (Docker, swap, Alloy), then `deploy` copies `infra/`, writes the `.env` from the CI variables, runs `docker compose up -d` and recreates Traefik.
-7. Application deploy: the job copies `infra/` and the sources to the VM and runs `infra/scripts/deploy-app.sh`.
-   It builds the image from the Dockerfile on the VM, starts the container and waits up to 180 seconds for its health check.
-   If the container does not become healthy, the job fails. Old images are removed afterwards.
-8. `resource_group: production` lets only one deploy run at a time. The `production` environment with its URL is shown in GitLab under Operate -> Environments.
+4. The root pipeline starts a child pipeline for every changed application. Each runs its checks first and builds and pushes its image only after all of them passed.
+5. `deploy_k8s` starts after the child pipelines succeeded. It finds the newest image tags, creates the Secret from the CI variables,
+   applies the ConfigMaps and manifests and waits up to 5 minutes for each rollout. If a new Pod does not become ready, the job fails
+   and the old Pod keeps running. Details: [deployment.md](deployment.md#how-it-works).
+6. The `staging` environment is shown in GitLab under Operate -> Environments.
 
 There is no automatic rollback. To redeploy everything (for example after a cancelled deploy), run a new pipeline on `main` manually: Build -> Pipelines -> Run pipeline.
 For manually started pipelines all `changes:` rules count as matched, so every child pipeline runs.
@@ -144,7 +133,7 @@ The deployment job targets the GitLab `staging` environment. If a deployment com
 This pipeline contains four stages
 
 ```text
-checkstyle -> assemble -> test -> deploy
+checkstyle -> assemble -> test -> build-image
 ```
 
 **Checkstyle**: checks main and test source code with
@@ -165,15 +154,14 @@ checkstyle -> assemble -> test -> deploy
 ./gradlew --no-daemon --console=plain test
 ```
 
-**Deploy** (`main` only): copies `infra/` and the service sources to the VM and runs `infra/scripts/deploy-app.sh reddit-api` there.
-The script builds the image from the Dockerfile, starts the container and waits until it is healthy; the job fails if it does not become healthy.
+**Build-image** (`main` only): see [Container Image Building and Registry](#container-image-building-and-registry).
 
 ### Frontend pipeline
 
 This pipeline contains four stages
 
 ```text
-lint -> build -> test -> deploy
+lint -> build -> test -> build-image
 ```
 
 Before each job it installs the dependencies inside the frontend directory with:
@@ -202,8 +190,8 @@ npm run build
 npm test
 ```
 
-**Deploy** (`main` only): copies `infra/` and the frontend sources to the VM and runs `infra/scripts/deploy-app.sh reddit-app` there.
-The image is built from the Dockerfile (Angular build, served by nginx).
+**Build-image** (`main` only): the image is built from the Dockerfile (Angular build, served by nginx),
+see [Container Image Building and Registry](#container-image-building-and-registry).
 
 ### Container Image Building and Registry
 
@@ -252,19 +240,4 @@ buildah push "$CI_REGISTRY_IMAGE/$IMAGE_NAME:$CI_COMMIT_SHORT_SHA"
 buildah push "$CI_REGISTRY_IMAGE/$IMAGE_NAME:latest"
 ```
 
-The resulting images are available in the project's GitLab Container Registry and can be referenced by Kubernetes Deployment manifests.
-
-The existing production deployment on the ETAIS VM is managed separately through SSH-based deployment scripts.
-
-### Infra pipeline
-
-```text
-validate -> bootstrap -> deploy
-```
-
-**Validate** (merge requests): checks that the production docker compose configuration is valid.
-
-**Bootstrap** (`main` only): prepares the VM with `infra/scripts/bootstrap-vm.sh`: installs Docker and rsync, creates a 1 GB swap file and installs Grafana Alloy as a systemd service. Alloy reads the metrics of `reddit-api` from `localhost:9464` every 60 seconds and pushes them to the course monitoring system. The script writes the Alloy config and reloads the service, so it is safe to run repeatedly.
-
-**Deploy** (`main` only): copies `infra/` to the VM, builds the `.env` file from GitLab CI/CD variables and starts all infrastructure containers
-with `docker compose up -d`. Traefik is always recreated, because it reads its config file only at startup.
+The resulting images are available in the project's GitLab Container Registry. `deploy_k8s` puts their tags into the Kubernetes Deployment manifests.

@@ -85,7 +85,7 @@ Get-Content .env | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [System.En
 
 ### 2. Start infrastructure containers
 
-To start up the underlying infrastructure of the system to be precise Postgres, Keycloak and Silo (Traefik runs only in production), inside the projects root folder execute:
+To start up the underlying infrastructure of the system to be precise Postgres, Keycloak and Silo (Traefik runs only in the Kubernetes cluster), inside the projects root folder execute:
 
 ```bash
 docker compose -f infra/docker-compose.yml --env-file .env up -d

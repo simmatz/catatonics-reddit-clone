@@ -32,7 +32,7 @@ kubectl -n "$NAMESPACE" create configmap reddit-db-init \
   --from-file=init-roles.sh=infra/postgres/init-roles.sh \
   --dry-run=client -o yaml | kubectl apply -n "$NAMESPACE" $APPLY_ARGS -f -
 
-# The realm file of the VM has redirect URIs like https://${APP_HOST}/, here the address of this deployment is used
+# The realm file has redirect URIs like https://${APP_HOST}/, here the address of this deployment is used
 realm="$(mktemp)"
 trap 'rm -f "$realm"' EXIT
 sed "s#https://\${APP_HOST}#${APP_ORIGIN}#g" infra/keycloak/realm-reddit-prod.json > "$realm"
