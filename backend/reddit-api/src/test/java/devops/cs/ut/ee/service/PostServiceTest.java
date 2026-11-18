@@ -20,12 +20,16 @@ import devops.cs.ut.ee.repository.PostImageRepository;
 import devops.cs.ut.ee.repository.PostRepository;
 import devops.cs.ut.ee.repository.SubredditRepository;
 import devops.cs.ut.ee.repository.VoteRepository;
+import io.opentelemetry.api.metrics.LongCounter;
+import io.opentelemetry.api.metrics.LongCounterBuilder;
+import io.opentelemetry.api.metrics.Meter;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -54,11 +58,39 @@ class PostServiceTest {
     @Spy
     private PostMapper postMapper;
 
-    @InjectMocks
-    private PostService postService;
-
     @Mock
     private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private Meter meter;
+
+    @Mock
+    private LongCounterBuilder counterBuilder;
+
+    @Mock
+    private LongCounter postsCreatedCounter;
+
+    @BeforeEach
+    void setUp() {
+        when(meter.counterBuilder("reddit.posts.created"))
+            .thenReturn(counterBuilder);
+        when(counterBuilder.setDescription(any()))
+            .thenReturn(counterBuilder);
+        when(counterBuilder.build())
+            .thenReturn(postsCreatedCounter);
+
+        postService = new PostService(
+            postRepository,
+            subredditRepository,
+            voteRepository,
+            postImageRepository,
+            postMapper,
+            eventPublisher,
+            meter
+        );
+    }
+
+    private PostService postService;
 
     @Test
     void createPost_throwsEntityNotFoundException_whenSubredditDoesNotExist() {
@@ -97,6 +129,7 @@ class PostServiceTest {
         var result = postService.createPost(request, authorId, "user");
 
         assertThat(result).isEqualTo(expectedResponse);
+        verify(postsCreatedCounter).add(1);
     }
 
     @Test
