@@ -7,7 +7,7 @@
 | Is the backend application running and available? | Yes, basic availability is displayed. | Application Status | After the next metric collection and dashboard refresh. |
 | Is the PostgreSQL database available? | Yes, database availability is displayed. | Database Status | After the next metric collection and dashboard refresh. |
 | Has application response time increased, particularly p95 latency? | Yes, average and p95 response times are visualized. | HTTP Latency – Average Response Time; API latency p95 | Depends on scrape frequency, query window and dashboard refresh. |
-| Are HTTP errors increasing? | Partially. An error-rate panel exists, but it currently displays "No data", so reliable error detection has not been demonstrated. | HTTP Errors – Error Rate | Cannot be reliably determined until the panel returns valid results. |
+| Are HTTP errors increasing? | Yes. The error-rate panel displayed increased errors during the database failure injection, although it previously showed "No data" during normal operation. | HTTP Errors – Error Rate | Approximately 15 seconds plus dashboard refresh and query-window effects. | HTTP Errors – Error Rate | Cannot be reliably determined until the panel returns valid results. |
 | Has HTTP traffic increased or decreased unexpectedly? | Yes, incoming request traffic is displayed in requests per second. | HTTP Traffic – Request Rate | Depends on scrape frequency, query window and dashboard refresh. |
 | Are CPU and memory usage approaching resource limits? | Partially. Resource usage is visible, but configured limits are not displayed alongside it. | Application Pods – CPU Usage; Application Pods – Memory Usage | After the next metric collection and dashboard refresh. |
 | Which application components and versions are deployed? | Partially. The dashboard displays components, replica counts and container images, but version information is not presented in a particularly readable format. | Stack State – Replicas and Images | Depends on Kubernetes state metric collection and dashboard refresh. |
@@ -91,13 +91,53 @@ Application logs, database logs, Kubernetes events and container logs are still 
 
 ### Failure Injection Test
 
-The planned failure injection test involves temporarily scaling the `reddit-db` StatefulSet to zero replicas and observing the effects on Kubernetes readiness probes and the Grafana dashboard.
+A failure injection test was performed by temporarily scaling the `reddit-db` StatefulSet to zero replicas in the team's Kubernetes namespace.
 
-The test has not yet been executed because the current team member does not have sufficient Kubernetes namespace permissions.
+The purpose was to observe how a database outage affects application availability, Kubernetes readiness and liveness behavior, and Grafana monitoring.
 
-The expected behavior is that the API readiness probe starts failing when the database becomes unavailable, eventually marking the API Pod as NotReady. The liveness probe should continue succeeding because it does not depend on the database connection.
+**Kubernetes observations**
 
-Actual dashboard observations, recovery time and probe behavior will be documented after the test is performed by a team member with the required permissions.
+The following changes were observed using `kubectl get pods -w`:
+
+| Observation | Actual result |
+|---|---|
+| PostgreSQL Pod | `reddit-db-0` transitioned from `1/1 Running` through `Terminating` to `0/1 Completed`. |
+| API readiness | `reddit-api` changed from `1/1 Running` to `0/1 Running`. |
+| API container status | Remained `Running` throughout the observed outage. |
+| API container restarts | Remained at `0`. |
+| Database recovery | `reddit-db-0` returned to `1/1 Running`. |
+| API recovery | `reddit-api` returned to `1/1 Running`. |
+| Recovery duration | Not measured precisely because the output did not contain timestamps. |
+
+**Grafana observations**
+
+| Metric | Observed result |
+|---|---|
+| Database Status | DOWN |
+| Application Status | DOWN |
+| HTTP error rate | Increased to approximately 48%. |
+| HTTP request rate | Increased from approximately 0.15 to 0.24 requests per second. |
+| Average HTTP response time | Increased to approximately 12–14 seconds. |
+| API p95 latency | Increased to approximately 10 seconds. |
+| Existing posts | Remained at 4. |
+
+**Readiness and liveness behavior**
+
+When PostgreSQL became unavailable, the API Pod changed from `1/1 Running` to `0/1 Running`. This is consistent with the database-dependent `/readyz` readiness check failing.
+
+The API container remained running and its restart count stayed at zero. This is consistent with the `/healthz` liveness check remaining independent of database availability, although individual probe responses were not captured.
+
+After PostgreSQL was restored, both the database and API Pods returned to `1/1 Running`.
+
+**Conclusion**
+
+The failure injection demonstrated that a database outage can make the single API replica NotReady without restarting the application container.
+
+As the Deployment has only one replica, losing readiness can leave the backend Service without available endpoints, resulting in an application outage.
+
+Grafana successfully reflected the disruption through component health indicators, increased HTTP errors and increased response latency.
+
+The application recovered after database availability was restored, without an API container restart.
 
 ### Readiness Probe and Database Dependency Analysis
 
