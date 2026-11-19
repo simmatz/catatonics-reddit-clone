@@ -1,4 +1,94 @@
-# Kubernetes Deployment
+# Kubernetes architecture and deployment
+
+## Architecture
+# Kubernetes Architecture & Traffic Flow
+
+This documentation describes the high-level architecture of the Kubernetes cluster for the project
+
+## 1. High-Level Kubernetes Architecture
+
+The entire application is operated within an isolated Kubernetes namespace. The architecture follows a classic multi-tier approach where stateless components are managed via Deployments and stateful data is stored via StatefulSets. All components communicate internally via `ClusterIP` services, while external access is centrally controlled through an Ingress.
+
+### Overview of Kubernetes Resources
+
+| Component        | Type                  | Role / Description                                                                                          | Replicas |
+|:-----------------|:----------------------|:------------------------------------------------------------------------------------------------------------|:---------|
+| `reddit-ingress` | Ingress               | Central entry point for external HTTPS traffic (NGINX Ingress Controller & cert-manager).                   | -        |
+| `reddit-app`     | Deployment + Service  | Angular Application served via an NGINX web server. Also acts as a reverse proxy for API and auth requests. | 1        |
+| `reddit-api`     | Deployment + Service  | Spring Boot backend API for posts, votes, media uploads, and real-time updates via WebSockets.              | 1        |
+| `keycloak`       | Deployment + Service  | Identity and Access Management / OIDC provider for user authentication and token issuance.                  | 1        |
+| `reddit-db`      | StatefulSet + Service | PostgreSQL database for core application data.                                                              | 1        |
+| `keycloak-db`    | StatefulSet + Service | Dedicated PostgreSQL database for persisting Keycloak configurations, realms, and user data.                | 1        |
+| `silo`           | StatefulSet + Service | MinIO S3-compatible object storage for uploaded post images.                                                | 1        |
+
+### Configuration & Persistence
+
+* **ConfigMaps**: Store non-sensitive environment variables as well as the NGINX routing configuration for the frontend.
+* **Secrets**: Store sensitive credentials (passwords, keys, admin credentials) as well as the TLS certificate.
+* **PersistentVolumeClaims**: Automatically provisioned by the `volumeClaimTemplates` of the three StatefulSets to prevent data loss across pod restarts.
+
+---
+
+## 2. Traffic Flow Through the Infrastructure
+
+All incoming traffic is handled through a single domain. Instead of routing different subdomains or Ingress paths directly to the backend services, the Kubernetes Ingress forwards 100% of external traffic to the `reddit-app` service. This service then performs path-based reverse proxying to the internal services.
+
+### Traffic Diagram
+
+```mermaid
+flowchart TD
+    Client(["Client / Browser<br/>(HTTPS)"])
+    
+    subgraph Cluster ["Kubernetes Cluster (Namespace: reddit)"]
+        Ingress["Ingress (reddit-ingress)<br/>NGINX Controller + TLS (cert-manager)"]
+        
+        subgraph FrontendTier ["Frontend & Reverse Proxy Tier"]
+            FrontendSvc["Service: reddit-app (Port 80)"]
+            FrontendPod["Pod: reddit-app (NGINX + Angular SPA)"]
+        end
+        
+        subgraph BackendTier ["Application & Auth Tier"]
+            ApiSvc["Service: reddit-api (Port 8080)"]
+            ApiPod["Pod: reddit-api (Spring Boot)"]
+            
+            KcSvc["Service: keycloak (Port 8080)"]
+            KcPod["Pod: keycloak (IAM / OIDC)"]
+        end
+        
+        subgraph DataTier ["Persistence & Storage Tier (StatefulSets)"]
+            RedditDbSvc["Service: reddit-db (Port 5432)"]
+            RedditDbPod[("StatefulSet: reddit-db<br/>(PostgreSQL)")]
+            
+            KcDbSvc["Service: keycloak-db (Port 5432)"]
+            KcDbPod[("StatefulSet: keycloak-db<br/>(PostgreSQL)")]
+            
+            SiloSvc["Service: silo (Port 9000)"]
+            SiloPod[("StatefulSet: silo<br/>(MinIO S3)")]
+        end
+    end
+
+    %% External Flow
+    Client -->|"HTTPS (Port 443)<br/>reddit-app.<DOMAIN>"| Ingress
+    Ingress -->|"HTTP (Port 80)<br/>Path: /"| FrontendSvc
+    FrontendSvc --> FrontendPod
+
+    %% NGINX Reverse Proxy Routing
+    FrontendPod -->|"Static Assets<br/>(/*)"| FrontendPod
+    FrontendPod -->|"REST & WebSockets<br/>(/api/*, /ws/*)"| ApiSvc
+    FrontendPod -->|"Auth & OIDC<br/>(/auth/*)"| KcSvc
+
+    %% Service to Pod Routing
+    ApiSvc --> ApiPod
+    KcSvc --> KcPod
+
+    %% Internal East-West Communication
+    ApiPod -->|"JDBC (Port 5432)"| RedditDbSvc --> RedditDbPod
+    ApiPod -->|"S3 API (Port 9000)<br/>Image Uploads"| SiloSvc --> SiloPod
+    ApiPod -.->|"OIDC / JWKS Token Validation<br/>(Port 8080)"| KcSvc
+    
+    KcPod -->|"JDBC (Port 5432)"| KcDbSvc --> KcDbPod
+```
+
 
 The application runs in the course Kubernetes cluster in the namespace `ns-catatonics-staging`,
 at https://catatonics.kubernetes.devops.cs.ut.ee.
