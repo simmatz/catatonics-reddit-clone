@@ -56,7 +56,7 @@ The **Catatonics – Kubernetes Monitoring** dashboard contains the following vi
 
 The stack state table displays deployment names, replica counts and container images, including their versions or image tags.
 
-Application and database health are displayed as status indicators. During the observed period, both were shown as `UP`.
+Application and database health are displayed as status indicators. During the observed period, both were shown as `UP`. During the database failure injection, both changed to DOWN.
 
 HTTP traffic is visualized in requests per second, while latency is displayed in milliseconds. CPU usage is displayed in CPU cores and memory usage in MiB.
 
@@ -64,7 +64,120 @@ The dashboard also contains a business metric showing the current number of post
 
 These visualizations provide an overview of the application's availability, performance, resource consumption and business activity.
 
-**Important PromQL queries:** To be added from the actual Grafana panel configurations.
+#### Important PromQL Queries
+
+**1. HTTP Traffic – Request Rate**
+
+Measures the number of incoming HTTP requests per second using a five-minute rate window.
+
+```promql
+sum(
+  rate(
+    http_server_requests_total{
+      namespace="ns-catatonics-staging",
+      app="reddit-api"
+    }[5m]
+  )
+)
+```
+
+**2. HTTP Errors – Error Rate**
+
+Calculates the percentage of HTTP requests resulting in client errors (4xx) or server errors (5xx).
+
+```promql
+100 *
+sum(
+  rate(
+    http_server_requests_total{
+      namespace="ns-catatonics-staging",
+      app="reddit-api",
+      status=~"4..|5.."
+    }[5m]
+  )
+)
+/
+clamp_min(
+  sum(
+    rate(
+      http_server_requests_total{
+        namespace="ns-catatonics-staging",
+        app="reddit-api"
+      }[5m]
+    )
+  ),
+  0.000001
+)
+```
+
+The `clamp_min()` function prevents division by zero when the request rate is zero.
+
+**3. API Latency – p95**
+
+Calculates the 95th percentile of HTTP request duration using histogram buckets over a five-minute window.
+
+```promql
+histogram_quantile(
+  0.95,
+  sum by (le) (
+    rate(
+      http_server_request_duration_seconds_bucket{
+        namespace="ns-catatonics-staging"
+      }[5m]
+    )
+  )
+)
+```
+
+The query returns latency in seconds, which Grafana displays in milliseconds.
+
+**4. Application Pods – CPU Usage**
+
+Calculates CPU consumption for the `reddit-api` and `reddit-app` containers, grouped by application.
+
+```promql
+sum by (app) (
+  label_replace(
+    rate(
+      container_cpu_usage_seconds_total{
+        namespace="ns-catatonics-staging",
+        pod=~"reddit-api-.*|reddit-app-.*",
+        container!="",
+        container!="POD"
+      }[5m]
+    ),
+    "app",
+    "$1",
+    "pod",
+    "^(reddit-api|reddit-app)-.*"
+  )
+)
+```
+
+CPU usage is displayed in CPU cores.
+
+**5. Application Pods – Memory Usage**
+
+Measures the memory working set of the `reddit-api` and `reddit-app` containers, grouped by application.
+
+```promql
+sum by (app) (
+  label_replace(
+    container_memory_working_set_bytes{
+      namespace="ns-catatonics-staging",
+      pod=~"reddit-api-.*|reddit-app-.*",
+      container!="",
+      container!="POD"
+    },
+    "app",
+    "$1",
+    "pod",
+    "^(reddit-api|reddit-app)-.*"
+  )
+)
+```
+
+The query returns memory usage in bytes, which Grafana displays in MiB.
 
 ### Grafana dashboard URL
 
