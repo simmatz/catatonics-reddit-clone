@@ -20,14 +20,14 @@ metadata:
   namespace: ns-catatonics-staging
 rules:
   - apiGroups: [""]
-    resources: ["pods", "pods/log", "configmaps", "secrets", "services"]               # does not include Services
+    resources: ["configmaps", "services", "secrets"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: ["apps"]
-    resources: ["deployments", "replicasets", "statefulsets"]
+    resources: ["deployments", "statefulsets"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-  - apiGroups: [ "networking.k8s.io" ]
-    resources: [ "ingresses" ]
-    verbs: [ "get", "list", "watch", "create", "update", "patch", "delete" ]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
