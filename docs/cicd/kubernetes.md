@@ -1,6 +1,7 @@
 # Kubernetes architecture and deployment
 
 ## Architecture
+
 # Kubernetes Architecture & Traffic Flow
 
 This documentation describes the high-level architecture of the Kubernetes cluster for the project
@@ -89,7 +90,6 @@ flowchart TD
     KcPod -->|"JDBC (Port 5432)"| KcDbSvc --> KcDbPod
 ```
 
-
 The application runs in the course Kubernetes cluster in the namespace `ns-catatonics-staging`,
 at https://catatonics.kubernetes.devops.cs.ut.ee.
 
@@ -98,14 +98,14 @@ This page describes what runs in the cluster and the **manual deployment** from 
 
 ## What runs in the cluster
 
-| Component            | Kind        | Image                            | Port               | Storage               |
-|----------------------|-------------|----------------------------------|--------------------|-----------------------|
-| `reddit-db`          | StatefulSet | `postgres:18.6`                  | 5432               | Longhorn PVC, 1Gi     |
-| `reddit-keycloak-db` | StatefulSet | `postgres:18.6`                  | 5432               | Longhorn PVC, 1Gi     |
-| `silo`               | StatefulSet | `pgsty/silo`                     | 9000               | Longhorn PVC, 2Gi     |
-| `reddit-keycloak`    | Deployment  | `quay.io/keycloak/keycloak:26.8` | 8080 (9000 health) | -                     |
-| `reddit-api`         | Deployment  | our `reddit-api` image           | 8081               | -                     |
-| `reddit-app`         | Deployment  | our `reddit-app` image (nginx)   | 80                 | -                     |
+| Component            | Kind        | Image                            | Port               | Storage           |
+|----------------------|-------------|----------------------------------|--------------------|-------------------|
+| `reddit-db`          | StatefulSet | `postgres:18.6`                  | 5432               | Longhorn PVC, 1Gi |
+| `reddit-keycloak-db` | StatefulSet | `postgres:18.6`                  | 5432               | Longhorn PVC, 1Gi |
+| `silo`               | StatefulSet | `pgsty/silo`                     | 9000               | Longhorn PVC, 2Gi |
+| `reddit-keycloak`    | Deployment  | `quay.io/keycloak/keycloak:26.8` | 8080 (9000 health) | -                 |
+| `reddit-api`         | Deployment  | our `reddit-api` image           | 8081               | -                 |
+| `reddit-app`         | Deployment  | our `reddit-app` image (nginx)   | 80                 | -                 |
 
 Every component has a Service with the same name, type `ClusterIP` (the databases use headless Services).
 The Services are reachable only inside the cluster; the only way in from outside is the Ingress `reddit`.
@@ -183,11 +183,11 @@ Check: `kubectl auth can-i create deployments` answers `yes`.
 
 ## Files
 
-| File                                    | What it is                                                                                                          |
-|-----------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-| `infra/k8s/*.yaml`                      | manifests. They contain the placeholders `__API_TAG__`, `__APP_TAG__`, `__APP_ORIGIN__` and `__APP_HOST__`          |
-| `infra/scripts/generate-k8s-secrets.sh` | creates `infra/k8s/reddit-secrets.local.yaml` with random passwords. An existing file is kept                       |
-| `infra/scripts/deploy-k8s-man.sh`       | applies the local secret file, builds ConfigMaps, fills placeholders, and applies manifests manually                |
+| File                                    | What it is                                                                                                 |
+|-----------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `infra/k8s/*.yaml`                      | manifests. They contain the placeholders `__API_TAG__`, `__APP_TAG__`, `__APP_ORIGIN__` and `__APP_HOST__` |
+| `infra/scripts/generate-k8s-secrets.sh` | creates `infra/k8s/reddit-secrets.local.yaml` with random passwords. An existing file is kept              |
+| `infra/scripts/deploy-k8s-man.sh`       | applies the local secret file, builds ConfigMaps, fills placeholders, and applies manifests manually       |
 
 Do not run `kubectl apply -f infra/k8s/` directly: the placeholders would stay in the manifests.
 
@@ -213,18 +213,18 @@ The main application ConfigMap is `reddit-config`, defined in `infra/k8s/reddit-
 
 It contains the following configuration values:
 
-| Key | Purpose |
-|---|---|
-| `postgres-user` | PostgreSQL username (`postgres`). |
-| `postgres-db` | PostgreSQL database name (`postgres`). |
-| `java-tool-options` | JVM memory configuration (`-Xmx384m`). |
-| `db-host` | PostgreSQL service hostname (`reddit-db`). |
-| `db-port` | PostgreSQL service port (`5432`). |
-| `storage-endpoint` | Internal Silo object storage endpoint (`http://silo:9000`). |
-| `storage-bucket` | Object storage bucket (`post-images`). |
-| `keycloak-issuer-uri` | Public Keycloak issuer URL used for authentication. |
+| Key                                                     | Purpose                                                          |
+|---------------------------------------------------------|------------------------------------------------------------------|
+| `postgres-user`                                         | PostgreSQL username (`postgres`).                                |
+| `postgres-db`                                           | PostgreSQL database name (`postgres`).                           |
+| `java-tool-options`                                     | JVM memory configuration (`-Xmx384m`).                           |
+| `db-host`                                               | PostgreSQL service hostname (`reddit-db`).                       |
+| `db-port`                                               | PostgreSQL service port (`5432`).                                |
+| `storage-endpoint`                                      | Internal Silo object storage endpoint (`http://silo:9000`).      |
+| `storage-bucket`                                        | Object storage bucket (`post-images`).                           |
+| `keycloak-issuer-uri`                                   | Public Keycloak issuer URL used for authentication.              |
 | `spring-security-oauth2-resourceserver-jwt-jwk-set-uri` | Internal Keycloak endpoint for retrieving JWT verification keys. |
-| `cors-allowed-origins` | Allowed frontend origin for cross-origin requests. |
+| `cors-allowed-origins`                                  | Allowed frontend origin for cross-origin requests.               |
 
 Kubernetes Deployments reference these values using `configMapKeyRef`.
 
@@ -242,16 +242,16 @@ Sensitive credentials are stored in the Kubernetes Secret `reddit-secrets`, loca
 
 The Secret contains:
 
-| Key | Purpose |
-|---|---|
-| `keycloak-admin-user` | Keycloak administrator username. |
-| `keycloak-admin-password` | Keycloak administrator password. |
-| `keycloak-db-password` | Keycloak database password. |
-| `minio-root-user` | Object storage administrator username. |
-| `minio-root-password` | Object storage administrator password. |
-| `postgres-password` | PostgreSQL administrator password. |
-| `reddit-app-password` | Application database user password. |
-| `reddit-migrator-password` | Database migration user password. |
+| Key                        | Purpose                                |
+|----------------------------|----------------------------------------|
+| `keycloak-admin-user`      | Keycloak administrator username.       |
+| `keycloak-admin-password`  | Keycloak administrator password.       |
+| `keycloak-db-password`     | Keycloak database password.            |
+| `minio-root-user`          | Object storage administrator username. |
+| `minio-root-password`      | Object storage administrator password. |
+| `postgres-password`        | PostgreSQL administrator password.     |
+| `reddit-app-password`      | Application database user password.    |
+| `reddit-migrator-password` | Database migration user password.      |
 
 During automated deployment, `infra/scripts/deploy-k8s.sh` creates or updates `reddit-secrets` using credentials supplied through GitLab CI/CD environment variables. The generated Secret is applied to Kubernetes using `kubectl`.
 
