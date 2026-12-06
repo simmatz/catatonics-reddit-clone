@@ -5,20 +5,20 @@ and which Pods receive requests. This page describes the endpoints of `reddit-ap
 
 ## Probe types
 
-| Probe     | Question                      | If it fails                                  |
-|-----------|-------------------------------|----------------------------------------------|
+| Probe     | Question                      | If it fails                                                                                      |
+|-----------|-------------------------------|--------------------------------------------------------------------------------------------------|
 | Startup   | Has the application started?  | Container is restarted after the threshold. Liveness and readiness are paused until it succeeds. |
-| Liveness  | Is the process still working? | Container is **restarted**.                  |
-| Readiness | Can it accept traffic now?    | Pod is removed from the Service, **not restarted**. Rollouts wait for it. |
+| Liveness  | Is the process still working? | Container is **restarted**.                                                                      |
+| Readiness | Can it accept traffic now?    | Pod is removed from the Service, **not restarted**. Rollouts wait for it.                        |
 
 ## Endpoints of `reddit-api`
 
 Implemented in `HealthController`, both are public in `SecurityConfig` (no JWT needed).
 
-| Endpoint   | Checks                                          | Success      | Failure                    | Used by                      |
-|------------|-------------------------------------------------|--------------|----------------------------|------------------------------|
-| `/healthz` | Nothing, only that the application answers      | `200` `ok`   | none, the Pod does not answer | startup and liveness probe |
-| `/readyz`  | Database connection (`Connection.isValid`, 1 s) | `200` `ok`   | `503` `database not ready` | readiness probe              |
+| Endpoint   | Checks                                          | Success    | Failure                       | Used by                    |
+|------------|-------------------------------------------------|------------|-------------------------------|----------------------------|
+| `/healthz` | Nothing, only that the application answers      | `200` `ok` | none, the Pod does not answer | startup and liveness probe |
+| `/readyz`  | Database connection (`Connection.isValid`, 1 s) | `200` `ok` | `503` `database not ready`    | readiness probe            |
 
 Design decisions:
 
@@ -31,14 +31,14 @@ Design decisions:
 
 ## Probes of the workloads
 
-| Workload             | Startup                         | Readiness                         | Liveness                        |
-|----------------------|---------------------------------|-----------------------------------|---------------------------------|
-| `reddit-api`         | `GET /healthz` (up to 300 s)    | `GET /readyz`, timeout 3 s        | `GET /healthz`                  |
-| `reddit-app` (nginx) | none                            | `GET /`                           | `GET /`                         |
-| `reddit-keycloak`    | `GET /auth/health/started`      | `GET /auth/health/ready`          | `GET /auth/health/live`         |
-| `reddit-db`          | none                            | `pg_isready`                      | `pg_isready`                    |
-| `reddit-keycloak-db` | none                            | `pg_isready`                      | `pg_isready`                    |
-| `silo`               | none                            | `silo healthcheck ready`          | `silo healthcheck live`         |
+| Workload             | Startup                      | Readiness                  | Liveness                |
+|----------------------|------------------------------|----------------------------|-------------------------|
+| `reddit-api`         | `GET /healthz` (up to 300 s) | `GET /readyz`, timeout 3 s | `GET /healthz`          |
+| `reddit-app` (nginx) | none                         | `GET /`                    | `GET /`                 |
+| `reddit-keycloak`    | `GET /auth/health/started`   | `GET /auth/health/ready`   | `GET /auth/health/live` |
+| `reddit-db`          | none                         | `pg_isready`               | `pg_isready`            |
+| `reddit-keycloak-db` | none                         | `pg_isready`               | `pg_isready`            |
+| `silo`               | none                         | `silo healthcheck ready`   | `silo healthcheck live` |
 
 Notes:
 
@@ -50,7 +50,7 @@ Notes:
 
 ## How to test
 
-The manifests are in `infra/k8s/`. After a deployment all Pods must be `1/1` and `RESTARTS` must not grow:
+The manifests are templates of the Helm chart in the `catdevops26-helm` repository. After a deployment all Pods must be `1/1` and `RESTARTS` must not grow:
 
 ```bash
 kubectl -n ns-catatonics-staging get pods

@@ -31,24 +31,26 @@ Root pipeline (merge requests and pushes to main)
 │
 ├── reddit-api-coverage ──────────> backend test coverage (main only)
 │
-└── deploy_k8s ───────────────────> deploy to Kubernetes (main only, after the child pipelines,
-                                     when reddit-api, reddit-app or infra changed)
+├── resolve-tags ─────────────────> newest image tags (main only, after the child pipelines)
+│
+└── deploy:staging ───────────────> starts the catdevops26-helm pipeline, which deploys the Helm chart
+                                     (main only, when reddit-api or reddit-app changed)
 ```
 
 There is a single root pipeline with a child pipeline per component.
 The root pipeline runs on merge requests and on pushes to `main`. A child pipeline starts only when something inside its component changed.
-`deploy_k8s` is the last stage of the root pipeline. It waits for the child pipelines, so it runs only if their checks and image builds succeeded, and only on `main`.
+`resolve-tags` and `deploy:staging` are the last stage of the root pipeline. They wait for the child pipelines, so they run only if their checks and image builds succeeded, and only on `main`.
 
 The configurations are in the `.gitlab-ci.yml` files:
 
-| Component             | Configuration                                      |
-|-----------------------|----------------------------------------------------|
-| root                  | /.gitlab-ci.yml                                    |
-| reddit-api            | /backend/reddit-api/.gitlab-ci.yml                 |
-| reddit app            | /frontend/reddit-app/.gitlab-ci.yml                |
-| shared image build    | /.gitlab/ci/build-image.yml (included by the above) |
-| deploy script         | /infra/scripts/deploy-k8s.sh                       |
-| secrets scan rules    | /.gitleaks.toml                                    |
+| Component           | Configuration                                                                                   |
+|---------------------|-------------------------------------------------------------------------------------------------|
+| root                | /.gitlab-ci.yml                                                                                 |
+| reddit-api          | /backend/reddit-api/.gitlab-ci.yml                                                              |
+| reddit app          | /frontend/reddit-app/.gitlab-ci.yml                                                             |
+| shared image build  | /.gitlab/ci/build-image.yml (included by the above)                                             |
+| deploy (Helm chart) | [catdevops26-helm](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26-helm) repository |
+| secrets scan rules  | /.gitleaks.toml                                                                                 |
 
 ## Stages at a glance
 
@@ -63,11 +65,13 @@ The configurations are in the `.gitlab-ci.yml` files:
 | test                | frontend             | runs the frontend tests                                                                | reddit-app changed        |
 | build-image         | reddit-api, frontend | builds the container image with Buildah and pushes it to the GitLab Container Registry | `main`                    |
 | reddit-api-coverage | root                 | runs the backend tests once more to report the coverage number                         | `main`                    |
-| deploy_k8s          | root                 | applies the Kubernetes manifests with the newest image tags, waits for the rollout     | `main`                    |
+| resolve-tags        | root                 | finds the newest image tags in the registry                                            | `main`                    |
+| deploy:staging      | root                 | starts the `catdevops26-helm` pipeline with the tags and waits for the deploy          | `main`                    |
 
 ## Secrets
 
-**Where they are stored.** Only in GitLab: Settings -> CI/CD -> Variables (the list is in [deployment.md](deployment.md#gitlab-cicd-variables)).
+**Where they are stored.** Only in GitLab, in the CI/CD variables of the `catdevops26-helm` project (the list is in [deployment.md](deployment.md#gitlab-cicd-variables)).
+The pipelines of this repository do not need them.
 The repository contains no real secrets, only local development values in `.env.example`.
 
 **How they are protected.**
@@ -78,7 +82,7 @@ The repository contains no real secrets, only local development values in `.env.
 - No job prints a value. The kubeconfig is written straight into a file with `chmod 600`.
 - The cluster is reached with the token of the ServiceAccount `cicd-serviceaccount`. Its Role allows only the resources the deploy needs in our namespace.
 
-**How they reach the application.** `deploy-k8s.sh` creates the Kubernetes Secret `reddit-secrets` from the CI variables
+**How they reach the application.** `scripts/deploy.sh` of `catdevops26-helm` creates the Kubernetes Secret `reddit-secrets` from the CI variables
 (`kubectl create secret --dry-run=client -o yaml | kubectl apply -f -`, so the values are not written to a file).
 The Pods read the values from that Secret as environment variables.
 
@@ -87,7 +91,7 @@ so found values are not printed to the log either.
 
 - In a merge request it scans only the commits of that merge request.
   On `main` it scans the history reachable from the current commit. Secrets in other branches do not affect it.
-- A failed scan stops every deploy: `trigger:reddit-api`, `trigger:reddit-app` and `deploy_k8s` need `secrets-scan`.
+- A failed scan stops every deploy: `trigger:reddit-api`, `trigger:reddit-app` and `resolve-tags` need `secrets-scan`.
 - `.gitleaks.toml` contains one narrow exception: the JDBC URL of the Keycloak database (from local development configuration), whose name contains the word "key".
 
 ## Automatic deployment end to end
@@ -96,37 +100,25 @@ so found values are not printed to the log either.
 2. The merge request is merged into `main`. The push starts the root pipeline.
 3. `secrets-scan` checks the history. If it fails, nothing is deployed.
 4. The root pipeline starts a child pipeline for every changed application. Each runs its checks first and builds and pushes its image only after all of them passed.
-5. `deploy_k8s` starts after the child pipelines succeeded. It finds the newest image tags, creates the Secret from the CI variables,
-   applies the ConfigMaps and manifests and waits up to 5 minutes for each rollout. If a new Pod does not become ready, the job fails
-   and the old Pod keeps running. Details: [deployment.md](deployment.md#how-it-works).
+5. `resolve-tags` starts after the child pipelines succeeded and finds the newest image tags. `deploy:staging` passes them to the `catdevops26-helm` pipeline,
+   which creates the Secret from its CI variables, runs `helm upgrade --install` and waits up to 10 minutes until everything is ready.
+   If a new Pod does not become ready, the job fails and the old Pod keeps running. Details: [deployment.md](deployment.md#how-it-works).
 6. The `staging` environment is shown in GitLab under Operate -> Environments.
 
-There is no automatic rollback. To redeploy everything (for example after a cancelled deploy), run a new pipeline on `main` manually: Build -> Pipelines -> Run pipeline.
-For manually started pipelines all `changes:` rules count as matched, so every child pipeline runs.
+There is no automatic rollback. To deploy again with the same images (for example after a cancelled deploy), run a new pipeline on `main` of `catdevops26-helm`: Build -> Pipelines -> Run pipeline.
+A manually started pipeline of this repository also works, but there all `changes:` rules count as matched, so every child pipeline runs and new images are built.
 
 ## Kubernetes Deployment Stage
 
-The Kubernetes deployment is automated through the `deploy_k8s` job defined in the root `.gitlab-ci.yml` file. The job runs on the default branch when changes are made to the backend, frontend, or infrastructure files.
+The deploy is split between this repository and [catdevops26-helm](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26-helm):
 
-The deployment process consists of the following steps:
+1. **Image tags** (`resolve-tags`, this repository): `infra/scripts/resolve-tag.sh` finds the newest tags of `reddit-api` and `reddit-app` in the registry
+   and writes them to a dotenv artifact. The tags can differ because the two images are built independently.
+2. **Trigger** (`deploy:staging`, this repository): starts the pipeline of `catdevops26-helm` on `main` with `API_TAG` and `APP_TAG` and waits for its result.
+3. **Deploy** (`deploy:staging`, `catdevops26-helm`): creates the Secret `reddit-secrets` from the CI variables and runs `helm upgrade --install reddit`
+   with `values-staging.yaml`. Helm builds the ConfigMaps from the files in the chart and waits up to 10 minutes until all Deployments and StatefulSets are ready.
 
-1. **Pipeline dependencies:** The deployment job waits for the relevant backend, frontend, and infrastructure child pipelines to complete successfully.
-
-2. **Container image resolution:** The `infra/scripts/resolve-tag.sh` script determines the appropriate GitLab Container Registry image tags for `reddit-api` and `reddit-app`. The tags can differ because the two images are built independently.
-
-3. **Kubernetes authentication:** The job decodes the `KUBECONFIG_B64` GitLab CI/CD variable into a kubeconfig file and uses it to authenticate with the Kubernetes cluster.
-
-4. **Secret management:** The `infra/scripts/deploy-k8s.sh` script creates or updates the `reddit-secrets` Kubernetes Secret using credentials supplied through GitLab CI/CD environment variables. These include PostgreSQL, Keycloak, Silo object storage, and application database credentials.
-
-5. **ConfigMap generation:** The deployment script generates and applies the `reddit-db-init` ConfigMap from the PostgreSQL initialization script and the `reddit-keycloak-realm` ConfigMap from the production Keycloak realm configuration.
-
-6. **Manifest preparation:** The script processes the Kubernetes manifests in `infra/k8s`, replacing placeholders with the resolved container image tags, application origin, and hostname. Local-only YAML files are excluded.
-
-7. **Kubernetes deployment:** The prepared manifests are applied using `kubectl apply`, creating or updating resources in the `ns-catatonics-staging` namespace.
-
-8. **Rollout verification:** The pipeline checks the rollout status of the `reddit-api`, `reddit-app`, and `reddit-keycloak` Deployments, as well as the `silo` StatefulSet. Each check has a five-minute timeout.
-
-The deployment job targets the GitLab `staging` environment. If a deployment command fails or a rollout does not complete successfully within the timeout, the job fails.
+The deploy job targets the GitLab `staging` environment of `catdevops26-helm`. How the chart is built is described in its README.
 
 ### Reddit API pipeline
 
@@ -240,4 +232,4 @@ buildah push "$CI_REGISTRY_IMAGE/$IMAGE_NAME:$CI_COMMIT_SHORT_SHA"
 buildah push "$CI_REGISTRY_IMAGE/$IMAGE_NAME:latest"
 ```
 
-The resulting images are available in the project's GitLab Container Registry. `deploy_k8s` puts their tags into the Kubernetes Deployment manifests.
+The resulting images are available in the project's GitLab Container Registry. The deploy passes their tags to the Helm chart.
