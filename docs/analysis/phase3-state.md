@@ -54,7 +54,7 @@ Notes:
 6. **Login.** See [Sessions](#sessions).
 7. **Keycloak with 2 replicas.** All data is in the shared database. Keycloak 26 (`start` mode) finds the other Keycloak Pods through the database
    (JDBC_PING) and shares its caches with them. Not tried, and it needs 400m more CPU limit (quota allows it: 1500m used of 2000m).
-8. **Secrets and ConfigMaps after namespace deletion.** `deploy-k8s.sh` creates them again from the CI variables and git.
+8. **Secrets and ConfigMaps after namespace deletion.** The deploy job creates them again from the CI variables and the Helm chart (until week 12: `deploy-k8s.sh`).
    The DB passwords in the CI variables must not change: Postgres sets them only when the database is created,
    and with persistent volumes the old database stays. Only possible after the CI access is restored (note 10).
 9. **`reddit-tls`.** cert-manager requests a new certificate. Let's Encrypt allows 5 certificates for the same host per week,

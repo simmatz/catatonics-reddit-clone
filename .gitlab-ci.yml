@@ -74,7 +74,7 @@ secrets-scan:
       fi
     - gitleaks git --no-banner --redact --verbose --config .gitleaks.toml --log-opts="$range" .
 
-deploy_k8s:
+resolve-tags:
   stage: deploy
   image:
     name: alpine/k8s:1.37.2
@@ -88,25 +88,34 @@ deploy_k8s:
   variables:
     GIT_DEPTH: "0"
   script:
-    - apk add --no-cache git skopeo
+    - apk add --no-cache skopeo
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
-    - export API_TAG="$(bash infra/scripts/resolve-tag.sh reddit-api)"
-    - export APP_TAG="$(bash infra/scripts/resolve-tag.sh reddit-app)"
-    - echo "API_TAG=$API_TAG APP_TAG=$APP_TAG"
-    - mkdir -p ~/.kube
-    - echo "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
-    - chmod 600 ~/.kube/config
-    - export KUBECONFIG=~/.kube/config
-    - bash infra/scripts/deploy-k8s.sh
-    - kubectl -n ns-catatonics-staging rollout status deployment/reddit-api --timeout=5m
-    - kubectl -n ns-catatonics-staging rollout status deployment/reddit-app --timeout=5m
-    - kubectl -n ns-catatonics-staging rollout status deployment/reddit-keycloak --timeout=5m
-    - kubectl -n ns-catatonics-staging rollout status statefulset/silo --timeout=5m
-  environment:
-    name: staging
+    - api_tag="$(bash infra/scripts/resolve-tag.sh reddit-api)"
+    - app_tag="$(bash infra/scripts/resolve-tag.sh reddit-app)"
+    - printf 'RESOLVED_API_TAG=%s\nRESOLVED_APP_TAG=%s\n' "$api_tag" "$app_tag" | tee deploy.env
+  artifacts:
+    reports:
+      dotenv: deploy.env
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       changes:
         - backend/reddit-api/**/*
         - frontend/reddit-app/**/*
-        - infra/**/*
+
+deploy:staging:
+  stage: deploy
+  needs:
+    - job: resolve-tags
+      artifacts: true
+  variables:
+    API_TAG: $RESOLVED_API_TAG
+    APP_TAG: $RESOLVED_APP_TAG
+  trigger:
+    project: devops/teams/catatonics/catdevops26-helm
+    branch: main
+    strategy: depend
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - backend/reddit-api/**/*
+        - frontend/reddit-app/**/*

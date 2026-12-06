@@ -31,7 +31,7 @@ Locally, Keycloak runs in dev mode with `infra/keycloak/realm-reddit.json`, whic
 - a public client `reddit-app` (for the future Angular SPA login flow, redirect to `http://localhost:4200`)
 - a test user (`testuser` / `testuser`) for local testing of protected endpoints without building the login flow first
 
-In production Keycloak runs in production mode under `/auth` and uses `infra/keycloak/realm-reddit-prod.json`: no test user,
+In production Keycloak runs in production mode under `/auth` and uses `reddit/files/realm-reddit-prod.json` of the Helm chart (`catdevops26-helm` repository): no test user,
 self-registration enabled, password policy (8+ characters, upper/lower case, digit, special character), redirect URIs only for the
 production host. The realm is imported only when it does not exist yet; to re-import it, delete the Keycloak database volume.
 

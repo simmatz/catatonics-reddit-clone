@@ -9,7 +9,7 @@ Self-registration is enabled in the `reddit` realm. The "Sign Up" button redirec
 In production the realm has a password policy: at least 8 characters, with an upper case letter, a lower case letter, a digit and a special character.
 Brute-force protection is on, so repeated failed logins lock the account temporarily.
 
-The realm files are `infra/keycloak/realm-reddit.json` (local, has a test user) and `infra/keycloak/realm-reddit-prod.json` (production, no users).
+The realm files are `infra/keycloak/realm-reddit.json` (local, has a test user) and `reddit/files/realm-reddit-prod.json` of the Helm chart in `catdevops26-helm` (production, no users).
 
 ## Login and sessions
 
