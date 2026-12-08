@@ -4,6 +4,8 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.availability.ApplicationAvailability;
+import org.springframework.boot.availability.ReadinessState;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,6 +17,7 @@ public class HealthController {
     private static final int DB_TIMEOUT_SECONDS = 1;
 
     private final DataSource dataSource;
+    private final ApplicationAvailability availability;
 
     /** Liveness: no external dependencies on purpose. */
     @GetMapping("/healthz")
@@ -25,6 +28,9 @@ public class HealthController {
     /** Readiness: the application is ready when the database answers. */
     @GetMapping("/readyz")
     public ResponseEntity<String> readyz() {
+        if (availability.getReadinessState() != ReadinessState.ACCEPTING_TRAFFIC) {
+            return ResponseEntity.status(503).body("shutting down");
+        }
         try (Connection connection = dataSource.getConnection()) {
             if (connection.isValid(DB_TIMEOUT_SECONDS)) {
                 return ResponseEntity.ok("ok");
