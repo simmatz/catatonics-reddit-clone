@@ -1,7 +1,14 @@
 # Deployment
 
-Production runs in the course Kubernetes cluster, namespace `ns-catatonics-staging`: https://catatonics.kubernetes.devops.cs.ut.ee.
-It is deployed by the GitLab pipeline when changes are merged into `main`, not by hand.
+The application runs in two environments in the course Kubernetes cluster. Both are deployed only by GitLab CI/CD, not by hand.
+
+| Environment | Namespace               | URL                                                | Deploy                                       |
+|-------------|-------------------------|----------------------------------------------------|----------------------------------------------|
+| staging     | `ns-catatonics-staging` | https://catatonics.kubernetes.devops.cs.ut.ee      | automatically after a merge into `main`      |
+| production  | `ns-catatonics-prod`    | https://catatonics-prod.kubernetes.devops.cs.ut.ee | manual job after a successful staging deploy |
+
+Each environment has its own databases, Silo, Keycloak users, passwords and CI ServiceAccount.
+The chart and the images are the same, only the host differs (`values-staging.yaml`, `values-prod.yaml` in the chart).
 Pipeline structure: [pipeline.md](pipeline.md). Cluster details and troubleshooting: [kubernetes.md](kubernetes.md).
 
 Until phase 3 the application ran on an ETAIS VM (`catvm.cloud.ut.ee`) with Docker Compose and its own Traefik.
@@ -11,7 +18,7 @@ That VM deployment is removed: its pipeline jobs, scripts and compose file are n
 
 | What                   | Value                                                                    |
 |------------------------|--------------------------------------------------------------------------|
-| URL                    | https://catatonics.kubernetes.devops.cs.ut.ee                            |
+| URL                    | see the table above                                                      |
 | Entry point            | Ingress `reddit` on the central Traefik of the cluster, ports 80 and 443 |
 | Reachable from outside | only the paths below, everything else has no route                       |
 
@@ -56,6 +63,11 @@ This repository builds the images, that one deploys them. On `main`, when `backe
    from its CI variables and runs `helm upgrade --install reddit` with `values-staging.yaml`.
 5. `--wait` waits until all Deployments and StatefulSets are ready. If they are not ready within 10 minutes, the job fails.
    Kubernetes keeps the old Pod running until the new one is ready, so a broken version does not replace a working one.
+   After success the job saves the deployed tags in the artifact `deployed.env`.
+6. Production: the job `deploy:prod` of the same `catdevops26-helm` pipeline is started by hand (play button).
+   It can start only after `deploy:staging` succeeded and takes `API_TAG` and `APP_TAG` from its `deployed.env`,
+   so production gets the same commit-SHA images that were tested in staging. Images are never built again for production.
+   Its kubeconfig belongs to a separate ServiceAccount (`infra/k8s-bootstrap/cicd-rbac-prod.yaml`) with rights only in `ns-catatonics-prod`.
 
 A change of the chart itself is deployed by the pipeline of `catdevops26-helm` alone, with the image tags that run in the cluster.
 
@@ -64,7 +76,9 @@ The data of the databases and Silo is on Longhorn volumes and is not touched by 
 ## GitLab CI/CD variables
 
 The variables are in the `catdevops26-helm` project, this project needs none for the deploy.
-Settings -> CI/CD -> Variables. All variables are Protected (available only on the protected `main` branch) and have the environment scope `staging`.
+Settings -> CI/CD -> Variables. All variables are Protected (available only on the protected `main` branch).
+Each variable exists twice, with the environment scope `staging` and `production`, and different values:
+a job gets only the values of its own environment.
 
 | Variable                                                                                                                                         | Value                                       | Masked |
 |--------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|--------|
@@ -75,11 +89,25 @@ Settings -> CI/CD -> Variables. All variables are Protected (available only on t
 Do not change the database passwords after the first deploy: Postgres sets them only when the database is created,
 and the database stays on its volume. A changed value breaks the login of `reddit-api` and Keycloak to their databases.
 
+## Resources per namespace
+
+ETAIS gives each namespace the same quota: requests and limits 2 CPU and 6Gi memory, 20Gi storage.
+The quota counts the limits of all Pods, also the extra Pod during a rolling update.
+
+| Setup                                                        | CPU limits | Memory limits | Storage |
+|--------------------------------------------------------------|------------|---------------|---------|
+| Now: one replica of everything                               | 1500m      | 3584Mi        | 4Gi     |
+| + 1 Pod during a rolling update of `reddit-api`              | 1900m      | 4352Mi        | 4Gi     |
+| 2× `reddit-api`, 2× `reddit-app`, 2 instances of `reddit-db` | 2200m      | 5120Mi        | 5Gi     |
+
+CPU limits are the bottleneck: for more replicas or autoscaling the CPU limits have to go down (`reddit-api` and Keycloak have 400m each)
+or the quota has to be raised. Memory and storage have room.
+
 ## Troubleshooting
 
 | Problem                                                 | What to do                                                                                                                             |
 |---------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
 | `deploy:staging` fails with `context deadline exceeded` | `kubectl get pods` and `kubectl get events --sort-by=.lastTimestamp`, then the table in [kubernetes.md](kubernetes.md#troubleshooting) |
-| `deploy:staging` fails with `Forbidden`                 | the Role in `infra/k8s-bootstrap/cicd-rbac.yaml` does not allow that resource                                                          |
+| `deploy:staging` fails with `Forbidden`                 | the Role in `infra/k8s-bootstrap/cicd-rbac.yaml` does not allow that resource (production: `cicd-rbac-prod.yaml`)                      |
 | A cancelled or failed deploy was not repeated           | Retry `deploy:staging` in `catdevops26-helm`, or run a new pipeline on its `main` (keeps the image tags that run now)                  |
 | Keycloak realm change is not applied                    | The realm is imported only into an empty database, see [kubernetes.md](kubernetes.md#storage)                                          |
