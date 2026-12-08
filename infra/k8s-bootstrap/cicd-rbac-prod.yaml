@@ -1,0 +1,53 @@
+# CI access to production. Same rights as cicd-rbac.yaml (staging), but a separate ServiceAccount and token:
+# the staging kubeconfig cannot change production and the other way round.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cicd-serviceaccount
+  namespace: ns-catatonics-prod
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cicd-serviceaccount-token
+  namespace: ns-catatonics-prod
+  annotations:
+    kubernetes.io/service-account.name: cicd-serviceaccount
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cicd-serviceaccount-role
+  namespace: ns-catatonics-prod
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "services", "secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Read only: `helm --wait` decides if a Deployment or StatefulSet is ready from its ReplicaSets and Pods
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cicd-serviceaccount-rolebinding
+  namespace: ns-catatonics-prod
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cicd-serviceaccount-role
+subjects:
+  - kind: ServiceAccount
+    name: cicd-serviceaccount
+    namespace: ns-catatonics-prod
