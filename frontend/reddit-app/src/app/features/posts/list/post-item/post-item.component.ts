@@ -1,4 +1,4 @@
-import {Component, computed, inject, input, linkedSignal, output, signal} from '@angular/core';
+import {Component, computed, effect, inject, input, linkedSignal, output, signal} from '@angular/core';
 import Keycloak from 'keycloak-js';
 import {PostResponse} from '../../../../shared/models/post.model';
 import {PostService} from '../../post.service';
@@ -28,13 +28,40 @@ export class PostItemComponent {
   private readonly postService = inject(PostService);
   protected readonly keycloak = inject(Keycloak);
 
-  readonly imageUrl = computed(() =>
-    this.post().hasImage ? this.postService.getPostImageUrl(this.post().id) : null,
-  );
+
+  readonly imageUrl = signal<string | null>(null);
+
+  private readonly imagePostId = computed(() => (this.post().hasImage ? this.post().id : null));
 
   readonly isAuthor = computed(
       () => this.keycloak.authenticated && this.post().isOwner,
   );
+
+  constructor() {
+    effect((onCleanup) => {
+      const postId = this.imagePostId();
+      if (postId === null) {
+        return;
+      }
+
+      let objectUrl: string | null = null;
+      const subscription = this.postService.getPostImage(postId).subscribe({
+        next: (image) => {
+          objectUrl = URL.createObjectURL(image);
+          this.imageUrl.set(objectUrl);
+        },
+        error: () => this.imageUrl.set(null),
+      });
+
+      onCleanup(() => {
+        subscription.unsubscribe();
+        if (objectUrl) {
+          URL.revokeObjectURL(objectUrl);
+        }
+        this.imageUrl.set(null);
+      });
+    });
+  }
 
   upvote(): void {
     if (!this.keycloak.authenticated) {
