@@ -85,6 +85,20 @@ services:
     networks:
       - reddit
 
+  rabbitmq:
+    image: rabbitmq:4.4.1-alpine
+    container_name: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ./rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+    ports:
+      - "61613:61613"
+    networks:
+      - reddit
+
 networks:
   reddit:
     name: reddit

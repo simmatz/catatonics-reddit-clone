@@ -30,6 +30,18 @@ public class WebsocketConfig implements WebSocketMessageBrokerConfigurer {
     @Value("${cors.allowed-origins}")
     private String[] allowedOrigins;
 
+    @Value("${stomp.relay.host}")
+    private String relayHost;
+
+    @Value("${stomp.relay.port}")
+    private int relayPort;
+
+    @Value("${stomp.relay.login}")
+    private String relayLogin;
+
+    @Value("${stomp.relay.passcode}")
+    private String relayPasscode;
+
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint(STOMP_ENDPOINTS).setAllowedOrigins(allowedOrigins);
@@ -37,7 +49,14 @@ public class WebsocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableSimpleBroker(BROKER_TOPICS);
+        registry.enableStompBrokerRelay(BROKER_TOPICS)
+            .setRelayHost(relayHost)
+            .setRelayPort(relayPort)
+            .setVirtualHost("/")
+            .setClientLogin(relayLogin)
+            .setClientPasscode(relayPasscode)
+            .setSystemLogin(relayLogin)
+            .setSystemPasscode(relayPasscode);
     }
 
     @Override

@@ -5,6 +5,13 @@ server:
   shutdown: graceful
 cors:
   allowed-origins: ${CORS_ALLOWED_ORIGINS}
+# STOMP broker (RabbitMQ) for the WebSocket events, shared by all reddit-api instances
+stomp:
+  relay:
+    host: ${STOMP_RELAY_HOST}
+    port: 61613
+    login: ${RABBITMQ_USER}
+    passcode: ${RABBITMQ_PASSWORD}
 storage:
   endpoint: ${STORAGE_ENDPOINT}
   access-key: ${MINIO_ROOT_USER}
