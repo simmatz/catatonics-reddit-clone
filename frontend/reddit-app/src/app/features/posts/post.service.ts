@@ -1,7 +1,8 @@
-import {HttpClient, HttpParams} from '@angular/common/http';
+import {HttpClient, HttpContext, HttpParams} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
 import {Observable} from 'rxjs';
 import {environment} from '../../../environments/environment';
+import {SILENT_ERRORS} from '../../core/interceptors/error.interceptor';
 import {CreatePostRequest, PostPageResponse, PostResponse} from '../../shared/models/post.model';
 
 @Injectable({providedIn: 'root'})
@@ -55,8 +56,12 @@ export class PostService {
     return this.http.post<void>(`${environment.apiBaseUrl}/posts/${postId}/image`, formData);
   }
 
-  getPostImageUrl(postId: number): string {
-    return `${environment.apiBaseUrl}/posts/${postId}/image`;
+
+  getPostImage(postId: number): Observable<Blob> {
+    return this.http.get(`${environment.apiBaseUrl}/posts/${postId}/image`, {
+      responseType: 'blob',
+      context: new HttpContext().set(SILENT_ERRORS, true),
+    });
   }
 
   getMyPosts(): Observable<PostResponse[]> {
