@@ -28,6 +28,9 @@ rules:
   - apiGroups: ["networking.k8s.io"]
     resources: ["ingresses"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   # PostgreSQL cluster run by the CloudNativePG operator (chart template postgres-cluster.yaml)
   - apiGroups: ["postgresql.cnpg.io"]
     resources: ["clusters"]
