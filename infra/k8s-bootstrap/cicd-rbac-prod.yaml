@@ -30,6 +30,10 @@ rules:
   - apiGroups: ["networking.k8s.io"]
     resources: ["ingresses"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # PostgreSQL cluster run by the CloudNativePG operator (chart template postgres-cluster.yaml)
+  - apiGroups: ["postgresql.cnpg.io"]
+    resources: ["clusters"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   # Read only: `helm --wait` decides if a Deployment or StatefulSet is ready from its ReplicaSets and Pods
   - apiGroups: [""]
     resources: ["pods"]
