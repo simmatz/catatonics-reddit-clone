@@ -79,4 +79,108 @@ The Kubernetes state before the failed deployment and after the automatic rollba
 
 The original working Pods remained in place, and the failed Pod was removed automatically.
 
+## Graceful Shutdown Implementation
+
+Both the backend and frontend use a Kubernetes RollingUpdate strategy with `maxSurge: 1` and `maxUnavailable: 0`. New Pods must become ready before existing Pods are terminated.
+
+The graceful shutdown configuration is as follows:
+
+| Configuration | Backend | Frontend |
+|---|---|---|
+| Replicas | 2 | 2 |
+| maxSurge | 1 | 1 |
+| maxUnavailable | 0 | 0 |
+| preStop delay | 10 seconds | 5 seconds |
+| Termination grace period | 45 seconds | 30 seconds |
+| Shutdown mechanism | Spring Boot graceful shutdown | `nginx -s quit` |
+
+The backend uses `server.shutdown: graceful` with a shutdown phase timeout of 20 seconds. Scheduled tasks are also configured to await termination for up to 10 seconds.
+
+The preStop delays allow time for traffic to be redirected away from terminating Pods. Spring Boot then allows active HTTP requests to complete, while Nginx uses its graceful quit command.
+
+## Controlled Rolling Updates
+
+An optional `ROLLOUT_TOKEN` CI/CD variable was introduced in the Helm repository to enable controlled rolling updates in staging without changing application image versions.
+
+The token is added as an annotation to the backend and frontend Pod templates. Changing its value triggers a rolling update of both Deployments.
+
+The deployment script preserves the existing token during subsequent staging deployments unless a new value is provided. This prevents unnecessary Pod replacements.
+
+The variable is only processed for staging deployments.
+
+## Test 3 – Rolling Update Under Continuous Traffic
+
+- Date: 11 December 2026
+- Environment: `ns-catatonics-staging`
+- Pipeline: [#98588](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26-helm/-/pipelines/98588)
+- Commit: `369c814f`
+- Pipeline duration: 1 minute and 55 seconds
+- Result: Passed
+
+The pipeline was manually triggered with the following variable:
+
+`ROLLOUT_TOKEN=graceful-shutdown-test-1`
+
+A PowerShell script continuously sent HTTP GET requests to the following staging endpoints before, during and after the deployment:
+
+- Backend: `/api/v1/posts`
+- Frontend: `/`
+
+HTTP status codes, timestamps and response times were recorded in a CSV file. Kubernetes Pod states and backend application logs were monitored throughout the deployment.
+
+### HTTP Test Results
+
+The test ran from 03:24:22 to 03:31:52 (UTC+2), covering approximately 7 minutes and 30 seconds.
+
+| Metric | Backend | Frontend |
+|---|---:|---:|
+| Total requests | 367 | 366 |
+| Successful requests | 367 | 366 |
+| Failed requests | 0 | 0 |
+| Success rate | 100% | 100% |
+| Average response time | 106.06 ms | 92.32 ms |
+| Minimum response time | 82.10 ms | 67.60 ms |
+| Maximum response time | 901.92 ms | 204.11 ms |
+
+All 733 recorded HTTP requests returned status code 200. No failed requests were observed during the test.
+
+### Graceful Shutdown Verification
+
+Both original backend Pods produced the following log messages during termination:
+
+```
+Commencing graceful shutdown. Waiting for active requests to complete
+Graceful shutdown complete
+```
+
+The logs also confirmed that database connection pools were closed:
+
+```
+HikariPool-1 - Shutdown initiated...
+HikariPool-1 - Shutdown completed.
+```
+
+Both original frontend Pods reached the Completed state during termination.
+
+The original backend Pods briefly displayed the Error state during termination. However, application logs confirmed successful graceful shutdown and database connection pool closure for both Pods. Their exact container exit codes were not captured.
+
+### Deployment Verification
+
+Helm revision 26 was successfully deployed. Both backend Pods and both frontend Pods were replaced during the rolling update.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Ready Pods | 10/10 | 10/10 |
+| Backend ready replicas | 2/2 | 2/2 |
+| Frontend ready replicas | 2/2 | 2/2 |
+| Keycloak ready replicas | 2/2 | 2/2 |
+| RabbitMQ ready replicas | 1/1 | 1/1 |
+| Pod restarts | 0 | 0 |
+
+Manifest validation and staging deployment completed successfully. Production was not deployed as part of this test.
+
+The test demonstrated a successful rolling update without observed HTTP request failures and confirmed graceful shutdown of both backend instances.
+
+This was a continuous-traffic availability test rather than a high-load stress test. It does not guarantee uninterrupted availability under all workloads. Individual in-flight requests and Nginx shutdown logs were not separately verified.
+
 Production was not affected by the test. Continuous HTTP availability was not measured during the rollback test. Helm rollback restores chart-managed resources but does not reverse database migrations or changes to externally managed Secrets.
