@@ -4,6 +4,7 @@
 [Stages at a glance](#stages-at-a-glance)<br>
 [Secrets](#secrets)<br>
 [Automatic deployment end to end](#automatic-deployment-end-to-end)<br>
+[Manifest Validation](#manifest-validation)<br>
 [Kubernetes Deployment Stage](#kubernetes-deployment-stage)<br>
 [Reddit-api pipeline](#reddit-api-pipeline)<br>
 [Frontend pipeline](#frontend-pipeline)<br>
@@ -105,8 +106,24 @@ so found values are not printed to the log either.
    If a new Pod does not become ready, the job fails and the old Pod keeps running. Details: [deployment.md](deployment.md#how-it-works).
 6. The `staging` environment is shown in GitLab under Operate -> Environments.
 
-There is no automatic rollback. To deploy again with the same images (for example after a cancelled deploy), run a new pipeline on `main` of `catdevops26-helm`: Build -> Pipelines -> Run pipeline.
+Automatic rollback is enabled using Helm's `--rollback-on-failure` option. If an upgrade fails, Helm restores the previous successful release and the deployment job remains failed. See [Safe Deployments](safe-deployments.md) for implementation details and test evidence.
+
+To deploy again with the currently running images, run a new pipeline on `main` of `catdevops26-helm` without overriding the image tags.
+
 A manually started pipeline of this repository also works, but there all `changes:` rules count as matched, so every child pipeline runs and new images are built.
+
+## Manifest Validation
+
+Before deployment, the `validate:manifests` job in `catdevops26-helm` validates the Helm chart for both staging and production.
+
+The validation includes:
+
+- `helm lint` to check the Helm chart.
+- `helm template` to render Kubernetes manifests using environment-specific values.
+- `kubeconform` to validate the rendered Kubernetes manifests against resource schemas.
+- `pluto` to detect deprecated Kubernetes API versions.
+
+Manifest validation must succeed before deployment can proceed. Runtime failures, such as unavailable container images or failed readiness checks, are handled by Helm's automatic rollback mechanism.
 
 ## Kubernetes Deployment Stage
 
