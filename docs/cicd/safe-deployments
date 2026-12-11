@@ -1,0 +1,82 @@
+# Safe Deployments – Automatic Rollback
+
+## Environments and Deployment Process
+
+The differences between staging and production and the process of promoting changes to production are described in [Deployment](deployment.md).
+
+The CI/CD pipeline and manifest validation process are described in [Pipeline](pipeline.md).
+
+## Implementation
+
+Automatic rollback was enabled in [`scripts/deploy.sh`](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26-helm/-/blob/main/scripts/deploy.sh) in the Helm repository by adding the `--rollback-on-failure` flag to the Helm upgrade command.
+
+The deployment uses the following options:
+
+```bash
+--wait --timeout 10m \
+--rollback-on-failure \
+```
+
+If an upgrade fails, Helm restores the previous successful release and returns a non-zero exit code, causing the GitLab CI/CD job to fail.
+
+Both staging and production use the same deployment script.
+
+## Test 1 – Successful Deployment
+
+- Environment: `ns-catatonics-staging`
+- Pipeline: [#98578](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26-helm/-/pipelines/98578)
+- Commit: `0063be9d`
+- Result: Passed
+
+Manifest validation and staging deployment completed successfully. Helm revision 21 was deployed, all 10 Pods were ready, and all Deployments had their expected number of ready replicas.
+
+## Test 2 – Failed Deployment and Automatic Rollback
+
+- Environment: `ns-catatonics-staging`
+- Pipeline: [#98579](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26-helm/-/pipelines/98579)
+- Deployment job: [#343692](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26-helm/-/jobs/343692)
+- Helm version: v4.3.1
+- Result: Failed, as expected
+
+A pipeline was manually triggered with the variable `API_TAG=rollback-test-nonexistent`. No invalid configuration was committed to the repository.
+
+Manifest validation passed, but the new API Pod entered `ErrImagePull` and `ImagePullBackOff` states. After the 10-minute timeout, Helm automatically rolled back the release.
+
+The deployment job failed with exit code 1 after 10 minutes and 19 seconds. The production deployment was skipped.
+
+The job log confirmed the rollback:
+
+```text
+Error: UPGRADE FAILED: release reddit failed, and has been rolled back due to rollback-on-failure being set
+```
+
+```text
+ERROR: Job failed: command terminated with exit code 1
+```
+
+## Verification
+
+Helm release history confirmed the following revisions:
+
+| Revision | Status | Description |
+|---|---|---|
+| 21 | Superseded | Upgrade complete |
+| 22 | Failed | API Deployment not ready |
+| 23 | Deployed | Rollback to 21 |
+
+The Kubernetes state before the failed deployment and after the automatic rollback was compared:
+
+| Metric | Before | After |
+|---|---|---|
+| API image tag | `44dcf466` | `44dcf466` |
+| Frontend image tag | `35a3ba24` | `35a3ba24` |
+| Ready Pods | 10/10 | 10/10 |
+| API ready replicas | 2/2 | 2/2 |
+| Frontend ready replicas | 2/2 | 2/2 |
+| Keycloak ready replicas | 2/2 | 2/2 |
+| RabbitMQ ready replicas | 1/1 | 1/1 |
+| Pod restarts | 0 | 0 |
+
+The original working Pods remained in place, and the failed Pod was removed automatically.
+
+Production was not affected by the test. Continuous HTTP availability was not measured during the rollback test. Helm rollback restores chart-managed resources but does not reverse database migrations or changes to externally managed Secrets.
