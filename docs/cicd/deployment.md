@@ -61,9 +61,11 @@ This repository builds the images, that one deploys them. On `main`, when `backe
 4. In `catdevops26-helm` the job `deploy:staging` logs in to the cluster with the kubeconfig from `KUBECONFIG_B64`
    (ServiceAccount `cicd-serviceaccount`, rights in `infra/k8s-bootstrap/cicd-rbac.yaml`), creates the Secret `reddit-secrets`
    from its CI variables and runs `helm upgrade --install reddit` with `values-staging.yaml`.
-5. `--wait` waits until all Deployments and StatefulSets are ready. If they are not ready within 10 minutes, the job fails.
-   Kubernetes keeps the old Pod running until the new one is ready, so a broken version does not replace a working one.
+5. `--wait` waits until the deployed resources are ready, with a timeout of 10 minutes.
+   If an upgrade fails, `--rollback-on-failure` automatically restores the previous successful Helm release and the deployment job fails.
+   The API rolling update strategy keeps existing ready Pods running while new Pods become ready.
    After success the job saves the deployed tags in the artifact `deployed.env`.
+   See [Safe Deployments](safe-deployments.md) for rollback test evidence.
 6. Production: the job `deploy:prod` of the same `catdevops26-helm` pipeline is started by hand (play button).
    It can start only after `deploy:staging` succeeded and takes `API_TAG` and `APP_TAG` from its `deployed.env`,
    so production gets the same commit-SHA images that were tested in staging. Images are never built again for production.
@@ -109,5 +111,5 @@ or the quota has to be raised. Memory and storage have room.
 |---------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
 | `deploy:staging` fails with `context deadline exceeded` | `kubectl get pods` and `kubectl get events --sort-by=.lastTimestamp`, then the table in [kubernetes.md](kubernetes.md#troubleshooting) |
 | `deploy:staging` fails with `Forbidden`                 | the Role in `infra/k8s-bootstrap/cicd-rbac.yaml` does not allow that resource (production: `cicd-rbac-prod.yaml`)                      |
-| A cancelled or failed deploy was not repeated           | Retry `deploy:staging` in `catdevops26-helm`, or run a new pipeline on its `main` (keeps the image tags that run now)                  |
+| A cancelled or failed deploy | Check `helm history` and Pod readiness. Failed upgrades trigger automatic rollback. Investigate the failure before starting a new pipeline on `main` of `catdevops26-helm`. |
 | Keycloak realm change is not applied                    | The realm is imported only into an empty database, see [kubernetes.md](kubernetes.md#storage)                                          |
