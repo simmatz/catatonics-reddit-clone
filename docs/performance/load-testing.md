@@ -153,9 +153,17 @@ These observations are inputs to resource sizing, not final production resource 
 
 ![Container CPU usage](evidence/staging-cpu.png)
 
+Additional screenshot showing the Silo pod in the legend:
+
+![Container CPU usage - Silo](evidence/staging-cpu-silo.png)
+
 ### Container memory usage
 
 ![Container memory usage](evidence/staging-memory.png)
+
+Additional screenshot showing the Silo pod in the legend:
+
+![Container memory usage - Silo](evidence/stagig-memory-silo.png)
 
 ### Backend CPU throttling
 
