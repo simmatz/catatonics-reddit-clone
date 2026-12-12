@@ -285,16 +285,17 @@ Keycloak imports the realm only into an empty database, so otherwise it keeps th
 
 ## Resources and quota
 
-The namespace has the quota `managed-quota`: `limits.cpu` 2, `limits.memory` 6Gi, `requests.storage` 20Gi (our PVCs use 4Gi).
+The namespace has the quota `managed-quota`: `limits.cpu` 4, `limits.memory` 8Gi, `requests.storage` 20Gi (our PVCs use 4Gi).
 
 - Every container must have `requests` and `limits` for CPU and memory, otherwise its pods are not created (`FailedCreate`).
-- The CPU limits add up to 1500m. 500m stay free on purpose: when a Deployment is updated, the new pod starts before the old one stops,
-  and both have to fit into the quota for a moment.
+- The CPU limits add up to 2700m and the memory limits to 6Gi, so 1300m CPU and 2Gi memory are free.
+  That room is needed when a Deployment is updated: the new pod starts before the old one stops, and both have to fit into the quota for a moment.
 
 Current usage:
 
 ```bash
-kubectl describe resourcequota managed-quota
+kubectl -n ns-catatonics-prod describe resourcequota
+kubectl -n ns-catatonics-staging describe resourcequota
 ```
 
 ## Troubleshooting
