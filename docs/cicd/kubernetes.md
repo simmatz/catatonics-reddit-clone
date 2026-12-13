@@ -285,11 +285,19 @@ Keycloak imports the realm only into an empty database, so otherwise it keeps th
 
 ## Resources and quota
 
-The namespace has the quota `managed-quota`: `limits.cpu` 4, `limits.memory` 8Gi, `requests.storage` 20Gi (our PVCs use 4Gi).
+The namespace has the quota `managed-quota`: `limits.cpu` 4, `limits.memory` 8Gi, `requests.cpu` 4, `requests.memory` 8Gi,
+`requests.storage` 20Gi (our PVCs use 4Gi).
 
 - Every container must have `requests` and `limits` for CPU and memory, otherwise its pods are not created (`FailedCreate`).
-- The CPU limits add up to 2700m and the memory limits to 6Gi, so 1300m CPU and 2Gi memory are free.
-  That room is needed when a Deployment is updated: the new pod starts before the old one stops, and both have to fit into the quota for a moment.
+  The quota counts `limits.cpu`, so CPU limits cannot be left out.
+- The values were sized from a staging load test.
+- With 2 replicas of `reddit-api`, `reddit-app`, Keycloak and PostgreSQL, the CPU limits add up to 2500m and the memory limits
+  to 5504Mi, so 1500m CPU and 2688Mi memory are free. The requests add up to 390m CPU and 2720Mi memory, far below the quota.
+- That room is needed when a Deployment is updated: the new pod starts before the old one stops, and both have to fit into
+  the quota for a moment.
+- If `reddit-api` scales up to 5 replicas, a rolling update needs room for a sixth pod: the limits then add up to
+  3900m CPU and 8064Mi memory, which still fits, with only 128Mi of memory to spare. Do not update Keycloak at the same
+  time as the API is at its maximum.
 
 Current usage:
 
