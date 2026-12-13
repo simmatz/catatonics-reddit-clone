@@ -89,6 +89,7 @@ catdevops26/
 |   ├── architecture/                # Detailed overview over the applications Architecture
 |   ├── cicd/                        # Manual of the CI/CD pipeline, job overview, architecture, ...
 |   ├── development/                 # General development topics like guidelines, testing, setup
+|   ├── performance/                 # Load testing results and resource measurements
 |   └── project/                     # organisational documentation about scope, requirements, progess, problems and solutions
 ├── frontend/
 │   └── reddit-app/                  # Angular SPA (Angular CLI project)
@@ -98,6 +99,7 @@ catdevops26/
 │   ├── keycloak/                    # realm/client import config for local development
 │   ├── postgres/                    # database init script (roles and schema)
 │   └── scripts/                     # CI helper scripts (image tag lookup)
+├── loadtest/                        # k6 load testing scripts and execution guide
 ├── .editorconfig                    # one root config for the whole monorepo, per-filetype sections
 ├── .env.example                     # template for secrets - copy to .env and fill in
 ├── .gitlab-ci.yml                   # root pipeline: triggers a child pipeline per changed folder (see docs/cicd)
@@ -149,3 +151,9 @@ npm start
 
 finally open the app by opening http://localhost:4200/ in your browser
 
+## Load testing
+
+Application performance and deployment reliability are tested using k6.
+
+- [Load testing scripts and execution guide](loadtest/README.md)
+- [Load testing results and resource measurements](docs/performance/load-testing.md)
