@@ -21,7 +21,7 @@ A simplified linear CPU extrapolation gives:
 22.5 × (400 / 78.2) ≈ 115 backend RPS per replica
 ```
 
-Based on this calculation, the estimated CPU saturation point is approximately 115 backend RPS per replica. This is a theoretical estimate rather than a measured breaking point.
+Based on this calculation, the estimated CPU saturation point is approximately 115 backend RPS per replica. This is a theoretical estimate rather than a measured breaking point. This extrapolation assumes that the observed peak CPU usage is representative of the highest tested load and that CPU usage scales approximately linearly with throughput.
 
 The actual breaking point could occur earlier due to CPU throttling, database connection pool saturation, object storage latency or increased request concurrency.
 
@@ -105,7 +105,7 @@ All six slow requests completed during the same second, at 16:10:43 EET on 12 De
 
 Grafana measurements around the latency spike showed:
 
-- Backend CPU usage increased but remained below the configured CPU limit.
+- Sampled backend CPU usage increased but remained below the configured CPU limit.
 - Backend CPU throttling reached 1.02% and 3.11% for the two replicas in the selected monitoring window.
 - Memory usage remained stable.
 - No pod restarts occurred.
