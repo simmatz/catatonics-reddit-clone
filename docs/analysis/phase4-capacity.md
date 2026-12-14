@@ -25,7 +25,11 @@ Based on this calculation, the estimated CPU saturation point is approximately 1
 
 The actual breaking point could occur earlier due to CPU throttling, database connection pool saturation, object storage latency or increased request concurrency.
 
-CPU capacity is a potential per-replica constraint, while PostgreSQL and Silo represent shared dependencies that may limit horizontal scaling.
+Based on the linear extrapolation, CPU saturation is the predicted first per-replica resource constraint for the tested workload. However, the observed CPU throttling indicates that short-lived CPU contention may occur before the average CPU usage reaches the configured limit.
+
+PostgreSQL and Silo represent shared dependencies that may become bottlenecks before the predicted CPU saturation point is reached.
+
+The prediction applies to the resource configuration used during the staging test. Backend resource limits were subsequently reduced, so the estimate should not be directly applied to the updated production configuration.
 
 This prediction was developed retrospectively using the initial staging test measurements. It was not established before the test.
 
@@ -151,17 +155,75 @@ No production spike results are available yet.
 
 ## Deployment under load
 
-**Status: Pending**
+**Status: Tested – zero-failure objective not achieved**
 
-A constant arrival-rate test will be executed against production while a deployment involving actual pod replacement is performed through GitLab CI/CD.
+The production deployment-under-load test was conducted on 14 December 2026 using k6 and a constant arrival-rate executor.
 
-The planned workload is 10 RPS for four minutes.
+The test ran from 08:50:52 to 08:54:53 (UTC+2), with a target arrival rate of 10 RPS.
 
-The objective is to complete the deployment without failed requests while maintaining acceptable latency.
+A production deployment involving actual pod replacement was triggered through GitLab CI/CD while the load test was running.
 
-The final analysis will report request failures, latency, rollout duration and the reason for any observed failures.
+### Results
 
-No production deployment-under-load results are available yet.
+| Metric | Result |
+|---|---:|
+| Test duration | 4m 1.2s |
+| Total HTTP requests | 2402 |
+| Workload iterations | 2401 |
+| Failed HTTP requests | 31 (1.29%) |
+| Server errors | 31 (1.29%) |
+| Average latency | 45.48 ms |
+| p95 latency | 100.52 ms |
+| p99 latency | 199.19 ms |
+| Maximum latency | 1.4 s |
+| Requests exceeding 500 ms | 7 (0.29%) |
+| Dropped iterations | 0 |
+| k6 exit code | 99 |
+| Production deployment | Passed |
+
+The latency thresholds passed, but the zero-failed-request objective was not achieved.
+
+The production deployment eventually completed successfully. However, the full rollout extended beyond the four-minute test window, meaning that the test did not measure the entire deployment under continuous load.
+
+### Failure analysis
+
+During the rollout, one backend pod restarted four times and one Keycloak pod restarted twice.
+
+Previous container logs confirmed refused connections to the PostgreSQL read-write service:
+
+`cluster-postgresql-rw:5432`
+
+The backend failed during Liquibase initialization, while Keycloak failed to establish a JDBC connection.
+
+PostgreSQL connectivity failures are therefore a confirmed cause of application startup failures and a likely contributor to the observed HTTP errors.
+
+The available evidence does not establish the individual cause of all 31 failed requests.
+
+Kubernetes events also identified a temporary namespace memory quota restriction during the creation of an additional Keycloak replica.
+
+At the time of the failed creation attempt, 7296 MiB of the 8192 MiB memory limit quota was allocated. The additional Keycloak pod required 1024 MiB, exceeding the remaining quota by 128 MiB.
+
+This delayed replica creation until sufficient quota became available.
+
+### SLO impact
+
+The observed workload server error rate was approximately 1.29%, compared with the availability error allowance of 0.1%.
+
+The test error rate was therefore approximately 12.9 times the allowed SLO error rate.
+
+The proportion of slow workload requests was approximately 0.29%, below the latency error allowance of 5%.
+
+These figures describe the short test window and do not represent the percentage of the seven-day error budget consumed. The production SLI also has a different measurement scope from the k6 workload.
+
+### Recovery
+
+The production deployment completed successfully, and all ten production pods were Running and Ready during the final validation.
+
+Both PostgreSQL instances returned to a healthy state.
+
+Chaos Mesh was active during the test, limiting the ability to isolate deployment-related effects from concurrent infrastructure disruptions.
+
+Detailed results and supporting evidence are available in [Load testing](../performance/load-testing.md).
 
 ## Capacity estimate for twice the tested load
 
@@ -190,7 +252,78 @@ The actual limiting component cannot be confirmed without further testing and tr
 
 A 100 RPS workload has not been tested because it exceeds the course load testing limit.
 
-These estimates should be revisited after resource configuration changes and autoscaling measurements.
+### Updated production resource configuration
+
+**Status: Verified configuration, predicted capacity**
+
+Following the resource configuration changes deployed on 14 December 2026, each backend replica uses:
+
+| Resource | Request | Limit |
+|---|---:|---:|
+| CPU | 50m | 350m |
+| Memory | 448 MiB | 640 MiB |
+
+Applying the same simplified CPU extrapolation to the updated CPU limit gives:
+
+22.5 × (350 / 78.2) ≈ 101 backend RPS per replica.
+
+This is an updated theoretical CPU saturation estimate based on measurements from the earlier staging configuration. It has not been validated through a new capacity test.
+
+### Namespace resource quota
+
+**Status: Verified quota usage, predicted scaling capacity**
+
+The production namespace resource quota was inspected after the deployment and recovery.
+
+| Resource | Current usage | Hard limit | Remaining quota |
+|---|---:|---:|---:|
+| CPU limits | 2500m | 4000m | 1500m |
+| Memory limits | 5504 MiB | 8192 MiB | 2688 MiB |
+| CPU requests | 390m | 4000m | 3610m |
+| Memory requests | 2720 MiB | 8192 MiB | 5472 MiB |
+| Storage requests | 4 GiB | 20 GiB | 16 GiB |
+
+The current deployment contains two backend replicas.
+
+Assuming that all other components retain their existing resource allocations, the following backend scaling configurations can be estimated:
+
+| Backend replicas | Total namespace CPU limits | Total namespace memory limits | Within quota |
+|---:|---:|---:|---|
+| 2 | 2500m | 5504 MiB | Yes |
+| 3 | 2850m | 6144 MiB | Yes |
+| 4 | 3200m | 6784 MiB | Yes |
+| 5 | 3550m | 7424 MiB | Yes |
+| 6 | 3900m | 8064 MiB | Yes |
+| 7 | 4250m | 8704 MiB | No |
+
+The conservative estimate of four backend replicas for a hypothetical 100 RPS workload fits within the current namespace quota.
+
+A maximum autoscaling configuration of five backend replicas would also fit within the quota.
+
+With five backend replicas running, one additional backend surge replica could theoretically be created during a rolling update. However, this would leave only 100m of CPU limit quota and 128 MiB of memory limit quota available.
+
+Simultaneous rolling updates of other components could therefore exceed the namespace quota.
+
+The production deployment already demonstrated this type of temporary quota restriction when creating an additional Keycloak replica.
+
+The quota calculation establishes resource allocation feasibility only. It does not guarantee sufficient physical node capacity, successful scheduling or application throughput.
+
+The estimated replica requirements and scaling behaviour must be validated through autoscaling measurements.
+
+## Supporting evidence
+
+- [Load testing methodology and results](../performance/load-testing.md)
+- [Staging stepped load test output](../performance/evidence/staging-stepped-output.txt)
+- [Staging CPU usage](../performance/evidence/staging-cpu.png)
+- [Staging memory usage](../performance/evidence/staging-memory.png)
+- [Staging CPU throttling](../performance/evidence/staging-throttling.png)
+- [Production deployment-under-load output](../performance/evidence/production-steady-output.txt)
+- [Production pod rollout observations](../performance/evidence/production-rollout-pods.txt)
+- [Production validation and failure investigation](../performance/evidence/production-validation.txt)
+- [Production Grafana dashboard 1](../performance/evidence/production-dashboard-1.png)
+- [Production Grafana dashboard 2](../performance/evidence/production-dashboard-2.png)
+- [Production Grafana dashboard 3](../performance/evidence/production-dashboard-3.png)
+- [Pod spreading and disruption budgets](../cicd/disruption-budgets.md)
 
 ## Limitations
 
@@ -201,4 +334,7 @@ These estimates should be revisited after resource configuration changes and aut
 - Infrastructure metrics were sampled and may not capture short-lived resource spikes.
 - No sustained saturation point was reached within the permitted load range.
 - The breaking point and doubled-load capacity estimates depend on simplified scaling assumptions.
-- Production autoscaling, deployment under load and trace-based bottleneck confirmation remain pending.
+- The production deployment-under-load test did not cover the complete rollout and did not achieve the zero-failure objective.
+- The updated backend resource configuration has not been validated through a new stepped capacity test.
+- Namespace quota calculations do not establish actual node capacity or application throughput.
+- Production autoscaling measurements and trace-based bottleneck confirmation remain pending.
