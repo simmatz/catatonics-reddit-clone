@@ -1,0 +1,223 @@
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> kubectl get pods -n ns-catatonics-prod -o wide
+NAME                               READY   STATUS    RESTARTS        AGE     IP            NODE          NOMINATED NODE   READINESS GATES
+cluster-postgresql-1               1/1     Running   0               5m30s   10.0.11.95    do-worker10   <none>           <none>
+cluster-postgresql-2               1/1     Running   0               9m1s    10.0.13.109   do-worker11   <none>           <none>
+rabbitmq-5955d8c945-sjqlf          1/1     Running   0               9m3s    10.0.10.230   do-worker9    <none>           <none>
+reddit-api-6b557d5947-dklpd        1/1     Running   0               9m3s    10.0.2.37     do-master3    <none>           <none>
+reddit-api-6b557d5947-plmlx        1/1     Running   4 (6m19s ago)   8m3s    10.0.5.86     do-worker4    <none>           <none>
+reddit-app-56d9d94fdf-cghcd        1/1     Running   0               30s     10.0.14.186   do-worker12   <none>           <none>
+reddit-app-56d9d94fdf-gkzh7        1/1     Running   0               9m3s    10.0.13.65    do-worker11   <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   1/1     Running   2 (6m35s ago)   9m3s    10.0.3.141    do-worker1    <none>           <none>
+reddit-keycloak-76987b5d9f-f4sz2   1/1     Running   0               4m50s   10.0.4.107    do-worker3    <none>           <none>
+silo-0                             1/1     Running   0               9m3s    10.0.10.200   do-worker9    <none>           <none>
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> kubectl get deployments -n ns-catatonics-prod
+NAME              READY   UP-TO-DATE   AVAILABLE   AGE
+rabbitmq          1/1     1            1           3d10h
+reddit-api        2/2     2            2           5d12h
+reddit-app        2/2     2            2           5d12h
+reddit-keycloak   2/2     2            2           5d12h
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> kubectl get cluster -n ns-catatonics-prod
+NAME                 AGE     INSTANCES   READY   STATUS                     PRIMARY
+cluster-postgresql   3d13h   2           2       Cluster in healthy state   cluster-postgresql-1
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> kubectl get pdb -n ns-catatonics-prod
+NAME                         MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+cluster-postgresql-primary   1               N/A               0                     3d13h
+reddit-api                   N/A             1                 1                     3d10h
+reddit-app                   N/A             1                 1                     3d10h
+reddit-keycloak              N/A             1                 1                     3d10h
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> 
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> kubectl get deployment reddit-keycloak -n ns-catatonics-prod -o jsonpath='{.spec.template.spec.topologySpreadConstraints}'                                     
+[{"labelSelector":{"matchLabels":{"app":"reddit-keycloak"}},"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"ScheduleAnyway"}]
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> Write-Host ""
+
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> 
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> kubectl get deployment reddit-api -n ns-catatonics-prod -o jsonpath='{.spec.template.spec.containers[*].resources}'                                            
+{"limits":{"cpu":"350m","memory":"640Mi"},"requests":{"cpu":"50m","memory":"448Mi"}}
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> Write-Host ""
+
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> 
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> kubectl logs reddit-api-6b557d5947-plmlx -n ns-catatonics-prod --previous --tail=60                                                                            
+        at org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext.refresh(ServletWebServerApplicationContext.java:143) ~[spring-boot-web-server-4.1.1.jar!/:4.1.1]
+        at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:756) ~[spring-boot-4.1.1.jar!/:4.1.1]
+        at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:445) ~[spring-boot-4.1.1.jar!/:4.1.1]
+        at org.springframework.boot.SpringApplication.run(SpringApplication.java:321) ~[spring-boot-4.1.1.jar!/:4.1.1]
+        at org.springframework.boot.SpringApplication.run(SpringApplication.java:1365) ~[spring-boot-4.1.1.jar!/:4.1.1]
+        at org.springframework.boot.SpringApplication.run(SpringApplication.java:1354) ~[spring-boot-4.1.1.jar!/:4.1.1]
+        at devops.cs.ut.ee.RedditApiApplication.main(RedditApiApplication.java:12) ~[!/:0.0.1-SNAPSHOT]
+        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Unknown Source) ~[na:na]
+        at java.base/java.lang.reflect.Method.invoke(Unknown Source) ~[na:na]
+        at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:106) ~[app.jar:0.0.1-SNAPSHOT]
+        at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:64) ~[app.jar:0.0.1-SNAPSHOT]
+        at org.springframework.boot.loader.launch.JarLauncher.main(JarLauncher.java:40) ~[app.jar:0.0.1-SNAPSHOT]
+Caused by: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'liquibase' defined in class path resource [org/springframework/boot/liquibase/autoconfigure/LiquibaseAutoConfiguration$LiquibaseConfiguration.class]: liquibase.exception.DatabaseException: org.postgresql.util.PSQLException: Connection to cluster-postgresql-rw:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1815) ~[spring-beans-7.0.9.jar!/:7.0.9]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:603) ~[spring-beans-7.0.9.jar!/:7.0.9]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:525) ~[spring-beans-7.0.9.jar!/:7.0.9]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:333) ~[spring-beans-7.0.9.jar!/:7.0.9]
+        at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:371) ~[spring-beans-7.0.9.jar!/:7.0.9]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:331) ~[spring-beans-7.0.9.jar!/:7.0.9]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:196) ~[spring-beans-7.0.9.jar!/:7.0.9]
+        at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:309) ~[spring-beans-7.0.9.jar!/:7.0.9]
+        ... 15 common frames omitted
+Caused by: liquibase.exception.LiquibaseException: liquibase.exception.DatabaseException: org.postgresql.util.PSQLException: Connection to cluster-postgresql-rw:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.
+        at liquibase.integration.spring.SpringLiquibase.afterPropertiesSet(SpringLiquibase.java:289) ~[liquibase-core-5.0.3.jar!/:na]
+        at org.springframework.boot.liquibase.autoconfigure.DataSourceClosingSpringLiquibase.afterPropertiesSet(DataSourceClosingSpringLiquibase.java:46) ~[spring-boot-liquibase-4.1.1.jar!/:4.1.1]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.invokeInitMethods(AbstractAutowireCapableBeanFactory.java:1862) ~[spring-beans-7.0.9.jar!/:7.0.9]
+        at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1811) ~[spring-beans-7.0.9.jar!/:7.0.9]
+        ... 22 common frames omitted
+Caused by: liquibase.exception.DatabaseException: org.postgresql.util.PSQLException: Connection to cluster-postgresql-rw:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.
+        at liquibase.integration.spring.SpringLiquibase.lambda$afterPropertiesSet$0(SpringLiquibase.java:281) ~[liquibase-core-5.0.3.jar!/:na]
+        at liquibase.Scope.lambda$child$0(Scope.java:243) ~[liquibase-core-5.0.3.jar!/:na]
+        at liquibase.Scope.child(Scope.java:252) ~[liquibase-core-5.0.3.jar!/:na]
+        at liquibase.Scope.child(Scope.java:242) ~[liquibase-core-5.0.3.jar!/:na]
+        at liquibase.Scope.child(Scope.java:221) ~[liquibase-core-5.0.3.jar!/:na]
+        at liquibase.integration.spring.SpringLiquibase.afterPropertiesSet(SpringLiquibase.java:272) ~[liquibase-core-5.0.3.jar!/:na]
+        ... 25 common frames omitted
+Caused by: org.postgresql.util.PSQLException: Connection to cluster-postgresql-rw:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.
+        at org.postgresql.core.v3.ConnectionFactoryImpl.openConnectionImpl(ConnectionFactoryImpl.java:427) ~[postgresql-42.7.13.jar!/:42.7.13]
+        at org.postgresql.core.ConnectionFactory.openConnection(ConnectionFactory.java:52) ~[postgresql-42.7.13.jar!/:42.7.13]
+        at org.postgresql.jdbc.PgConnection.<init>(PgConnection.java:295) ~[postgresql-42.7.13.jar!/:42.7.13]
+        at org.postgresql.Driver.makeConnection(Driver.java:437) ~[postgresql-42.7.13.jar!/:42.7.13]
+        at org.postgresql.Driver.connect(Driver.java:305) ~[postgresql-42.7.13.jar!/:42.7.13]
+        at org.springframework.jdbc.datasource.SimpleDriverDataSource.getConnectionFromDriver(SimpleDriverDataSource.java:143) ~[spring-jdbc-7.0.9.jar!/:7.0.9]
+        at org.springframework.jdbc.datasource.AbstractDriverBasedDataSource.getConnectionFromDriver(AbstractDriverBasedDataSource.java:193) ~[spring-jdbc-7.0.9.jar!/:7.0.9]
+        at org.springframework.jdbc.datasource.AbstractDriverBasedDataSource.getConnection(AbstractDriverBasedDataSource.java:157) ~[spring-jdbc-7.0.9.jar!/:7.0.9]
+        at liquibase.integration.spring.SpringLiquibase.lambda$afterPropertiesSet$0(SpringLiquibase.java:276) ~[liquibase-core-5.0.3.jar!/:na]
+        ... 30 common frames omitted
+Caused by: java.net.ConnectException: Connection refused (connect failed)
+        at java.base/sun.nio.ch.Net.pollConnect(Native Method) ~[na:na]
+        at java.base/sun.nio.ch.Net.pollConnectNow(Unknown Source) ~[na:na]
+        at java.base/sun.nio.ch.NioSocketImpl.timedFinishConnect(Unknown Source) ~[na:na]
+        at java.base/sun.nio.ch.NioSocketImpl.connect(Unknown Source) ~[na:na]
+        at java.base/java.net.SocksSocketImpl.connect(Unknown Source) ~[na:na]
+        at java.base/java.net.Socket.connect(Unknown Source) ~[na:na]
+        at org.postgresql.core.PGStream.createSocket(PGStream.java:270) ~[postgresql-42.7.13.jar!/:42.7.13]
+        at org.postgresql.core.PGStream.<init>(PGStream.java:131) ~[postgresql-42.7.13.jar!/:42.7.13]
+        at org.postgresql.core.v3.ConnectionFactoryImpl.tryConnect(ConnectionFactoryImpl.java:221) ~[postgresql-42.7.13.jar!/:42.7.13]
+        at org.postgresql.core.v3.ConnectionFactoryImpl.openConnectionImpl(ConnectionFactoryImpl.java:367) ~[postgresql-42.7.13.jar!/:42.7.13]
+        ... 38 common frames omitted
+
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> 
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> kubectl logs reddit-keycloak-76987b5d9f-7msxj -n ns-catatonics-prod --previous --tail=60                                                                       
+2026-12-14 06:53:54,618 INFO  [io.quarkus] (main) Installed features: [agroal, cdi, hibernate-orm, jdbc-postgresql, keycloak, narayana-jta, opentelemetry, rest, rest-jackson, smallrye-context-propagation, smallrye-health, vertx]
+2026-12-14 06:53:55,318 WARN  [org.keycloak.connections.jpa.PostgreSQLAsyncCommitIntegrator] (executor-thread-1) Failed to detect Aurora/logical replication status; disabling asynchronous commit optimization: org.postgresql.util.PSQLException: Connection to cluster-postgresql-rw:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.
+        at org.postgresql.core.v3.ConnectionFactoryImpl.openConnectionImpl(ConnectionFactoryImpl.java:427)
+        at org.postgresql.core.ConnectionFactory.openConnection(ConnectionFactory.java:52)
+        at org.postgresql.jdbc.PgConnection.<init>(PgConnection.java:295)
+        at org.postgresql.Driver.makeConnection(Driver.java:437)
+        at org.postgresql.Driver.connect(Driver.java:305)
+        at io.agroal.pool.ConnectionFactory.createConnection(ConnectionFactory.java:226)
+        at io.agroal.pool.ConnectionPool.createAndPoolConnection(ConnectionPool.java:663)
+        at io.agroal.pool.ConnectionPool.handlerFromSharedCache(ConnectionPool.java:378)
+        at io.agroal.pool.ConnectionPool.internalGetConnection(ConnectionPool.java:319)
+        at io.agroal.pool.ConnectionPool.getConnection(ConnectionPool.java:292)
+        at io.agroal.pool.DataSource.getConnection(DataSource.java:86)
+        at io.quarkus.hibernate.orm.runtime.customized.QuarkusConnectionProvider.getConnection(QuarkusConnectionProvider.java:27)
+        at org.hibernate.engine.jdbc.env.internal.JdbcEnvironmentInitiator$ConnectionProviderJdbcConnectionAccess.obtainConnection(JdbcEnvironmentInitiator.java:508)
+        at org.keycloak.connections.jpa.PostgreSQLAsyncCommitIntegrator.isAuroraWithLogicalReplication(PostgreSQLAsyncCommitIntegrator.java:72)
+        at org.keycloak.connections.jpa.PostgreSQLAsyncCommitIntegrator.isEnabled(PostgreSQLAsyncCommitIntegrator.java:42)
+        at org.keycloak.connections.jpa.AsyncCommitIntegrator.registerListeners(AsyncCommitIntegrator.java:101)
+        at org.keycloak.quarkus.runtime.storage.database.jpa.QuarkusJpaConnectionProviderFactory.postInit(QuarkusJpaConnectionProviderFactory.java:108)
+        at org.keycloak.services.DefaultKeycloakSessionFactory.initializeProviders(DefaultKeycloakSessionFactory.java:140)
+        at org.keycloak.services.DefaultKeycloakSessionFactory.initializeProviders(DefaultKeycloakSessionFactory.java:137)
+        at org.keycloak.services.DefaultKeycloakSessionFactory.initializeProviders(DefaultKeycloakSessionFactory.java:137)
+        at org.keycloak.services.DefaultKeycloakSessionFactory.initProviderFactories(DefaultKeycloakSessionFactory.java:114)
+        at org.keycloak.services.DefaultKeycloakSessionFactory.initProviderFactories(DefaultKeycloakSessionFactory.java:98)
+        at org.keycloak.services.DefaultKeycloakSessionFactory.init(DefaultKeycloakSessionFactory.java:92)
+        at org.keycloak.services.resources.KeycloakApplication.runBootstrap(KeycloakApplication.java:88)
+        at org.keycloak.services.resources.KeycloakApplication.startup(KeycloakApplication.java:82)
+        at org.keycloak.quarkus.runtime.integration.jaxrs.QuarkusKeycloakApplication.lambda$onStartupEvent$1(QuarkusKeycloakApplication.java:83)
+        at java.base/java.util.concurrent.CompletableFuture$AsyncRun.run(CompletableFuture.java:1804)
+        at io.smallrye.context.impl.wrappers.SlowContextualRunnable.run(SlowContextualRunnable.java:19)
+        at io.quarkus.vertx.core.runtime.VertxCoreRecorder$15.runWith(VertxCoreRecorder.java:700)
+        at org.jboss.threads.EnhancedQueueExecutor$Task.doRunWith(EnhancedQueueExecutor.java:2651)
+        at org.jboss.threads.EnhancedQueueExecutor$Task.run(EnhancedQueueExecutor.java:2630)
+        at org.jboss.threads.EnhancedQueueExecutor.runThreadBody(EnhancedQueueExecutor.java:1622)
+        at org.jboss.threads.EnhancedQueueExecutor$ThreadBody.run(EnhancedQueueExecutor.java:1589)
+        at org.jboss.threads.DelegatingRunnable.run(DelegatingRunnable.java:11)
+        at org.jboss.threads.ThreadLocalResettingRunnable.run(ThreadLocalResettingRunnable.java:11)
+        at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+        at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: java.net.ConnectException: Connection refused (connect failed)
+        at java.base/sun.nio.ch.Net.pollConnect(Native Method)
+        at java.base/sun.nio.ch.Net.pollConnectNow(Net.java:694)
+        at java.base/sun.nio.ch.NioSocketImpl.timedFinishConnect(NioSocketImpl.java:542)
+        at java.base/sun.nio.ch.NioSocketImpl.connect(NioSocketImpl.java:592)
+        at java.base/java.net.SocksSocketImpl.connect(SocksSocketImpl.java:351)
+        at java.base/java.net.Socket.connect(Socket.java:751)
+        at org.postgresql.core.PGStream.createSocket(PGStream.java:270)
+        at org.postgresql.core.PGStream.<init>(PGStream.java:131)
+        at org.postgresql.core.v3.ConnectionFactoryImpl.tryConnect(ConnectionFactoryImpl.java:221)
+        at org.postgresql.core.v3.ConnectionFactoryImpl.openConnectionImpl(ConnectionFactoryImpl.java:367)
+        ... 36 more
+
+2026-12-14 06:53:55,318 WARN  [org.keycloak.connections.jpa.PostgreSQLAsyncCommitIntegrator] (executor-thread-1) Asynchronous commit optimization disabled: Aurora PostgreSQL with logical replication detected. Aurora may not deliver async-committed transactions to logical decoding consumers.
+2026-12-14 06:53:56,321 ERROR [org.keycloak.quarkus.runtime.cli.ExecutionExceptionHandler] (executor-thread-1) ERROR: Failed to start server in (production) mode
+2026-12-14 06:53:56,322 ERROR [org.keycloak.quarkus.runtime.cli.ExecutionExceptionHandler] (executor-thread-1) ERROR: Failed to obtain JDBC connection
+2026-12-14 06:53:56,322 ERROR [org.keycloak.quarkus.runtime.cli.ExecutionExceptionHandler] (executor-thread-1) ERROR: Connection to cluster-postgresql-rw:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.
+2026-12-14 06:53:56,322 ERROR [org.keycloak.quarkus.runtime.cli.ExecutionExceptionHandler] (executor-thread-1) ERROR: Connection refused (connect failed)
+2026-12-14 06:53:56,322 ERROR [org.keycloak.quarkus.runtime.cli.ExecutionExceptionHandler] (executor-thread-1) For more details run the same command passing the '--verbose' option. Also you can use '--help' to see the details about the usage of the particular command.
+2026-12-14 06:53:57,332 INFO  [com.arjuna.ats.jbossatx] (main) ARJUNA032014: Stopping transaction recovery manager
+2026-12-14 06:53:57,341 INFO  [io.quarkus] (main) Keycloak stopped in 1.019s
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> 
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> kubectl get events -n ns-catatonics-prod --sort-by=.lastTimestamp | Select-Object -Last 60                                                                     
+5m34s       Normal    NoPods                   poddisruptionbudget/cluster-postgresql-primary     No matching pods found
+5m32s       Normal    Created                  pod/reddit-api-6b557d5947-plmlx                    Container created
+5m32s       Normal    Started                  pod/reddit-api-6b557d5947-plmlx                    Container started
+5m32s       Normal    Pulled                   pod/reddit-api-6b557d5947-plmlx                    Container image "registry.gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26/reddit-api:44dcf466" already present on machine and can be accessed by the pod
+5m28s       Normal    Created                  pod/cluster-postgresql-1                           Container created
+5m28s       Normal    Started                  pod/cluster-postgresql-1                           Container started
+5m28s       Normal    Pulled                   pod/cluster-postgresql-1                           Container image "ghcr.io/cloudnative-pg/cloudnative-pg:1.22.1" already present on machine and can be accessed by the pod
+5m27s       Normal    Pulled                   pod/cluster-postgresql-1                           Container image "ghcr.io/cloudnative-pg/postgresql:16.16-system-bookworm" already present on machine and can be accessed by the pod
+5m27s       Normal    Created                  pod/cluster-postgresql-1                           Container created
+5m27s       Normal    Started                  pod/cluster-postgresql-1                           Container started
+5m26s       Warning   Unhealthy                pod/reddit-keycloak-76987b5d9f-7msxj               Startup probe failed: Get "http://10.0.3.141:9000/auth/health/started": dial tcp 10.0.3.141:9000: connect: connection refused
+5m23s       Warning   Unhealthy                pod/reddit-api-6b557d5947-dklpd                    Readiness probe failed: Get "http://10.0.2.37:8081/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+5m18s       Warning   Unhealthy                pod/reddit-api-94978dc69-7gkt5                     Readiness probe failed: Get "http://10.0.14.235:8081/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+5m5s        Warning   Unhealthy                pod/reddit-keycloak-76987b5d9f-7msxj               Readiness probe failed: HTTP probe failed with statuscode: 503
+4m56s       Warning   Unhealthy                pod/reddit-api-6b557d5947-plmlx                    Startup probe failed: Get "http://10.0.5.86:8081/healthz": dial tcp 10.0.5.86:8081: connect: connection refused
+4m55s       Warning   FailedCreate             replicaset/reddit-keycloak-76987b5d9f              Error creating: pods "reddit-keycloak-76987b5d9f-k9rxx" is forbidden: exceeded quota: managed-quota, requested: limits.memory=1Gi, used: limits.memory=7296Mi, limited: limits.memory=8Gi
+4m55s       Warning   FailedCreate             replicaset/reddit-keycloak-76987b5d9f              Error creating: pods "reddit-keycloak-76987b5d9f-cnctr" is forbidden: exceeded quota: managed-quota, requested: limits.memory=1Gi, used: limits.memory=7296Mi, limited: limits.memory=8Gi
+4m55s       Normal    ScalingReplicaSet        deployment/reddit-keycloak                         Scaled up replica set reddit-keycloak-76987b5d9f from 1 to 2
+4m55s       Normal    SuccessfulDelete         replicaset/reddit-keycloak-67c48b674c              Deleted pod: reddit-keycloak-67c48b674c-zh859
+4m55s       Normal    ScalingReplicaSet        deployment/reddit-keycloak                         Scaled down replica set reddit-keycloak-67c48b674c from 2 to 1
+4m55s       Warning   FailedCreate             replicaset/reddit-keycloak-76987b5d9f              Error creating: pods "reddit-keycloak-76987b5d9f-7sqgn" is forbidden: exceeded quota: managed-quota, requested: limits.memory=1Gi, used: limits.memory=7296Mi, limited: limits.memory=8Gi
+4m55s       Warning   FailedCreate             replicaset/reddit-keycloak-76987b5d9f              Error creating: pods "reddit-keycloak-76987b5d9f-whz2p" is forbidden: exceeded quota: managed-quota, requested: limits.memory=1Gi, used: limits.memory=7296Mi, limited: limits.memory=8Gi
+4m55s       Warning   FailedCreate             replicaset/reddit-keycloak-76987b5d9f              Error creating: pods "reddit-keycloak-76987b5d9f-zcz8d" is forbidden: exceeded quota: managed-quota, requested: limits.memory=1Gi, used: limits.memory=7296Mi, limited: limits.memory=8Gi
+4m55s       Warning   FailedCreate             replicaset/reddit-keycloak-76987b5d9f              Error creating: pods "reddit-keycloak-76987b5d9f-lnxzj" is forbidden: exceeded quota: managed-quota, requested: limits.memory=1Gi, used: limits.memory=7296Mi, limited: limits.memory=8Gi
+4m55s       Warning   FailedCreate             replicaset/reddit-keycloak-76987b5d9f              Error creating: pods "reddit-keycloak-76987b5d9f-qd766" is forbidden: exceeded quota: managed-quota, requested: limits.memory=1Gi, used: limits.memory=7296Mi, limited: limits.memory=8Gi
+4m55s       Normal    Killing                  pod/reddit-keycloak-67c48b674c-zh859               Stopping container keycloak
+4m54s       Warning   FailedCreate             replicaset/reddit-keycloak-76987b5d9f              Error creating: pods "reddit-keycloak-76987b5d9f-mtkjh" is forbidden: exceeded quota: managed-quota, requested: limits.memory=1Gi, used: limits.memory=7296Mi, limited: limits.memory=8Gi
+4m54s       Warning   FailedCreate             replicaset/reddit-keycloak-76987b5d9f              Error creating: pods "reddit-keycloak-76987b5d9f-dxksb" is forbidden: exceeded quota: managed-quota, requested: limits.memory=1Gi, used: limits.memory=7296Mi, limited: limits.memory=8Gi
+4m53s       Normal    SuccessfulCreate         replicaset/reddit-keycloak-76987b5d9f              Created pod: reddit-keycloak-76987b5d9f-f4sz2
+4m52s       Normal    Created                  pod/reddit-keycloak-76987b5d9f-f4sz2               Container created
+4m52s       Normal    Started                  pod/reddit-keycloak-76987b5d9f-f4sz2               Container started
+4m52s       Normal    Pulled                   pod/reddit-keycloak-76987b5d9f-f4sz2               Container image "quay.io/keycloak/keycloak:26.8" already present on machine and can be accessed by the pod
+4m36s       Normal    SuccessfulDelete         replicaset/reddit-api-94978dc69                    Deleted pod: reddit-api-94978dc69-7gkt5
+4m36s       Normal    Killing                  pod/reddit-api-94978dc69-7gkt5                     Stopping container reddit-api
+4m36s       Normal    ScalingReplicaSet        deployment/reddit-api                              Scaled down replica set reddit-api-94978dc69 from 1 to 0
+3m42s       Warning   Unhealthy                pod/reddit-keycloak-76987b5d9f-f4sz2               Startup probe failed: Get "http://10.0.4.107:9000/auth/health/started": dial tcp 10.0.4.107:9000: connect: connection refused
+3m31s       Warning   Unhealthy                pod/reddit-keycloak-76987b5d9f-f4sz2               Readiness probe failed: HTTP probe failed with statuscode: 503
+3m21s       Normal    SuccessfulDelete         replicaset/reddit-keycloak-67c48b674c              Deleted pod: reddit-keycloak-67c48b674c-ngd8r
+3m21s       Normal    Killing                  pod/reddit-keycloak-67c48b674c-ngd8r               Stopping container keycloak
+3m21s       Normal    ScalingReplicaSet        deployment/reddit-keycloak                         Scaled down replica set reddit-keycloak-67c48b674c from 1 to 0
+35s         Normal    Updated                  schedule/chaos-pod-kill-ns-catatonics-prod         Successfully update lastScheduleTime of resource
+35s         Normal    Spawned                  schedule/chaos-pod-kill-ns-catatonics-prod         Create new object: chaos-pod-kill-ns-catatonics-prod-9bcbb
+33s         Normal    Updated                  podchaos/chaos-pod-kill-ns-catatonics-prod-9bcbb   Successfully update records of resource
+33s         Normal    Applied                  podchaos/chaos-pod-kill-ns-catatonics-prod-9bcbb   Successfully apply chaos for ns-catatonics-prod/reddit-app-56d9d94fdf-76497
+33s         Normal    FinalizerInited          podchaos/chaos-pod-kill-ns-catatonics-prod-9bcbb   Finalizer has been inited
+33s         Normal    SuccessfulCreate         replicaset/reddit-app-56d9d94fdf                   Created pod: reddit-app-56d9d94fdf-cghcd
+33s         Normal    Updated                  podchaos/chaos-pod-kill-ns-catatonics-prod-9bcbb   Successfully update finalizer of resource
+33s         Normal    Killing                  pod/reddit-app-56d9d94fdf-76497                    Stopping container reddit-app
+33s         Normal    Updated                  podchaos/chaos-pod-kill-ns-catatonics-prod-9bcbb   Successfully update desiredPhase of resource
+32s         Normal    Updated                  podchaos/chaos-pod-kill-ns-catatonics-prod-wwq4h   Successfully update finalizer of resource
+32s         Normal    Recovered                podchaos/chaos-pod-kill-ns-catatonics-prod-wwq4h   Successfully recover chaos for ns-catatonics-prod/reddit-app-69c4ff4647-g4d68
+32s         Normal    Updated                  podchaos/chaos-pod-kill-ns-catatonics-prod-wwq4h   Successfully update records of resource
+32s         Normal    FinalizerInited          podchaos/chaos-pod-kill-ns-catatonics-prod-wwq4h   Finalizer has been removed
+32s         Normal    Updated                  podchaos/chaos-pod-kill-ns-catatonics-prod-wwq4h   Successfully update desiredPhase of resource
+32s         Normal    Created                  pod/reddit-app-56d9d94fdf-cghcd                    Container created
+32s         Normal    Pulled                   pod/reddit-app-56d9d94fdf-cghcd                    Container image "registry.gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26/reddit-app:35a3ba24" already present on machine and can be accessed by the pod
+32s         Normal    Deleted                  podchaos/chaos-pod-kill-ns-catatonics-prod-wwq4h   Experiment has been deleted
+32s         Warning   Unhealthy                pod/reddit-app-56d9d94fdf-76497                    Readiness probe failed: Get "http://10.0.10.136:80/": dial tcp 10.0.10.136:80: connect: connection refused
+31s         Warning   FailedPreStopHook        pod/reddit-app-56d9d94fdf-76497                    PreStopHook failed
+31s         Normal    Started                  pod/reddit-app-56d9d94fdf-cghcd                    Container started

@@ -10,7 +10,7 @@ The configuration is maintained in the Helm repository and shared between stagin
 
 The backend, frontend and Keycloak each have two replicas. PostgreSQL also has two instances managed by CloudNativePG.
 
-The backend and frontend already use topology spread constraints. The same configuration has been added to Keycloak in the `feature/pod-spreading-pdb` branch and is awaiting review and deployment.
+The backend, frontend and Keycloak use topology spread constraints. The Keycloak configuration was introduced in the `feature/pod-spreading-pdb` branch, merged into the main branch and successfully deployed to both staging and production.
 
 ```yaml
 topologySpreadConstraints:
@@ -54,6 +54,8 @@ PostgreSQL has an operator-managed PDB protecting the primary instance.
 | Silo | 1 | No PDB |
 
 RabbitMQ and Silo remain single-replica components. A PDB requiring their only replica to remain available could block voluntary eviction without providing redundancy.
+
+Both staging and production use two PostgreSQL instances. Therefore, the requirement to disable the CloudNativePG PDB for a single-instance staging cluster does not apply.
 
 ## Validation
 
@@ -117,9 +119,44 @@ Rendered manifests were also inspected using `helm template`. Both environments 
 
 ### Post-deployment validation
 
-Pending merge and deployment of the Keycloak topology spread change.
+The Keycloak topology spread configuration was successfully deployed to staging and production and verified on 14 December 2026.
 
-The updated configuration, rollout status, replica readiness, node placement and PDB status will be verified in staging and production after deployment.
+The active configuration was inspected using:
+
+```bash
+kubectl get deployment reddit-keycloak -n ns-catatonics-staging -o jsonpath='{.spec.template.spec.topologySpreadConstraints}'
+kubectl get deployment reddit-keycloak -n ns-catatonics-prod -o jsonpath='{.spec.template.spec.topologySpreadConstraints}'
+```
+
+Both environments confirmed the expected topology spread configuration:
+
+- maxSkew: 1
+- topologyKey: kubernetes.io/hostname
+- whenUnsatisfiable: ScheduleAnyway
+- labelSelector: app=reddit-keycloak
+
+The following replica placement was observed on 14 December 2026:
+
+| Component | Staging nodes | Production nodes |
+|---|---|---|
+| Backend | do-worker9, do-worker12 | do-master3, do-worker4 |
+| Frontend | do-worker7, do-worker11 | do-worker12, do-worker11 |
+| Keycloak | do-worker12, do-worker3 | do-worker1, do-worker3 |
+| PostgreSQL | do-worker4, do-worker10 | do-worker10, do-worker11 |
+
+All replicated components were distributed across distinct nodes in both environments.
+
+The production deployment completed successfully through the GitLab CI/CD pipeline. After deployment, all ten production pods were Running and Ready, and the PostgreSQL cluster reported two healthy instances.
+
+The backend and Keycloak experienced temporary startup failures caused by refused PostgreSQL connections. Both components recovered successfully.
+
+The production rollout also encountered a temporary namespace memory quota restriction when creating an additional Keycloak replica. The rollout continued successfully once sufficient quota became available.
+
+The PDB status remained unchanged in both environments. Each application PDB allowed one voluntary disruption, while the PostgreSQL primary PDB allowed zero.
+
+After the production rollout, Chaos Mesh terminated one frontend pod. Kubernetes created a replacement pod, which reached the Ready state. The user-facing impact of this individual disruption was not measured.
+
+The topology spread configuration and PDB status are verified in both environments.
 
 ## Expected Behaviour During Disruptions
 
@@ -139,4 +176,6 @@ RabbitMQ and Silo remain single points of failure. Their disruption may temporar
 - Cluster-wide node listing is restricted by RBAC. Replica distribution was verified using pod placement information in both namespaces.
 - No manual node drain was performed on the shared course cluster.
 - The observed replica placement and PDB status are verified results. Behaviour during future node failures and maintenance is predicted rather than demonstrated by this validation.
-- The new Keycloak configuration has passed local validation but has not yet been deployed.
+- Namespace resource quotas can temporarily restrict the creation of additional replicas during rolling updates and autoscaling.
+- Replica placement represents a point-in-time observation and may change after subsequent scheduling decisions.
+- The user-facing impact of the observed Chaos Mesh frontend disruption was not measured separately.
