@@ -6,6 +6,12 @@ The staging load tests were executed locally using k6 v2.4.0 against `https://ca
 
 The namespace was `ns-catatonics-staging`. Two backend replicas, two frontend replicas, two PostgreSQL instances, two Keycloak replicas, one RabbitMQ pod and one Silo pod were running. No HPA was configured in staging at the time of the test.
 
+The production deployment-under-load test was executed on 14 December 2026 against `https://catatonics-prod.kubernetes.devops.cs.ut.ee` in the `ns-catatonics-prod` namespace.
+
+Production initially had the same replica counts as staging. No HPA was configured at the time of the test. The deployment included updated resource settings and the Keycloak topology spread configuration.
+
+Chaos Mesh was active in production during the test.
+
 ## Workload
 
 The scripts are located in [`loadtest/`](../../loadtest/). The workload uses read-only HTTP requests, with one request per iteration and redirects disabled. Public post IDs are discovered in setup using one additional feed request.
@@ -181,8 +187,151 @@ The short test does not demonstrate seven-day SLO compliance.
 
 ## Production deployment under load
 
-Pending.
+**Test period:** 2026-12-14 08:50:52–08:54:53 (UTC+2).
 
-The `steady.js` script is configured for a constant arrival rate of 10 iterations/s over four minutes, with a maximum of 50 VUs and zero failed HTTP requests as a threshold.
+### Test configuration
 
-Results will be added after a coordinated production deployment that actually replaces application pods.
+The `steady.js` script uses the `constant-arrival-rate` executor with a target of 10 iterations/s over four minutes, 20 preallocated VUs and a maximum of 50 VUs.
+
+The test was started before triggering the manual production deployment job in GitLab CI/CD. Kubernetes pod transitions were monitored throughout the rollout.
+
+The production test uses stricter availability thresholds than the staging test, requiring zero failed HTTP requests, zero server errors and successful status checks for every workload iteration.
+
+### Test results
+
+| Metric | Result |
+|---|---:|
+| Target arrival rate | 10 iterations/s |
+| HTTP requests | 2,402 |
+| Failed HTTP requests | 31 (1.29%) |
+| Server error rate | 1.29% |
+| Successful status checks | 98.70% |
+| Average latency | 45.48 ms |
+| p95 latency | 100.52 ms |
+| Slow requests (>500 ms) | 0.29% |
+| Dropped iterations | 0 |
+| Exit code | 99 |
+| Production deployment | Passed |
+
+### Threshold evaluation
+
+| Metric | Threshold | Result | Status |
+|---|---|---:|---|
+| http_req_failed | rate == 0 | 1.29% | Failed |
+| server_errors | rate == 0 | 1.29% | Failed |
+| checks | rate == 1 | 98.70% | Failed |
+| http_req_duration | p95 <= 500 ms | 100.52 ms | Passed |
+| slow_requests | rate <= 0.05 | 0.29% | Passed |
+| dropped_iterations | count == 0 | 0 | Passed |
+
+The latency thresholds passed, but the zero-failure deployment objective was not achieved. The test recorded 31 failed HTTP requests while the production rollout was in progress.
+
+The deployment itself completed successfully, although the full rollout extended beyond the original four-minute load test.
+
+### Deployment observations
+
+The production deployment replaced the application pods and updated the backend resource configuration.
+
+The following behaviour was observed:
+
+- One new backend pod restarted four times before becoming Ready.
+- One new Keycloak pod restarted twice before becoming Ready.
+- PostgreSQL temporarily entered a degraded state.
+- HTTP errors increased during the deployment.
+- The production deployment eventually completed successfully.
+- All ten production pods were Running and Ready during the final validation.
+- Both PostgreSQL instances returned to a healthy state.
+
+### Failure investigation
+
+The previous container logs of the affected backend and Keycloak pods were inspected.
+
+Both components reported the following database connection error:
+
+> Connection to cluster-postgresql-rw:5432 refused.
+
+The backend failed during Liquibase initialization, while Keycloak failed to establish a JDBC connection.
+
+These logs confirm that temporary PostgreSQL connectivity failures caused application startup failures during the rollout.
+
+Database unavailability is a likely contributor to the failed HTTP requests observed by k6. However, the available evidence does not establish the individual cause of every failed request.
+
+### Resource quota restriction
+
+Kubernetes events also showed repeated failures to create an additional Keycloak pod because the namespace memory limit quota would have been exceeded.
+
+| Resource | Value |
+|---|---:|
+| Namespace memory limit quota | 8192 MiB |
+| Allocated memory limits at failure | 7296 MiB |
+| Remaining quota | 896 MiB |
+| Additional Keycloak pod memory limit | 1024 MiB |
+| Quota shortfall | 128 MiB |
+
+The rollout continued once sufficient quota became available.
+
+This demonstrates that rolling updates can temporarily encounter namespace resource quota restrictions even when the steady-state deployment fits within the available quota.
+
+The quota measures configured container resource limits rather than actual memory consumption.
+
+### Resource configuration after deployment
+
+The updated backend resource configuration was verified in production:
+
+| Resource | Request | Limit |
+|---|---:|---:|
+| CPU | 50m | 350m |
+| Memory | 448Mi | 640Mi |
+
+The production namespace reported the following resource quota usage after recovery:
+
+| Resource | Used | Hard limit |
+|---|---:|---:|
+| CPU limits | 2500m | 4000m |
+| Memory limits | 5504Mi | 8192Mi |
+| CPU requests | 390m | 4000m |
+| Memory requests | 2720Mi | 8192Mi |
+| Storage requests | 4Gi | 20Gi |
+
+### Chaos Mesh activity
+
+Chaos Mesh remained active during the production deployment.
+
+Kubernetes events confirmed that a frontend pod was terminated by Chaos Mesh after the rollout. A replacement pod was created and became Ready.
+
+The effects of the deployment and concurrent chaos activity cannot be completely separated using the available monitoring evidence.
+
+### Conclusion
+
+The production deployment completed successfully and all components recovered. However, the zero-failed-request objective was not achieved.
+
+Temporary database connectivity failures and namespace resource quota restrictions were identified during the rollout.
+
+Future improvements should focus on database availability during deployments, application startup resilience and sufficient resource quota headroom for rolling updates and autoscaling.
+
+The test does not demonstrate a fully uninterrupted deployment or seven-day SLO compliance.
+
+### Test limitations
+
+- The full production rollout did not finish within the original four-minute load test.
+- A second load test was accidentally initiated after the original run.
+- The original aggregate k6 summary was preserved, but detailed raw metrics may have been overwritten by the second invocation.
+- Grafana observations may include traffic from the second invocation.
+- The cause of each individual failed HTTP request could not be established.
+- The workload does not exercise authenticated sessions or write operations.
+
+### Production Grafana evidence
+
+The following screenshots show production monitoring during and around the deployment-under-load test.
+
+![Production application status and HTTP metrics](evidence/production-dashboard-1.png)
+
+![Production replica readiness and pod restarts](evidence/production-dashboard-2.png)
+
+![Production resource saturation](evidence/production-dashboard-3.png)
+
+### Additional production evidence
+
+- [Original k6 test output](evidence/production-steady-output.txt)
+- [Pod rollout observations](evidence/production-rollout-pods.txt)
+- [Post-deployment validation and failure investigation](evidence/production-validation.txt)
