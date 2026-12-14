@@ -1,0 +1,159 @@
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> $results = "$env:TEMP\catatonics-loadtest"
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> New-Item -ItemType Directory -Force $results | Out-Null
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> 
+PS C:\Users\kertu\IdeaProjects\devops\catdevops26> kubectl get pods -n ns-catatonics-prod -o wide -w |
+>>     Tee-Object -FilePath "$results\prod-rollout-pods.txt"
+NAME                               READY   STATUS    RESTARTS   AGE     IP            NODE          NOMINATED NODE   READINESS GATES
+cluster-postgresql-1               1/1     Running   0          153m    10.0.11.71    do-worker10   <none>           <none>
+cluster-postgresql-2               1/1     Running   0          4m18s   10.0.5.237    do-worker4    <none>           <none>
+rabbitmq-75d6455697-hv6f4          1/1     Running   0          169m    10.0.14.169   do-worker12   <none>           <none>
+reddit-api-94978dc69-7gkt5         1/1     Running   0          4h19m   10.0.14.235   do-worker12   <none>           <none>
+reddit-api-94978dc69-gc2t9         1/1     Running   0          109m    10.0.10.71    do-worker9    <none>           <none>
+reddit-app-69c4ff4647-7zs2d        1/1     Running   0          3h4m    10.0.11.188   do-worker10   <none>           <none>
+reddit-app-69c4ff4647-kvk62        1/1     Running   0          34m     10.0.5.102    do-worker4    <none>           <none>
+reddit-keycloak-67c48b674c-ngd8r   1/1     Running   0          94m     10.0.14.92    do-worker12   <none>           <none>
+reddit-keycloak-67c48b674c-zh859   1/1     Running   0          19m     10.0.4.124    do-worker3    <none>           <none>
+silo-0                             1/1     Running   0          49m     10.0.8.135    do-worker7    <none>           <none>
+rabbitmq-75d6455697-hv6f4          1/1     Terminating   0          171m    10.0.14.169   do-worker12   <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     Pending       0          0s      <none>        <none>        <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     Pending       0          0s      <none>        do-worker1    <none>           <none>
+reddit-api-6b557d5947-dklpd        0/1     Pending       0          0s      <none>        <none>        <none>           <none>
+rabbitmq-75d6455697-hv6f4          1/1     Terminating   0          171m    10.0.14.169   do-worker12   <none>           <none>
+reddit-api-6b557d5947-dklpd        0/1     Pending       0          0s      <none>        do-master3    <none>           <none>
+reddit-app-56d9d94fdf-gkzh7        0/1     Pending       0          0s      <none>        <none>        <none>           <none>
+reddit-app-56d9d94fdf-gkzh7        0/1     Pending       0          0s      <none>        do-worker11   <none>           <none>
+reddit-api-6b557d5947-dklpd        0/1     ContainerCreating   0          0s      <none>        do-master3    <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     ContainerCreating   0          0s      <none>        do-worker1    <none>           <none>
+silo-0                             1/1     Terminating         0          51m     10.0.8.135    do-worker7    <none>           <none>
+reddit-app-56d9d94fdf-gkzh7        0/1     ContainerCreating   0          0s      <none>        do-worker11   <none>           <none>
+silo-0                             1/1     Terminating         0          51m     10.0.8.135    do-worker7    <none>           <none>
+silo-0                             0/1     Completed           0          51m     10.0.8.135    do-worker7    <none>           <none>
+rabbitmq-75d6455697-hv6f4          0/1     Completed           0          171m    10.0.14.169   do-worker12   <none>           <none>
+rabbitmq-5955d8c945-sjqlf          0/1     Pending             0          0s      <none>        <none>        <none>           <none>
+rabbitmq-5955d8c945-sjqlf          0/1     Pending             0          0s      <none>        do-worker9    <none>           <none>
+rabbitmq-5955d8c945-sjqlf          0/1     ContainerCreating   0          0s      <none>        do-worker9    <none>           <none>
+reddit-api-6b557d5947-dklpd        0/1     ContainerCreating   0          0s      <none>        do-master3    <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     ContainerCreating   0          0s      <none>        do-worker1    <none>           <none>
+reddit-api-6b557d5947-dklpd        0/1     Running             0          0s      10.0.2.37     do-master3    <none>           <none>
+silo-0                             0/1     Completed           0          51m     10.0.8.135    do-worker7    <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     Running             0          0s      10.0.3.141    do-worker1    <none>           <none>
+silo-0                             0/1     Completed           0          51m     10.0.8.135    do-worker7    <none>           <none>
+silo-0                             0/1     Pending             0          0s      <none>        <none>        <none>           <none>
+cluster-postgresql-2               1/1     Terminating         0          6m17s   10.0.5.237    do-worker4    <none>           <none>
+silo-0                             0/1     Pending             0          0s      <none>        do-worker9    <none>           <none>
+cluster-postgresql-2               1/1     Terminating         0          6m17s   10.0.5.237    do-worker4    <none>           <none>
+silo-0                             0/1     ContainerCreating   0          0s      <none>        do-worker9    <none>           <none>
+rabbitmq-5955d8c945-sjqlf          0/1     ContainerCreating   0          0s      <none>        do-worker9    <none>           <none>
+rabbitmq-5955d8c945-sjqlf          0/1     Running             0          1s      10.0.10.230   do-worker9    <none>           <none>
+cluster-postgresql-2               0/1     Completed           0          6m18s   10.0.5.237    do-worker4    <none>           <none>
+rabbitmq-75d6455697-hv6f4          0/1     Completed           0          171m    10.0.14.169   do-worker12   <none>           <none>
+rabbitmq-75d6455697-hv6f4          0/1     Completed           0          171m    10.0.14.169   do-worker12   <none>           <none>
+reddit-app-56d9d94fdf-gkzh7        0/1     ContainerCreating   0          1s      <none>        do-worker11   <none>           <none>
+cluster-postgresql-2               0/1     Completed           0          6m18s   10.0.5.237    do-worker4    <none>           <none>
+cluster-postgresql-2               0/1     Completed           0          6m18s   10.0.5.237    do-worker4    <none>           <none>
+reddit-app-56d9d94fdf-gkzh7        0/1     Running             0          2s      10.0.13.65    do-worker11   <none>           <none>
+cluster-postgresql-2               0/1     Pending             0          0s      <none>        <none>        <none>           <none>
+cluster-postgresql-2               0/1     Pending             0          1s      <none>        do-worker11   <none>           <none>
+cluster-postgresql-2               0/1     Init:0/1            0          1s      <none>        do-worker11   <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     Running             0          10s     10.0.3.141    do-worker1    <none>           <none>
+reddit-api-6b557d5947-dklpd        0/1     Running             0          10s     10.0.2.37     do-master3    <none>           <none>
+rabbitmq-5955d8c945-sjqlf          1/1     Running             0          11s     10.0.10.230   do-worker9    <none>           <none>
+rabbitmq-5955d8c945-sjqlf          1/1     Running             0          11s     10.0.10.230   do-worker9    <none>           <none>
+reddit-app-56d9d94fdf-gkzh7        1/1     Running             0          12s     10.0.13.65    do-worker11   <none>           <none>
+reddit-app-56d9d94fdf-gkzh7        1/1     Running             0          12s     10.0.13.65    do-worker11   <none>           <none>
+silo-0                             0/1     ContainerCreating   0          14s     <none>        do-worker9    <none>           <none>
+silo-0                             0/1     Running             0          14s     10.0.10.200   do-worker9    <none>           <none>
+cluster-postgresql-2               0/1     Init:0/1            0          16s     <none>        do-worker11   <none>           <none>
+cluster-postgresql-2               0/1     Init:0/1            0          16s     10.0.13.109   do-worker11   <none>           <none>
+cluster-postgresql-2               0/1     PodInitializing     0          17s     10.0.13.109   do-worker11   <none>           <none>
+cluster-postgresql-2               0/1     Running             0          17s     10.0.13.109   do-worker11   <none>           <none>
+reddit-app-69c4ff4647-kvk62        1/1     Terminating         0          36m     10.0.5.102    do-worker4    <none>           <none>
+reddit-app-56d9d94fdf-76497        0/1     Pending             0          0s      <none>        <none>        <none>           <none>
+reddit-app-56d9d94fdf-76497        0/1     Pending             0          0s      <none>        do-worker9    <none>           <none>
+reddit-app-69c4ff4647-kvk62        1/1     Terminating         0          36m     10.0.5.102    do-worker4    <none>           <none>
+reddit-app-56d9d94fdf-76497        0/1     ContainerCreating   0          0s      <none>        do-worker9    <none>           <none>
+cluster-postgresql-2               0/1     Running             0          20s     10.0.13.109   do-worker11   <none>           <none>
+cluster-postgresql-2               0/1     Running             0          20s     10.0.13.109   do-worker11   <none>           <none>
+reddit-app-56d9d94fdf-76497        0/1     ContainerCreating   0          1s      <none>        do-worker9    <none>           <none>
+reddit-app-56d9d94fdf-76497        0/1     Running             0          1s      10.0.10.136   do-worker9    <none>           <none>
+silo-0                             1/1     Running             0          25s     10.0.10.200   do-worker9    <none>           <none>
+silo-0                             1/1     Running             0          25s     10.0.10.200   do-worker9    <none>           <none>
+reddit-app-69c4ff4647-kvk62        0/1     Completed           0          36m     10.0.5.102    do-worker4    <none>           <none>
+reddit-app-69c4ff4647-kvk62        0/1     Completed           0          36m     10.0.5.102    do-worker4    <none>           <none>
+reddit-app-69c4ff4647-kvk62        0/1     Completed           0          36m     10.0.5.102    do-worker4    <none>           <none>
+cluster-postgresql-2               0/1     Running             0          26s     10.0.13.109   do-worker11   <none>           <none>
+cluster-postgresql-2               1/1     Running             0          26s     10.0.13.109   do-worker11   <none>           <none>
+cluster-postgresql-1               1/1     Terminating         0          156m    10.0.11.71    do-worker10   <none>           <none>
+cluster-postgresql-1               1/1     Terminating         0          156m    10.0.11.71    do-worker10   <none>           <none>
+reddit-app-56d9d94fdf-76497        1/1     Running             0          12s     10.0.10.136   do-worker9    <none>           <none>
+reddit-app-56d9d94fdf-76497        1/1     Running             0          12s     10.0.10.136   do-worker9    <none>           <none>
+reddit-app-69c4ff4647-7zs2d        1/1     Terminating         0          3h7m    10.0.11.188   do-worker10   <none>           <none>
+reddit-app-69c4ff4647-7zs2d        1/1     Terminating         0          3h7m    10.0.11.188   do-worker10   <none>           <none>
+reddit-app-69c4ff4647-7zs2d        0/1     Completed           0          3h7m    10.0.11.188   do-worker10   <none>           <none>
+reddit-app-69c4ff4647-7zs2d        0/1     Completed           0          3h7m    10.0.11.188   do-worker10   <none>           <none>
+reddit-app-69c4ff4647-7zs2d        0/1     Completed           0          3h7m    10.0.11.188   do-worker10   <none>           <none>
+reddit-api-6b557d5947-dklpd        0/1     Running             0          50s     10.0.2.37     do-master3    <none>           <none>
+reddit-api-6b557d5947-dklpd        1/1     Running             0          50s     10.0.2.37     do-master3    <none>           <none>
+cluster-postgresql-1               0/1     Terminating         0          156m    10.0.11.71    do-worker10   <none>           <none>
+reddit-api-94978dc69-gc2t9         1/1     Terminating         0          112m    10.0.10.71    do-worker9    <none>           <none>
+reddit-api-94978dc69-gc2t9         1/1     Terminating         0          112m    10.0.10.71    do-worker9    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Pending             0          0s      <none>        <none>        <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Pending             0          0s      <none>        do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     ContainerCreating   0          0s      <none>        do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     ContainerCreating   0          0s      <none>        do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Running             0          0s      10.0.5.86     do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Running             0          10s     10.0.5.86     do-worker4    <none>           <none>
+reddit-api-94978dc69-gc2t9         0/1     Error               0          112m    10.0.10.71    do-worker9    <none>           <none>
+reddit-api-94978dc69-gc2t9         0/1     Error               0          112m    10.0.10.71    do-worker9    <none>           <none>
+reddit-api-94978dc69-gc2t9         0/1     Error               0          112m    10.0.10.71    do-worker9    <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     Error               0          75s     10.0.3.141    do-worker1    <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     Running             1 (1s ago)   75s     10.0.3.141    do-worker1    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Error               0            19s     10.0.5.86     do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Running             1 (1s ago)   19s     10.0.5.86     do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Error               1 (19s ago)   37s     10.0.5.86     do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     CrashLoopBackOff    1 (4s ago)    40s     10.0.5.86     do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Running             2 (12s ago)   48s     10.0.5.86     do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Error               2 (30s ago)   66s     10.0.5.86     do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     CrashLoopBackOff    2 (5s ago)    70s     10.0.5.86     do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Running             3 (23s ago)   88s     10.0.5.86     do-worker4    <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     Error               1 (74s ago)   2m28s   10.0.3.141    do-worker1    <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     CrashLoopBackOff    1 (2s ago)    2m30s   10.0.3.141    do-worker1    <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     Running             2 (12s ago)   2m40s   10.0.3.141    do-worker1    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Error               3 (40s ago)   105s    10.0.5.86     do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     CrashLoopBackOff    3 (6s ago)    110s    10.0.5.86     do-worker4    <none>           <none>
+cluster-postgresql-1               0/1     Completed           0             159m    10.0.11.71    do-worker10   <none>           <none>
+cluster-postgresql-1               0/1     Completed           0             159m    10.0.11.71    do-worker10   <none>           <none>
+cluster-postgresql-1               0/1     Completed           0             159m    10.0.11.71    do-worker10   <none>           <none>
+cluster-postgresql-1               0/1     Pending             0             0s      <none>        <none>        <none>           <none>
+cluster-postgresql-1               0/1     Pending             0             0s      <none>        do-worker10   <none>           <none>
+cluster-postgresql-1               0/1     Init:0/1            0             0s      <none>        do-worker10   <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Running             4 (50s ago)   2m34s   10.0.5.86     do-worker4    <none>           <none>
+cluster-postgresql-1               0/1     Init:0/1            0             5s      <none>        do-worker10   <none>           <none>
+cluster-postgresql-1               0/1     Init:0/1            0             5s      10.0.11.95    do-worker10   <none>           <none>
+cluster-postgresql-1               0/1     PodInitializing     0             6s      10.0.11.95    do-worker10   <none>           <none>
+cluster-postgresql-1               0/1     Running             0             6s      10.0.11.95    do-worker10   <none>           <none>
+cluster-postgresql-1               0/1     Running             0             8s      10.0.11.95    do-worker10   <none>           <none>
+cluster-postgresql-1               0/1     Running             0             8s      10.0.11.95    do-worker10   <none>           <none>
+cluster-postgresql-1               0/1     Running             0             14s     10.0.11.95    do-worker10   <none>           <none>
+cluster-postgresql-1               1/1     Running             0             15s     10.0.11.95    do-worker10   <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   0/1     Running             2 (83s ago)   3m51s   10.0.3.141    do-worker1    <none>           <none>
+reddit-keycloak-76987b5d9f-7msxj   1/1     Running             2 (103s ago)   4m11s   10.0.3.141    do-worker1    <none>           <none>
+reddit-keycloak-67c48b674c-zh859   1/1     Terminating         0              25m     10.0.4.124    do-worker3    <none>           <none>
+reddit-keycloak-67c48b674c-zh859   1/1     Terminating         0              25m     10.0.4.124    do-worker3    <none>           <none>
+reddit-keycloak-67c48b674c-zh859   0/1     Error               0              25m     10.0.4.124    do-worker3    <none>           <none>
+reddit-keycloak-67c48b674c-zh859   0/1     Error               0              25m     10.0.4.124    do-worker3    <none>           <none>
+reddit-keycloak-67c48b674c-zh859   0/1     Error               0              25m     10.0.4.124    do-worker3    <none>           <none>
+reddit-keycloak-67c48b674c-zh859   0/1     Error               0              25m     10.0.4.124    do-worker3    <none>           <none>
+reddit-keycloak-76987b5d9f-f4sz2   0/1     Pending             0              0s      <none>        <none>        <none>           <none>
+reddit-keycloak-76987b5d9f-f4sz2   0/1     Pending             0              1s      <none>        do-worker3    <none>           <none>
+reddit-keycloak-76987b5d9f-f4sz2   0/1     ContainerCreating   0              1s      <none>        do-worker3    <none>           <none>
+reddit-keycloak-76987b5d9f-f4sz2   0/1     ContainerCreating   0              1s      <none>        do-worker3    <none>           <none>
+reddit-keycloak-76987b5d9f-f4sz2   0/1     Running             0              1s      10.0.4.107    do-worker3    <none>           <none>
+reddit-api-6b557d5947-plmlx        0/1     Running             4 (96s ago)    3m20s   10.0.5.86     do-worker4    <none>           <none>
+reddit-api-6b557d5947-plmlx        1/1     Running             4 (96s ago)    3m20s   10.0.5.86     do-worker4    <none>           <none>
+reddit-keycloak-76987b5d9f-f4sz2   0/1     Running             0              11s     10.0.4.107    do-worker3    <none>           <none>
+reddit-api-94978dc69-7gkt5         1/1     Terminating         0              4h25m   10.0.14.235   do-worker12   <none>           <none>
+reddit-api-94978dc69-7gkt5         1/1     Terminating         0              4h25m   10.0.14.235   do-worker12   <none>           <none>
+reddit-api-94978dc69-7gkt5         0/1     Error               0              4h26m   10.0.14.235   do-worker12   <none>           <none>
+reddit-api-94978dc69-7gkt5         0/1     Error               0              4h26m   10.0.14.235   do-worker12   <none>           <none>
+reddit-api-94978dc69-7gkt5         0/1     Error               0              4h26m   10.0.14.235   do-worker12   <none>           <none>
