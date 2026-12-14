@@ -30,7 +30,7 @@ The shares are probabilities, not measured request counts. If no public post has
 
 The availability SLO is 99.9% non-5xx responses and the latency SLO is 95% of requests completed within 500 ms over seven days.
 
-The load test applies corresponding thresholds to the short test run, with additional checks for unexpected HTTP responses and dropped iterations.
+The staging load tests apply corresponding thresholds to the short test runs, with additional checks for unexpected HTTP responses and dropped iterations. The production deployment-under-load test uses stricter availability thresholds, as described below.
 
 | k6 metric | Threshold |
 |---|---|
@@ -201,15 +201,22 @@ The production test uses stricter availability thresholds than the staging test,
 
 | Metric | Result |
 |---|---:|
+| Actual execution duration | 4m 1.2s |
 | Target arrival rate | 10 iterations/s |
 | HTTP requests | 2,402 |
-| Failed HTTP requests | 31 (1.29%) |
-| Server error rate | 1.29% |
-| Successful status checks | 98.70% |
+| Completed iterations | 2,401 |
+| Failed HTTP requests | 31 / 2,402 (1.29%) |
+| Server errors | 31 / 2,401 (1.29%) |
+| Successful status checks | 2,370 / 2,401 (98.70%) |
 | Average latency | 45.48 ms |
+| Median latency | 31.85 ms |
 | p95 latency | 100.52 ms |
-| Slow requests (>500 ms) | 0.29% |
+| p99 latency | 199.19 ms |
+| Maximum latency | 1.4 s |
+| Slow requests (>500 ms) | 7 / 2,401 (0.29%) |
 | Dropped iterations | 0 |
+| Interrupted iterations | 0 |
+| Peak observed active VUs | 4 |
 | Exit code | 99 |
 | Production deployment | Passed |
 
@@ -323,6 +330,12 @@ The test does not demonstrate a fully uninterrupted deployment or seven-day SLO 
 ### Production Grafana evidence
 
 The following screenshots show production monitoring during and around the deployment-under-load test.
+
+The monitoring window covers approximately 08:43–08:57 (UTC+2), including the baseline, deployment and recovery periods.
+
+The dashboard shows increased HTTP errors, temporary reductions in PostgreSQL readiness and increased backend and Keycloak restart counts. The monitored components subsequently recovered.
+
+Grafana metrics use different aggregation windows and measurement scopes from k6. The screenshots may also include traffic from the second test invocation.
 
 ![Production application status and HTTP metrics](evidence/production-dashboard-1.png)
 
