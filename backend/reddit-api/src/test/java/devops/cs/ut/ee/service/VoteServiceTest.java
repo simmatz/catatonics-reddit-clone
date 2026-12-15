@@ -15,6 +15,12 @@ import devops.cs.ut.ee.exception.EntityNotFoundException;
 import devops.cs.ut.ee.mappers.VoteMapper;
 import devops.cs.ut.ee.repository.PostRepository;
 import devops.cs.ut.ee.repository.VoteRepository;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.data.SpanData;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,15 +44,52 @@ class VoteServiceTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    private InMemorySpanExporter spans;
+
     @BeforeEach
     void setUp() {
+        spans = InMemorySpanExporter.create();
+        var tracerProvider = SdkTracerProvider.builder()
+            .addSpanProcessor(SimpleSpanProcessor.create(spans))
+            .build();
         voteService = new VoteService(
             postRepository,
             voteRepository,
             new VoteMapper(),
             eventPublisher,
-            noop().getMeter("test")
+            noop().getMeter("test"),
+            tracerProvider.get("test")
         );
+    }
+
+    private SpanData onlySpan() {
+        assertEquals(1, spans.getFinishedSpanItems().size());
+        return spans.getFinishedSpanItems().getFirst();
+    }
+
+    @Test
+    void castVoteSpanHasPostDirectionAndResult() {
+        when(postRepository.existsById(1L)).thenReturn(true);
+        when(voteRepository.sumValueByPostId(1L)).thenReturn(1L);
+
+        voteService.upvote(1L, UUID.randomUUID());
+
+        var span = onlySpan();
+        assertEquals("cast-vote", span.getName());
+        assertEquals(1L, span.getAttributes().get(AttributeKey.longKey("post.id")));
+        assertEquals("up", span.getAttributes().get(AttributeKey.stringKey("vote.direction")));
+        assertEquals("added", span.getAttributes().get(AttributeKey.stringKey("vote.result")));
+    }
+
+    @Test
+    void castVoteSpanRecordsTheErrorWhenPostIsMissing() {
+        when(postRepository.existsById(1L)).thenReturn(false);
+
+        assertThrows(EntityNotFoundException.class, () -> voteService.downvote(1L, UUID.randomUUID()));
+
+        var span = onlySpan();
+        assertEquals(StatusCode.ERROR, span.getStatus().getStatusCode());
+        assertEquals("exception", span.getEvents().getFirst().getName());
     }
 
     @Test

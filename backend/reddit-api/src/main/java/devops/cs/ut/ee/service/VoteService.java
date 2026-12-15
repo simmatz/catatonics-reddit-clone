@@ -10,6 +10,9 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.metrics.LongCounter;
 import io.opentelemetry.api.metrics.Meter;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Scope;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -20,19 +23,24 @@ public class VoteService {
 
     private static final short UPVOTE = 1;
     private static final short DOWNVOTE = -1;
+    private static final AttributeKey<Long> POST_ID = AttributeKey.longKey("post.id");
+    private static final AttributeKey<String> VOTE_DIRECTION = AttributeKey.stringKey("vote.direction");
+    private static final AttributeKey<String> VOTE_RESULT = AttributeKey.stringKey("vote.result");
 
     private final PostRepository postRepository;
     private final VoteRepository voteRepository;
     private final VoteMapper voteMapper;
     private final LongCounter votesCounter;
     private final ApplicationEventPublisher eventPublisher;
+    private final Tracer tracer;
 
     public VoteService(
         PostRepository postRepository,
         VoteRepository voteRepository,
         VoteMapper voteMapper,
         ApplicationEventPublisher applicationEventPublisher,
-        Meter meter
+        Meter meter,
+        Tracer tracer
     ) {
         this.postRepository = postRepository;
         this.voteRepository = voteRepository;
@@ -41,6 +49,7 @@ public class VoteService {
             .setDescription("Total number of votes cast")
             .build();
         this.eventPublisher = applicationEventPublisher;
+        this.tracer = tracer;
     }
 
     @Transactional
@@ -58,24 +67,39 @@ public class VoteService {
     }
 
     private VoteCountResponse castVote(Long postId, UUID userId, short value) {
-        if (!postRepository.existsById(postId)) {
-            throw new EntityNotFoundException(String.format("Post %s not found", postId));
+        var direction = (value == UPVOTE) ? "up" : "down";
+        var span = tracer.spanBuilder("cast-vote")
+            .setAttribute(POST_ID, postId)
+            .setAttribute(VOTE_DIRECTION, direction)
+            .startSpan();
+
+        try (Scope ignored = span.makeCurrent()) {
+            if (!postRepository.existsById(postId)) {
+                throw new EntityNotFoundException(String.format("Post %s not found", postId));
+            }
+
+            var existingVote = voteRepository.findByPostIdAndUserId(postId, userId);
+            if (existingVote.isPresent()) {
+                voteRepository.delete(existingVote.get());
+                span.setAttribute(VOTE_RESULT, "removed");
+            } else {
+                voteRepository.upsertVote(postId, userId, value);
+                votesCounter.add(1, Attributes.of(
+                    AttributeKey.stringKey("direction"), direction
+                ));
+                span.setAttribute(VOTE_RESULT, "added");
+            }
+
+            var voteCountResponse = getVoteCount(postId);
+
+            eventPublisher.publishEvent(PostEvent.voted(postId, voteCountResponse.count()));
+            return voteCountResponse;
+        } catch (RuntimeException e) {
+            span.recordException(e);
+            span.setStatus(StatusCode.ERROR, e.getMessage());
+            throw e;
+        } finally {
+            span.end();
         }
-
-        var existingVote = voteRepository.findByPostIdAndUserId(postId, userId);
-        String direction = (value == UPVOTE) ? "up" : "down";
-        if (existingVote.isPresent()) {
-            voteRepository.delete(existingVote.get());
-        } else {
-            voteRepository.upsertVote(postId, userId, value);
-            votesCounter.add(1, Attributes.of(
-                AttributeKey.stringKey("direction"), direction
-            ));
-        }
-
-        var voteCountResponse = getVoteCount(postId);
-
-        eventPublisher.publishEvent(PostEvent.voted(postId, voteCountResponse.count()));
-        return voteCountResponse;
     }
 }

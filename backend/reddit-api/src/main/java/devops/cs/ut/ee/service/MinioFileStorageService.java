@@ -8,6 +8,12 @@ import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Scope;
 import jakarta.annotation.PostConstruct;
 import java.io.InputStream;
 import lombok.RequiredArgsConstructor;
@@ -20,8 +26,13 @@ public class MinioFileStorageService implements FileStorageService {
 
     private static final String CONTENT_TYPE_HEADER = "Content-Type";
     private static final String CONTENT_LENGTH_HEADER = "Content-Length";
+    private static final AttributeKey<String> RPC_SYSTEM = AttributeKey.stringKey("rpc.system");
+    private static final AttributeKey<String> RPC_METHOD = AttributeKey.stringKey("rpc.method");
+    private static final AttributeKey<String> S3_BUCKET = AttributeKey.stringKey("aws.s3.bucket");
+    private static final AttributeKey<String> S3_KEY = AttributeKey.stringKey("aws.s3.key");
 
     private final MinioClient minioClient;
+    private final Tracer tracer;
 
     @Value("${storage.bucket}")
     private String bucket;
@@ -41,13 +52,13 @@ public class MinioFileStorageService implements FileStorageService {
     @Override
     public void upload(String key, InputStream data, long size, String contentType) {
         try {
-            minioClient.putObject(
+            traced("PutObject", key, () -> minioClient.putObject(
                 PutObjectArgs.builder()
                     .bucket(bucket)
                     .object(key)
                     .stream(data, size, -1L)
                     .contentType(contentType)
-                    .build());
+                    .build()));
         } catch (Exception e) {
             throw new StorageException("Failed to upload object: " + key, e);
         }
@@ -56,7 +67,8 @@ public class MinioFileStorageService implements FileStorageService {
     @Override
     public StoredFile download(String key) {
         try {
-            var object = minioClient.getObject(GetObjectArgs.builder().bucket(bucket).object(key).build());
+            var object = traced("GetObject", key,
+                () -> minioClient.getObject(GetObjectArgs.builder().bucket(bucket).object(key).build()));
             var contentType = object.headers().get(CONTENT_TYPE_HEADER);
             var size = Long.parseLong(object.headers().get(CONTENT_LENGTH_HEADER));
 
@@ -69,9 +81,36 @@ public class MinioFileStorageService implements FileStorageService {
     @Override
     public void delete(String key) {
         try {
-            minioClient.removeObject(RemoveObjectArgs.builder().bucket(bucket).object(key).build());
+            traced("DeleteObject", key, () -> {
+                minioClient.removeObject(RemoveObjectArgs.builder().bucket(bucket).object(key).build());
+                return null;
+            });
         } catch (Exception e) {
             throw new StorageException("Failed to delete object: " + key, e);
         }
+    }
+
+    private <T> T traced(String operation, String key, StorageCall<T> call) throws Exception {
+        Span span = tracer.spanBuilder("S3 " + operation)
+            .setSpanKind(SpanKind.CLIENT)
+            .setAttribute(RPC_SYSTEM, "aws-api")
+            .setAttribute(RPC_METHOD, operation)
+            .setAttribute(S3_BUCKET, bucket)
+            .setAttribute(S3_KEY, key)
+            .startSpan();
+        try (Scope ignored = span.makeCurrent()) {
+            return call.run();
+        } catch (Exception e) {
+            span.recordException(e);
+            span.setStatus(StatusCode.ERROR);
+            throw e;
+        } finally {
+            span.end();
+        }
+    }
+
+    @FunctionalInterface
+    private interface StorageCall<T> {
+        T run() throws Exception;
     }
 }
