@@ -39,7 +39,7 @@ public class OpenTelemetryConfig {
                 "otel.traces.exporter", "none",
                 "otel.metrics.exporter", "none",
                 "otel.logs.exporter", "none"))
-            .addSamplerCustomizer((_, _) -> RootClientSpanSampler.parentBased())
+            .addSamplerCustomizer((sampler, configProperties) -> RootClientSpanSampler.parentBased())
             .disableShutdownHook()
             .build()
             .getOpenTelemetrySdk();
