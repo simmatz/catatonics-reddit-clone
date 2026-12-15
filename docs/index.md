@@ -15,6 +15,7 @@
 &emsp;&emsp;[database](./architecture/database.md)<br>
 &emsp;&emsp;[realtime](./architecture/realtime.md)<br>
 &emsp;&emsp;[highAvailability](./architecture/high-availability.md)<br>
+&emsp;&emsp;[tracing](./architecture/tracing.md)<br>
 &emsp;&emsp;[importantFunctions](architecture/important-functions.md)
 
 ### cicd <br>
