@@ -15,38 +15,42 @@ and which Pods receive requests. This page describes the endpoints of `reddit-ap
 
 Implemented in `HealthController`, both are public in `SecurityConfig` (no JWT needed).
 
-| Endpoint   | Checks                                          | Success    | Failure                       | Used by                    |
-|------------|-------------------------------------------------|------------|-------------------------------|----------------------------|
-| `/healthz` | Nothing, only that the application answers      | `200` `ok` | none, the Pod does not answer | startup and liveness probe |
-| `/readyz`  | Database connection (`Connection.isValid`, 1 s) | `200` `ok` | `503` `database not ready`    | readiness probe            |
+| Endpoint   | Checks                                         | Success    | Failure                       | Used by                    |
+|------------|------------------------------------------------|------------|-------------------------------|----------------------------|
+| `/healthz` | Nothing, only that the application answers     | `200` `ok` | none, the Pod does not answer | startup and liveness probe |
+| `/readyz`  | Only that the application is not shutting down | `200` `ok` | `503` `shutting down`         | readiness probe            |
 
 Design decisions:
 
 - **`/healthz` has no dependencies.** If it checked the database, a short database outage would fail the liveness probe of every API Pod
   and all of them would be restarted at once, which cannot fix the database.
-- **`/readyz` checks only the database.** Keycloak and Silo are not checked, so an outage there does not take the API out of the Service.
-  A Pod that is not ready gets no traffic but keeps running, and becomes ready again on its own when the database is back.
+- **`/readyz` checks no dependency, also not the database.** It answers `503` only after the shutdown has started, so a Pod that stops
+  gets no new requests. Until week 13 it also checked the database. With two replicas that share one database, a database outage made
+  every Pod not ready at once: the Service had no endpoint (`503` from Traefik instead of an error from the API) and the API came back
+  only with the next readiness probe, up to 10 s after the database (measured in the failover test of week 13: 9 s).
+  Without the check, requests that need the database fail while it is down and work again as soon as it is back.
+- **Requests do not wait long for the database.** `spring.datasource.hikari.connection-timeout` is 5 s (default 30 s), so during a
+  failover a request fails after at most 5 s instead of hanging.
 - **The endpoints are not reachable from the internet.** The Ingress forwards only `/api/v1` to the API. The probes talk to the Pod directly.
 - The Actuator endpoints (`/actuator/health/*`) still exist, but no probe uses them.
 
 ## Probes of the workloads
 
-| Workload             | Startup                      | Readiness                  | Liveness                |
-|----------------------|------------------------------|----------------------------|-------------------------|
-| `reddit-api`         | `GET /healthz` (up to 300 s) | `GET /readyz`, timeout 3 s | `GET /healthz`          |
-| `reddit-app` (nginx) | none                         | `GET /`                    | `GET /`                 |
-| `reddit-keycloak`    | `GET /auth/health/started`   | `GET /auth/health/ready`   | `GET /auth/health/live` |
-| `reddit-db`          | none                         | `pg_isready`               | `pg_isready`            |
-| `reddit-keycloak-db` | none                         | `pg_isready`               | `pg_isready`            |
-| `silo`               | none                         | `silo healthcheck ready`   | `silo healthcheck live` |
+| Workload             | Startup                      | Readiness                              | Liveness                              |
+|----------------------|------------------------------|----------------------------------------|---------------------------------------|
+| `reddit-api`         | `GET /healthz` (up to 300 s) | `GET /readyz`, timeout 3 s             | `GET /healthz`                        |
+| `reddit-app` (nginx) | none                         | `GET /`                                | `GET /`                               |
+| `reddit-keycloak`    | `GET /auth/health/started`   | `GET /auth/health/ready`               | `GET /auth/health/live`               |
+| `cluster-postgresql` | `GET /healthz` on port 8000  | `GET /readyz` on port 8000             | `GET /healthz` on port 8000           |
+| `silo`               | none                         | `GET /minio/health/ready`, timeout 3 s | `GET /minio/health/live`, timeout 3 s |
 
 Notes:
 
 - The startup probe of `reddit-api` and `reddit-keycloak` allows 30 failures with a period of 10 s. This covers the slow start
   (Liquibase migrations, Keycloak initialisation), and liveness cannot kill the application during that time.
-- PostgreSQL has no separate "alive but not ready" state, so both probes run `pg_isready`. They differ in tolerance:
-  the liveness probe has a longer period and a higher failure threshold, because a restart is more expensive than a pause in traffic.
-- `silo healthcheck live` touches no external system. `ready` additionally checks KMS and etcd if they are configured.
+- The probes of the PostgreSQL Pods are set by the CloudNativePG operator and answered by its instance manager in the Pod.
+- Silo is checked over HTTP. The earlier `silo healthcheck` commands started a new process for every check and sometimes needed more
+  than the 1 s timeout under the CPU limit, which restarted Silo for no reason.
 
 ## How to test
 
@@ -65,27 +69,18 @@ curl -i http://localhost:9911/healthz   # 200 ok
 curl -i http://localhost:9911/readyz    # 200 ok
 ```
 
-### Database outage
+### Database failover
 
-For this test forward to the Pod and not to the Service, because a Pod that is not ready has no Service endpoint:
+The API stays in the Service during a database outage. Delete the primary Pod while requests are running:
 
 ```bash
-kubectl -n ns-catatonics-staging port-forward deployment/reddit-api 9911:8081   # separate terminal
-kubectl -n ns-catatonics-staging get pods -w                                      # separate terminal
-
-kubectl -n ns-catatonics-staging scale statefulset/reddit-db --replicas=0
-curl -i http://localhost:9911/readyz    # 503
-curl -i http://localhost:9911/healthz   # 200
-kubectl -n ns-catatonics-staging get pods
-kubectl -n ns-catatonics-staging get endpoints reddit-api
-
-kubectl -n ns-catatonics-staging scale statefulset/reddit-db --replicas=1
+kubectl -n ns-catatonics-staging get cluster cluster-postgresql                 # PRIMARY column
+kubectl -n ns-catatonics-staging delete pod <primary Pod> --grace-period=0 --force
+kubectl -n ns-catatonics-staging get pods -l app=reddit-api                     # stays 2/2 ready
+kubectl -n ns-catatonics-staging get cluster cluster-postgresql                 # the other instance becomes primary
 ```
 
 Expected result:
 
-1. `/readyz` answers `503`, `/healthz` keeps answering `200`.
-2. `reddit-api` shows `0/1`, its `RESTARTS` value does not change and the Service has no endpoint.
-3. When the database is back, `reddit-api` becomes `1/1` again without manual action.
-
-The database uses an `emptyDir` volume, so scaling it to 0 deletes its data. The schema is created again by Liquibase on the next start of the API.
+1. `reddit-api` stays `1/1`, `RESTARTS` does not change and the Service keeps its endpoints.
+2. Requests that need the database fail after at most 5 s until the operator has promoted the replica, then work again at once.
