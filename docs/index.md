@@ -14,6 +14,7 @@
 &emsp;&emsp;[authentication](./architecture/authentication.md)<br>
 &emsp;&emsp;[database](./architecture/database.md)<br>
 &emsp;&emsp;[realtime](./architecture/realtime.md)<br>
+&emsp;&emsp;[highAvailability](./architecture/high-availability.md)<br>
 &emsp;&emsp;[importantFunctions](architecture/important-functions.md)
 
 ### cicd <br>

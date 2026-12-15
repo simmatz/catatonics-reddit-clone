@@ -2,7 +2,7 @@
 
 ## Choice: PostgreSQL
 
-`reddit-api` stores its data in PostgreSQL 18. Reasons:
+`reddit-api` stores its data in PostgreSQL (16 in the cluster, 18 in local docker-compose). Reasons:
 
 - The data is relational: posts belong to subreddits, votes belong to posts. Foreign keys and unique constraints keep it consistent.
   For example "one vote per user and post" is a unique constraint, so it also holds when two requests arrive at the same time.
@@ -13,7 +13,17 @@
 Not stored in the database:
 
 - **Images** are stored in Silo (S3 compatible). The database has only their metadata.
-- **Users and passwords** are stored by Keycloak in its own Postgres database. Our tables refer to a user only by the Keycloak user id (`UUID`), without a foreign key.
+- **Users and passwords** are stored by Keycloak in its own database `keycloak`. Our tables refer to a user only by the Keycloak user id (`UUID`), without a foreign key.
+
+## Where it runs
+
+In Kubernetes the databases `reddit` and `keycloak` are in one PostgreSQL cluster `cluster-postgresql`, run by the CloudNativePG operator:
+a primary and a synchronous standby on another node. The applications connect to the Service `cluster-postgresql-rw`.
+When the primary is lost, the operator promotes the standby. PostgreSQL 16 is used because the operator of the course cluster (1.22)
+does not support newer versions. Details and test results: [high-availability.md](high-availability.md#database).
+
+The roles and grants below are created once when the cluster is created (`templates/postgres-cluster.yaml` of the Helm chart),
+locally by `infra/postgres/init-roles.sh`. The operator sets the passwords of the roles from Kubernetes Secrets that the deploy job creates.
 
 ## Structure
 

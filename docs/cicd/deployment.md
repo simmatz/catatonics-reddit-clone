@@ -85,31 +85,22 @@ a job gets only the values of its own environment.
 | Variable                                                                                                                                         | Value                                       | Masked |
 |--------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|--------|
 | `KUBECONFIG_B64`                                                                                                                                 | kubeconfig of `cicd-serviceaccount`, base64 | yes    |
-| `KEYCLOAK_ADMIN`, `MINIO_ROOT_USER`                                                                                                              | names                                       | no     |
-| `POSTGRES_PASSWORD`, `REDDIT_MIGRATOR_PASSWORD`, `REDDIT_APP_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `MINIO_ROOT_PASSWORD` | random passwords (`openssl rand -hex 24`)   | yes    |
+| `KEYCLOAK_ADMIN`, `MINIO_ROOT_USER`, `RABBITMQ_USER`                                                                                             | names                                       | no     |
+| `REDDIT_MIGRATOR_PASSWORD`, `REDDIT_APP_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `MINIO_ROOT_PASSWORD`, `RABBITMQ_PASSWORD` | random passwords (`openssl rand -hex 24`)   | yes    |
 
-Do not change the database passwords after the first deploy: Postgres sets them only when the database is created,
-and the database stays on its volume. A changed value breaks the login of `reddit-api` and Keycloak to their databases.
+The CloudNativePG operator sets the passwords of the database roles from the Secrets the deploy job creates from these variables.
+After a change of a database password, restart `reddit-api` and Keycloak: they read the password only when they start
+(see [kubernetes.md](kubernetes.md#storage)).
 
 ## Resources per namespace
 
-ETAIS gives each namespace the same quota: requests and limits 2 CPU and 6Gi memory, 20Gi storage.
-The quota counts the limits of all Pods, also the extra Pod during a rolling update.
-
-| Setup                                                        | CPU limits | Memory limits | Storage |
-|--------------------------------------------------------------|------------|---------------|---------|
-| Now: one replica of everything                               | 1500m      | 3584Mi        | 4Gi     |
-| + 1 Pod during a rolling update of `reddit-api`              | 1900m      | 4352Mi        | 4Gi     |
-| 2× `reddit-api`, 2× `reddit-app`, 2 instances of `reddit-db` | 2200m      | 5120Mi        | 5Gi     |
-
-CPU limits are the bottleneck: for more replicas or autoscaling the CPU limits have to go down (`reddit-api` and Keycloak have 400m each)
-or the quota has to be raised. Memory and storage have room.
+Quota, the limits of all components and the room needed for rolling updates: [kubernetes.md](kubernetes.md#resources-and-quota).
 
 ## Troubleshooting
 
-| Problem                                                 | What to do                                                                                                                             |
-|---------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
-| `deploy:staging` fails with `context deadline exceeded` | `kubectl get pods` and `kubectl get events --sort-by=.lastTimestamp`, then the table in [kubernetes.md](kubernetes.md#troubleshooting) |
-| `deploy:staging` fails with `Forbidden`                 | the Role in `infra/k8s-bootstrap/cicd-rbac.yaml` does not allow that resource (production: `cicd-rbac-prod.yaml`)                      |
-| A cancelled or failed deploy | Check `helm history` and Pod readiness. Failed upgrades trigger automatic rollback. Investigate the failure before starting a new pipeline on `main` of `catdevops26-helm`. |
-| Keycloak realm change is not applied                    | The realm is imported only into an empty database, see [kubernetes.md](kubernetes.md#storage)                                          |
+| Problem                                                 | What to do                                                                                                                                                                  |
+|---------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `deploy:staging` fails with `context deadline exceeded` | `kubectl get pods` and `kubectl get events --sort-by=.lastTimestamp`, then the table in [kubernetes.md](kubernetes.md#troubleshooting)                                      |
+| `deploy:staging` fails with `Forbidden`                 | the Role in `infra/k8s-bootstrap/cicd-rbac.yaml` does not allow that resource (production: `cicd-rbac-prod.yaml`)                                                           |
+| A cancelled or failed deploy                            | Check `helm history` and Pod readiness. Failed upgrades trigger automatic rollback. Investigate the failure before starting a new pipeline on `main` of `catdevops26-helm`. |
+| Keycloak realm change is not applied                    | The realm is imported only into an empty database, see [kubernetes.md](kubernetes.md#storage)                                                                               |
