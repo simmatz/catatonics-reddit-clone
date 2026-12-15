@@ -6,20 +6,24 @@ A new Pod, a crash or a rollout loses nothing, and with several replicas any Pod
 
 **Login session: lives in Keycloak, not in our code.** The Angular app (`keycloak-js`, `check-sso`) keeps the access token only in the browser.
 When the token expires or the page reloads, it asks Keycloak again using the Keycloak session cookie. So the session that matters is the Keycloak session.
-Keycloak runs with one replica (`replicas: 1`) and its database (`reddit-keycloak-db`) has a persistent volume (Longhorn).
+Keycloak runs with two replicas. They form one Infinispan cluster (they find each other through the database, `jdbc-ping`) and share
+their session caches, and Keycloak 26 also stores user sessions in its database (`keycloak` in the PostgreSQL cluster `cluster-postgresql`).
 
-## Where it breaks
+## What happens when something is replaced
 
-**1. Live updates are lost with more than one `reddit-api` replica.**
-The WebSocket messages are sent through an in-memory broker that exists separately in every Pod.
-With two replicas, an event such as a vote or a new post reaches only the browsers connected to the Pod that handled the request.
-All other users do not get the update, and nothing reports an error.
+**1. A `reddit-api` Pod is replaced.** REST requests go to the other replica. The WebSocket connections to the lost Pod close, the
+frontend reconnects after 5 seconds (usually to the other replica) and reloads the post list, so no data is lost, but there are no live
+updates during that gap (tested, [high-availability.md](high-availability.md#tests)).
 
-**2. Keycloak holds the login sessions and runs as a single replica.**
-While the Keycloak Pod restarts, nobody can log in or refresh a token, and a login that is in progress fails.
-Tokens that were already issued keep working until they expire, because the API checks them without calling Keycloak.
-With more than one Keycloak replica, the Pods would also need a shared session cache. Without it, a user whose requests land on different Pods can be logged out or get login errors.
+**2. A Keycloak Pod is replaced.** The other replica serves logins and token refreshes, and it already has the sessions.
+Tested on 2026-12-14: both Keycloak Pods were killed one after the other, the user stayed logged in after a page reload each time.
 
-**3. WebSocket connections are lost whenever a Pod is replaced.**
-On every rollout, crash or node drain, the connections to that Pod are closed and the live updates stop.
-The frontend reconnects after 5 seconds and reloads the post list, so no data is lost, but users see no live updates during that gap.
+**3. Live updates with two `reddit-api` replicas.** Until week 13 every Pod had its own in-memory message broker, so an event reached only
+the browsers on the same Pod. Now RabbitMQ delivers the events to all replicas (tested), see [realtime.md](realtime.md).
+
+**4. The database fails over.** Keycloak and the API cannot read or write until the standby is promoted (tested: 7-30 s).
+Issued tokens keep working, because the API checks them without calling Keycloak or the database. A login started in that time fails
+and has to be repeated (predicted).
+
+**5. The Keycloak data is lost** (database or namespace deleted): all users and sessions are gone, and the realm is imported again with
+new signing keys, so old tokens are rejected (predicted).

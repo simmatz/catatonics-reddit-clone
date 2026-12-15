@@ -5,11 +5,18 @@ Votes and new posts show up for all users without reloading the page.
 ## Technology
 
 - **WebSocket** with the **STOMP** messaging protocol.
-- Backend: `reddit-api` with Spring (`spring-boot-starter-websocket`) and its built-in in-memory message broker.
+- Backend: `reddit-api` with Spring (`spring-boot-starter-websocket`). The messages go through **RabbitMQ** (STOMP plugin), which Spring uses
+  as a *broker relay* (`enableStompBrokerRelay` in `WebsocketConfig`).
 - Frontend: `@stomp/stompjs` in `PostLiveService`.
 - Endpoint: `/api/v1/ws`. It is under `/api/v1`, so it uses the same Traefik route as the REST API and needs no extra configuration.
 
 The WebSocket lives in `reddit-api`: it already knows about every vote and post, and live updates are short-lived broadcasts that need no storage.
+
+Why RabbitMQ: until week 13 the broker was the in-memory broker of Spring, which exists separately in every `reddit-api` Pod.
+With two replicas an event reached only the browsers connected to the replica that handled the request. With the relay every replica
+publishes to RabbitMQ and forwards the subscriptions of its browsers there (tested with two tabs on different replicas,
+see [high-availability.md](high-availability.md#tests)). Locally RabbitMQ runs in `infra/docker-compose.yml`, in the cluster as the
+Deployment `rabbitmq` of the Helm chart.
 
 ## How it works
 
@@ -19,6 +26,8 @@ vote / create post / change post visibility
 VoteService / PostService      saves to the database and publishes a PostEvent (Spring event)
       │
 PostEventBroadcaster           after the transaction is committed: sends it to /topic/posts
+      │
+RabbitMQ                       delivers it to every subscription of /topic/posts, whichever reddit-api replica it came through
       │
 all connected browsers         PostLiveService receives it, the post list reacts
 ```
@@ -68,6 +77,8 @@ Topic: `/topic/posts` (public, everybody can subscribe).
 
 ## Limitations
 
-- The broker is in memory, so it works with one `reddit-api` instance. With several instances a shared external broker (for example RabbitMQ) would be needed.
+- **RabbitMQ runs as one replica.** While it is down (tested: about 15 s), events are not sent. `PostEventBroadcaster` logs a warning
+  instead of failing the request, so the post or vote itself is saved. The replicas and the browsers reconnect on their own.
 - Events are not stored. What a browser misses while it is disconnected, it will not receive later. That is why the frontend reloads the list after it reconnects.
-- Deploying `reddit-api` closes all connections. The client reconnects automatically every 5 seconds.
+- Replacing a `reddit-api` Pod closes the connections of the browsers on it. The client reconnects automatically after 5 seconds,
+  usually to the other replica.
