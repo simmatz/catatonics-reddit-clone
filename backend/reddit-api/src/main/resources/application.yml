@@ -28,12 +28,18 @@ spring:
         await-termination: true
         await-termination-period: 10s
   datasource:
-    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${POSTGRES_DB}
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${POSTGRES_DB}?connectTimeout=3&socketTimeout=6&tcpKeepAlive=true&options=-c%20statement_timeout=4000%20-c%20lock_timeout=2000%20-c%20idle_in_transaction_session_timeout=15000
     username: reddit_app
     password: ${REDDIT_APP_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
-      connection-timeout: 5000
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 3000
+      validation-timeout: 2000
+      keepalive-time: 30000
+  transaction:
+    default-timeout: 12s
   servlet:
     multipart:
       max-file-size: 5MB
