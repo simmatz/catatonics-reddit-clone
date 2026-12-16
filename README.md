@@ -2,8 +2,10 @@
 
 We're building a minimal Reddit-like platform as a set of independently deployable services in a single repository.
 
-The application is accessible via this link: https://catatonics.kubernetes.devops.cs.ut.ee
+The application is accessible via these links:
 
+- production: https://catatonics-prod.kubernetes.devops.cs.ut.ee
+- staging: https://catatonics.kubernetes.devops.cs.ut.ee
 ## Features
 
 - subreddits
@@ -25,7 +27,7 @@ The application is accessible via this link: https://catatonics.kubernetes.devop
 | Build tooling    | Gradle (wrapper committed) for `reddit-api` <br> npm + Angular CLI for `reddit-app`                                                        | 
 | Code quality     | Checkstyle + Google ruleset (4-space) for Java <br> ESLint (`@angular-eslint`) + Prettier for Angular/TS <br> `.editorconfig` at repo root |
 | Testing          | JUnit + Mockito (backend) <br> Vitest                                                                                                      |
-| Observability    | Spring Boot Actuator + Micrometer -> Prometheus -> Grafana <br> Loki for logs <br> OpenTelemetry for tracing                               |
+| Observability    | OpenTelemetry SDK (metrics, traces) -> VictoriaMetrics, VictoriaTraces -> Grafana <br> Loki for logs                                       |
 
 For sturcture we decided on using a **Monorepo** with **separated frontend and backend**.
 We´ll also go with two separate network zones (**public and internal**) and wont use a custom auth/gateway service.

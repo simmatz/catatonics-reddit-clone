@@ -59,8 +59,8 @@ This repository builds the images, that one deploys them. On `main`, when `backe
 3. `deploy:staging` starts the pipeline of `catdevops26-helm` on its `main` branch and passes the tags as `API_TAG` and `APP_TAG`.
    It waits for that pipeline (`strategy: depend`), so a failed deploy makes this pipeline fail too.
 4. In `catdevops26-helm` the job `deploy:staging` logs in to the cluster with the kubeconfig from `KUBECONFIG_B64`
-   (ServiceAccount `cicd-serviceaccount`, rights in `infra/k8s-bootstrap/cicd-rbac.yaml`), creates the Secret `reddit-secrets`
-   from its CI variables and runs `helm upgrade --install reddit` with `values-staging.yaml`.
+   (ServiceAccount `cicd-serviceaccount`, rights in `infra/k8s-bootstrap/cicd-rbac.yaml`), creates the Secrets `reddit-secrets`,
+   `reddit-db-migrator`, `reddit-db-app` and `keycloak-db` from its CI variables and runs `helm upgrade --install reddit` with `values-staging.yaml`.
 5. `--wait` waits until the deployed resources are ready, with a timeout of 10 minutes.
    If an upgrade fails, `--rollback-on-failure` automatically restores the previous successful Helm release and the deployment job fails.
    The API rolling update strategy keeps existing ready Pods running while new Pods become ready.
@@ -70,6 +70,35 @@ This repository builds the images, that one deploys them. On `main`, when `backe
    It can start only after `deploy:staging` succeeded and takes `API_TAG` and `APP_TAG` from its `deployed.env`,
    so production gets the same commit-SHA images that were tested in staging. Images are never built again for production.
    Its kubeconfig belongs to a separate ServiceAccount (`infra/k8s-bootstrap/cicd-rbac-prod.yaml`) with rights only in `ns-catatonics-prod`.
+
+### Why Helm and not Kustomize
+
+- **One chart, two environments.** Staging and production use the same templates. Only the values differ (`values-staging.yaml`, `values-prod.yaml`),
+  for example the host, the environment name in the traces and whether autoscaling is on. The host is needed in many places (Ingress, Keycloak, CORS, realm),
+  with Helm it is one value. With Kustomize we would need a patch for each of them.
+- **Conditions.** The ScaledObject is rendered only when `api.autoscaling.enabled` is true, and then the Deployment has no `replicas` field.
+- **Releases.** Helm waits until the Pods are ready (`--wait`), keeps a release history and rolls back a failed upgrade (`--rollback-on-failure`).
+  Kustomize only renders manifests, so we would have to build this ourselves.
+
+The disadvantage is that templates are harder to read than plain YAML. The job `validate:manifests` therefore renders and checks them for both environments
+([pipeline.md](pipeline.md#manifest-validation)).
+
+How we use it:
+
+| Part of `catdevops26-helm`                              | Purpose                                                             |
+|---------------------------------------------------------|---------------------------------------------------------------------|
+| `reddit/templates/`                                     | templates of all Kubernetes objects                                 |
+| `reddit/values.yaml`                                    | values that are the same in both environments                       |
+| `reddit/values-staging.yaml`, `reddit/values-prod.yaml` | what differs per environment                                        |
+| `reddit/files/realm-reddit-prod.json`                   | Keycloak realm, put into a ConfigMap                                |
+| `scripts/deploy.sh`                                     | creates the Secrets and runs `helm upgrade --install` in the CI job |
+
+The image tags are not in the values files. The pipeline passes them as `API_TAG` and `APP_TAG`.
+To see what would be deployed:
+
+```bash
+helm template reddit reddit -f reddit/values-staging.yaml --set api.image.tag=test --set app.image.tag=test
+```
 
 A change of the chart itself is deployed by the pipeline of `catdevops26-helm` alone, with the image tags that run in the cluster.
 
