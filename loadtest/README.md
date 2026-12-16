@@ -23,23 +23,24 @@ k6 version
 
 ## Scripts
 
-| File | Purpose |
-|---|---|
-| `workload.js` | Shared workload, environment validation and SLO thresholds |
-| `stepped.js` | Stepped load test and smoke test in staging |
-| `steady.js` | Constant load during a production deployment |
+| File             | Purpose                                                        |
+|------------------|----------------------------------------------------------------|
+| `workload.js`    | Shared workload, environment validation and SLO thresholds     |
+| `stepped.js`     | Stepped load test and smoke test in staging                    |
+| `steady.js`      | Constant load during a production deployment                   |
+| `autoscaling.js` | Two load steps in production that make KEDA scale `reddit-api` |
 
 ## Workload
 
 The workload simulates public, read-only user actions:
 
-| Action | Probability |
-|---|---:|
-| Browse feed | 40% |
-| Open post | 25% |
-| View vote count | 15% |
-| Retrieve post image | 10% |
-| Open frontend | 10% |
+| Action              | Probability |
+|---------------------|------------:|
+| Browse feed         |         40% |
+| Open post           |         25% |
+| View vote count     |         15% |
+| Retrieve post image |         10% |
+| Open frontend       |         10% |
 
 Each iteration sends one HTTP request. Public post IDs are
 discovered during setup.
@@ -72,13 +73,13 @@ k6 run loadtest/stepped.js
 The test starts at 5 iterations per second and increases
 the target rate through five stages:
 
-| Stage | Target rate | Duration |
-|---|---:|---:|
-| 1 | 10 iterations/s | 50s |
-| 2 | 20 iterations/s | 50s |
-| 3 | 30 iterations/s | 50s |
-| 4 | 40 iterations/s | 50s |
-| 5 | 50 iterations/s | 50s |
+| Stage |     Target rate | Duration |
+|-------|----------------:|---------:|
+| 1     | 10 iterations/s |      50s |
+| 2     | 20 iterations/s |      50s |
+| 3     | 30 iterations/s |      50s |
+| 4     | 40 iterations/s |      50s |
+| 5     | 50 iterations/s |      50s |
 
 Each stage consists of a five-second ramp and a 45-second hold.
 
@@ -133,13 +134,13 @@ The target is zero failed requests during the deployment.
 
 The tests use thresholds derived from the application SLOs.
 
-| Metric | Threshold |
-|---|---|
-| Server error rate | <= 0.1% |
-| Failed HTTP request rate | <= 0.1% |
-| Requests exceeding 500 ms | <= 5% |
-| p95 request duration | <= 500 ms |
-| Dropped iterations | 0 |
+| Metric                    | Threshold |
+|---------------------------|-----------|
+| Server error rate         | <= 0.1%   |
+| Failed HTTP request rate  | <= 0.1%   |
+| Requests exceeding 500 ms | <= 5%     |
+| p95 request duration      | <= 500 ms |
+| Dropped iterations        | 0         |
 
 The production deployment test additionally requires:
 
@@ -150,6 +151,27 @@ The production deployment test additionally requires:
 k6 returns a non-zero exit code if a configured threshold fails.
 
 These short tests do not establish seven-day SLO compliance.
+
+### Production autoscaling demonstration
+
+Coordinate with the team before starting: only one load test at a time.
+
+```powershell
+k6 run -e BASE_URL=https://catatonics-prod.kubernetes.devops.cs.ut.ee loadtest/autoscaling.js
+```
+
+| Stage |     Target rate |        Duration | Expected `reddit-api` replicas |
+|-------|----------------:|----------------:|-------------------------------:|
+| 1     | 25 iterations/s | 20s ramp + 100s |                              3 |
+| 2     | 50 iterations/s | 20s ramp + 140s |                              5 |
+
+KEDA scales at 10 requests per second per replica, and about 90% of the workload goes to the API.
+The replicas follow the load with a delay of about 1-2 minutes, and they go back to 2 about 5 minutes after the test.
+Watch them during the test:
+
+```bash
+kubectl -n ns-catatonics-prod get hpa keda-hpa-reddit-api -w
+```
 
 ## Safety restrictions
 
@@ -164,7 +186,7 @@ These short tests do not establish seven-day SLO compliance.
   autoscaling demonstrations and deployments under load.
 
 The stepped script is restricted to staging, while the
-steady deployment script is restricted to production.
+steady deployment script and the autoscaling script are restricted to production.
 
 ## Results
 
