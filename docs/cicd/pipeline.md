@@ -9,6 +9,7 @@
 [Reddit-api pipeline](#reddit-api-pipeline)<br>
 [Frontend pipeline](#frontend-pipeline)<br>
 [Container Image Building and Registry](#container-image-building-and-registry)<br>
+[Security scanning](#security-scanning)<br>
 See also: [Deployment](deployment.md)
 
 ## Pipeline structure
@@ -22,13 +23,15 @@ Root pipeline (merge requests and pushes to main)
 │   ├── checkstyle
 │   ├── assemble
 │   ├── test
-│   └── build-image     (main only)
+│   ├── build-image     (main only)
+│   └── scan-image      (main only, does not block)
 │
 ├── changed reddit-app? ──────────> frontend child pipeline
 │   ├── lint
 │   ├── build
 │   ├── test
-│   └── build-image     (main only)
+│   ├── build-image     (main only)
+│   └── scan-image      (main only, does not block)
 │
 ├── reddit-api-coverage ──────────> backend test coverage (main only)
 │
@@ -50,6 +53,7 @@ The configurations are in the `.gitlab-ci.yml` files:
 | reddit-api          | /backend/reddit-api/.gitlab-ci.yml                                                              |
 | reddit app          | /frontend/reddit-app/.gitlab-ci.yml                                                             |
 | shared image build  | /.gitlab/ci/build-image.yml (included by the above)                                             |
+| shared image scan   | /.gitlab/ci/scan-image.yml (included by the above)                                              |
 | deploy (Helm chart) | [catdevops26-helm](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26-helm) repository |
 | secrets scan rules  | /.gitleaks.toml                                                                                 |
 
@@ -65,6 +69,7 @@ The configurations are in the `.gitlab-ci.yml` files:
 | build               | frontend             | builds the Angular app                                                                 | reddit-app changed        |
 | test                | frontend             | runs the frontend tests                                                                | reddit-app changed        |
 | build-image         | reddit-api, frontend | builds the container image with Buildah and pushes it to the GitLab Container Registry | `main`                    |
+| scan-image          | reddit-api, frontend | scans the pushed image with Trivy and creates an SBOM (does not block the deploy)      | `main`                    |
 | reddit-api-coverage | root                 | runs the backend tests once more to report the coverage number                         | `main`                    |
 | resolve-tags        | root                 | finds the newest image tags in the registry                                            | `main`                    |
 | deploy:staging      | root                 | starts the `catdevops26-helm` pipeline with the tags and waits for the deploy          | `main`                    |
@@ -83,9 +88,9 @@ The repository contains no real secrets, only local development values in `.env.
 - No job prints a value. The kubeconfig is written straight into a file with `chmod 600`.
 - The cluster is reached with the token of the ServiceAccount `cicd-serviceaccount`. Its Role allows only the resources the deploy needs in our namespace.
 
-**How they reach the application.** `scripts/deploy.sh` of `catdevops26-helm` creates the Kubernetes Secret `reddit-secrets` from the CI variables
+**How they reach the application.** `scripts/deploy.sh` of `catdevops26-helm` creates the Kubernetes Secrets `reddit-secrets`, `reddit-db-migrator`, `reddit-db-app` and `keycloak-db` from the CI variables
 (`kubectl create secret --dry-run=client -o yaml | kubectl apply -f -`, so the values are not written to a file).
-The Pods read the values from that Secret as environment variables.
+The Pods read the values from these Secrets as environment variables. What each Secret contains: [kubernetes.md](kubernetes.md#secrets).
 
 **How accidental leaks are caught.** The `secrets-scan` job runs [gitleaks](https://github.com/gitleaks/gitleaks) with the default rules and `--redact`,
 so found values are not printed to the log either.
@@ -139,12 +144,11 @@ The deploy job targets the GitLab `staging` environment of `catdevops26-helm`. H
 
 ### Reddit API pipeline
 
-This pipeline contains four stages
+This pipeline contains five stages
 
 ```text
-checkstyle -> assemble -> test -> build-image
+checkstyle -> assemble -> test -> build-image -> scan
 ```
-
 **Checkstyle**: checks main and test source code with
 
 ```Bash
@@ -167,12 +171,11 @@ checkstyle -> assemble -> test -> build-image
 
 ### Frontend pipeline
 
-This pipeline contains four stages
+This pipeline contains five stages
 
 ```text
-lint -> build -> test -> build-image
+lint -> build -> test -> build-image -> scan
 ```
-
 Before each job it installs the dependencies inside the frontend directory with:
 
 ```Bash
@@ -250,3 +253,31 @@ buildah push "$CI_REGISTRY_IMAGE/$IMAGE_NAME:latest"
 ```
 
 The resulting images are available in the project's GitLab Container Registry. The deploy passes their tags to the Helm chart.
+
+
+## Security scanning
+
+**Tool.** We use [Trivy](https://github.com/aquasecurity/trivy). One tool scans the operating system packages of the image as well as the
+Java and npm dependencies it finds in it, and the same tool creates the SBOM. It is a single container image that needs no server, no account and no Docker daemon,
+so it runs on the Kubernetes runners of the course.
+
+**Integration.** The job `scan-image` is defined once in `.gitlab/ci/scan-image.yml` and used by the pipelines of `reddit-api` and `reddit-app`.
+
+- It runs on `main` in the stage `scan`, after `build-image`, and scans exactly the image that was pushed (`$CI_COMMIT_SHORT_SHA`).
+- The Trivy image is pinned by version and digest, so the scanner itself cannot change unnoticed.
+- The job fails if there is a vulnerability of severity `HIGH` or `CRITICAL` for which a fix exists (`--exit-code 1 --ignore-unfixed`).
+  Vulnerabilities without a fix are not reported, because we could not act on them.
+- `allow_failure: true`: a failed scan is shown as a warning and does not stop the deploy. A newly published CVE in a base image would otherwise
+  block every deploy, including an urgent fix. The trade-off is that somebody has to look at the warning.
+
+**SBOM.** In the same job Trivy writes a software bill of materials in CycloneDX format. It is stored as the job artifact `sbom.cdx.json` of every
+`scan-image` job in GitLab, also when the scan fails (`artifacts: when: always`). No `expire_in` is set, so the default of the GitLab instance applies.
+
+We would use it when a new vulnerability is published: find the commit that is deployed (the image tag), open the SBOM of that commit
+and check whether the affected package and version are in it.
+
+**How we handle findings.**
+
+1. Package of the base image: rebuild with the updated base image (`eclipse-temurin:25-jre`, `nginx:1.30-alpine`).
+2. Own dependency: raise the version in `build.gradle` or `package.json`. For a transitive dependency, override its version.
+3. Not exploitable in our application, or the fix is not possible yet: write down the reason in the table above and check it again with the next scan.

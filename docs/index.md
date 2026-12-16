@@ -16,16 +16,25 @@
 &emsp;&emsp;[realtime](./architecture/realtime.md)<br>
 &emsp;&emsp;[highAvailability](./architecture/high-availability.md)<br>
 &emsp;&emsp;[tracing](./architecture/tracing.md)<br>
-&emsp;&emsp;[importantFunctions](architecture/important-functions.md)
+&emsp;&emsp;[importantFunctions](architecture/important-functions.md)<br>
 &emsp;&emsp;[resilience](./architecture/resilience.md)<br>
+&emsp;&emsp;[healthChecks](./architecture/health-checks.md)<br>
+&emsp;&emsp;[sessions](./architecture/sessions.md)<br>
+
+### monitoring and performance <br>
+
+&emsp;&emsp;[productionDashboard](./monitoring/production-dashboard.md)<br>
+&emsp;&emsp;[metrics](./project/metrics.md)<br>
+&emsp;&emsp;[loadTesting](./performance/load-testing.md)<br>
+
 ### cicd <br>
 
 &emsp;&emsp;[pipeline](./cicd/pipeline.md)<br>
 &emsp;&emsp;[deployment](./cicd/deployment.md)<br>
 &emsp;&emsp;[kubernetes](./cicd/kubernetes.md)<br>
 &emsp;&emsp;[safeDeployments](./cicd/safe-deployments.md)<br>
-&emsp;&emsp;[autoscaling](./cicd/autoscaling.md)
-
+&emsp;&emsp;[autoscaling](./cicd/autoscaling.md)<br>
+&emsp;&emsp;[disruptionBudgets](./cicd/disruption-budgets.md)
 ### development <br>
 
 &emsp;&emsp;[codingGuidelines](development/coding-guidelines.md)<br>

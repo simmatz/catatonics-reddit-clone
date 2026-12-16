@@ -12,15 +12,15 @@ The entire application is operated within an isolated Kubernetes namespace. The 
 
 ### Overview of Kubernetes Resources
 
-| Component            | Type                                                 | Role / Description                                                                                        | Replicas    |
-|:---------------------|:-----------------------------------------------------|:----------------------------------------------------------------------------------------------------------|:------------|
-| `reddit`             | Ingress                                              | Entry point for HTTPS traffic: the central Traefik of the cluster routes by path, cert-manager issues TLS | -           |
-| `reddit-app`         | Deployment + Service                                 | Angular application served by nginx.                                                                      | 2           |
-| `reddit-api`         | Deployment + Service                                 | Spring Boot backend API for posts, votes, media uploads, and real-time updates via WebSockets.            | 2           |
-| `reddit-keycloak`    | Deployment + Service                                 | Identity and Access Management / OIDC provider for user authentication and token issuance.                | 2           |
-| `cluster-postgresql` | CloudNativePG `Cluster`, Services `-rw`, `-ro`, `-r` | PostgreSQL with the databases `reddit` and `keycloak`: a primary and a synchronous standby.               | 2 instances |
-| `rabbitmq`           | Deployment + Service                                 | STOMP message broker that delivers the live updates of all `reddit-api` replicas.                         | 1           |
-| `silo`               | StatefulSet + Service                                | MinIO S3-compatible object storage for uploaded post images.                                              | 1           |
+| Component            | Type                                                 | Role / Description                                                                                        | Replicas      |
+|:---------------------|:-----------------------------------------------------|:----------------------------------------------------------------------------------------------------------|:--------------|
+| `reddit`             | Ingress                                              | Entry point for HTTPS traffic: the central Traefik of the cluster routes by path, cert-manager issues TLS | -             |
+| `reddit-app`         | Deployment + Service                                 | Angular application served by nginx.                                                                      | 2             |
+| `reddit-api`         | Deployment + Service                                 | Spring Boot backend API for posts, votes, media uploads, and real-time updates via WebSockets.            | 2 (prod: 2-5) |
+| `reddit-keycloak`    | Deployment + Service                                 | Identity and Access Management / OIDC provider for user authentication and token issuance.                | 2             |
+| `cluster-postgresql` | CloudNativePG `Cluster`, Services `-rw`, `-ro`, `-r` | PostgreSQL with the databases `reddit` and `keycloak`: a primary and a synchronous standby.               | 2 instances   |
+| `rabbitmq`           | Deployment + Service                                 | STOMP message broker that delivers the live updates of all `reddit-api` replicas.                         | 1             |
+| `silo`               | StatefulSet + Service                                | MinIO S3-compatible object storage for uploaded post images.                                              | 1             |
 
 ### Configuration & Persistence
 
@@ -68,10 +68,14 @@ flowchart TD
     Api -.->|"JWKS (token validation)"| Kc
 ```
 
-The application runs in the course Kubernetes cluster in the namespace `ns-catatonics-staging`,
-at https://catatonics.kubernetes.devops.cs.ut.ee.
+The application runs twice in the course Kubernetes cluster, with the same chart:
 
-Deployment is automatic: every change merged into `main` is deployed with the Helm chart of [catdevops26-helm](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26-helm) ([deployment.md](deployment.md)).
+- staging: namespace `ns-catatonics-staging`, https://catatonics.kubernetes.devops.cs.ut.ee
+- production: namespace `ns-catatonics-prod`, https://catatonics-prod.kubernetes.devops.cs.ut.ee
+
+The examples on this page use staging. In production `reddit-api` also scales automatically, see [autoscaling.md](autoscaling.md).
+
+Deployment to staging is automatic, production is a manual job: every change merged into `main` is deployed with the Helm chart of [catdevops26-helm](https://gitlab.cs.ut.ee/devops/teams/catatonics/catdevops26-helm) ([deployment.md](deployment.md)).
 The manifests are templates in that repository. This page describes what runs in the cluster.
 
 ## What runs in the cluster
