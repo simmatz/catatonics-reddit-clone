@@ -40,12 +40,6 @@ so a slow dependency makes requests fail fast instead of holding threads and con
   that the failed attempt may have used up. The timeouts apply, and the user can repeat the upload (the storage key is new for every upload).
 - Every attempt is its own span (`S3 GetObject`, ...), so a retry is visible in a trace.
 
-### Keycloak keys
-
-Spring Security downloads the keys of Keycloak to check the signature of each JWT and caches them. Its default HTTP client waits 30 s,
-so `SecurityConfig` builds the decoder with 2 s timeouts. The keys are fetched when the first token is checked, not at startup,
-so a Keycloak outage does not stop `reddit-api` from starting.
-
 ### What the user sees
 
 A call that hits its timeout ends as a failed request (HTTP 500 from the generic handler). It counts against the availability SLO
