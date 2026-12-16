@@ -1,6 +1,6 @@
 include:
   - local: .gitlab/ci/build-image.yml
-
+  - local: .gitlab/ci/scan-image.yml
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
@@ -10,6 +10,7 @@ stages:
   - assemble
   - test
   - build-image
+  - scan
 
 variables:
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
@@ -85,3 +86,8 @@ build-image:
     IMAGE_NAME: reddit-api
     CONTEXT: backend/reddit-api
     BUILD_ARGS: "--build-arg COMMIT_HASH=$CI_COMMIT_SHORT_SHA"
+
+scan-image:
+  extends: .scan-image
+  variables:
+    IMAGE_NAME: reddit-api

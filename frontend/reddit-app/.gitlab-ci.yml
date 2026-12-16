@@ -1,6 +1,6 @@
 include:
   - local: .gitlab/ci/build-image.yml
-
+  - local: .gitlab/ci/scan-image.yml
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
@@ -10,6 +10,7 @@ stages:
   - build
   - test
   - build-image
+  - scan
 
 variables:
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm-cache"
@@ -49,3 +50,9 @@ build-image:
   variables:
     IMAGE_NAME: reddit-app
     CONTEXT: frontend/reddit-app
+
+scan-image:
+  extends: .scan-image
+  variables:
+    IMAGE_NAME: reddit-app
+

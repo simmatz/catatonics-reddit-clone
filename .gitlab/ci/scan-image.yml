@@ -1,0 +1,21 @@
+.scan-image:
+  stage: scan
+  image:
+    name: aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c
+    entrypoint: [""]
+  rules:
+    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+  allow_failure: true
+  variables:
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    TRIVY_CACHE_DIR: .trivycache/
+  cache:
+    paths: [.trivycache/]
+  script:
+    - trivy image --format cyclonedx --output sbom.cdx.json "$CI_REGISTRY_IMAGE/$IMAGE_NAME:$CI_COMMIT_SHORT_SHA"
+    - trivy image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL "$CI_REGISTRY_IMAGE/$IMAGE_NAME:$CI_COMMIT_SHORT_SHA"
+  artifacts:
+    when: always
+    paths:
+      - sbom.cdx.json
