@@ -17,7 +17,7 @@
 &emsp;&emsp;[highAvailability](./architecture/high-availability.md)<br>
 &emsp;&emsp;[tracing](./architecture/tracing.md)<br>
 &emsp;&emsp;[importantFunctions](architecture/important-functions.md)
-
+&emsp;&emsp;[resilience](./architecture/resilience.md)<br>
 ### cicd <br>
 
 &emsp;&emsp;[pipeline](./cicd/pipeline.md)<br>
