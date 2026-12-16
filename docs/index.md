@@ -23,7 +23,8 @@
 &emsp;&emsp;[pipeline](./cicd/pipeline.md)<br>
 &emsp;&emsp;[deployment](./cicd/deployment.md)<br>
 &emsp;&emsp;[kubernetes](./cicd/kubernetes.md)<br>
-&emsp;&emsp;[safeDeployments](./cicd/safe-deployments.md)
+&emsp;&emsp;[safeDeployments](./cicd/safe-deployments.md)<br>
+&emsp;&emsp;[autoscaling](./cicd/autoscaling.md)
 
 ### development <br>
 
