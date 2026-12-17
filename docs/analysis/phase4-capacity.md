@@ -89,7 +89,7 @@ Higher loads were not tested because the course rules restrict load testing to a
 
 ## Bottleneck investigation
 
-**Status: Partially tested – trace-based confirmation pending**
+**Status: Tested – endpoint analysis and subsequent trace-based investigation**
 
 The raw k6 metrics were grouped by endpoint to identify potential sources of latency.
 
@@ -132,26 +132,178 @@ Possible contributing factors include:
 
 Because feed and vote count requests also experienced delays during the same second, the image storage dependency cannot be confirmed as the sole cause.
 
-### Trace-based verification
+### Trace-based investigation
 
-**Pending:** Capture and compare normal and slow request traces after distributed tracing is available. Identify which span contributes most to the increased latency and determine whether the delay originates from the backend, database, object storage or another component.
+Distributed tracing was subsequently deployed to both staging and production and tested on 15 December 2026.
+
+The backend exports OpenTelemetry traces to VictoriaTraces, providing visibility into HTTP requests, database queries, Silo operations and custom application spans.
+
+The following traces were inspected during tracing validation:
+
+| Request | Observed spans | Trace ID |
+|---|---|---|
+| `GET /api/v1/posts` | Four SELECT spans for posts, votes, post images and subreddits | `815f2125a6c39e864c6ad265a29e96f9` |
+| `GET /api/v1/posts/{postId}/image` | SELECT spans and S3 GetObject | `2fec39e09470f926a57658fe8d543f67` |
+| `POST /api/v1/posts/{postId}/vote/up` | Custom cast-vote span with database operations | `4584a8a09fff04e60cc36e585b2e463b` |
+
+The image request trace confirms that the image retrieval path includes both database operations and an external Silo request.
+
+However, the S3 GetObject span ends when the response headers arrive. It does not include the complete image transfer to the client. Therefore, a short S3 span does not necessarily indicate that the entire image retrieval operation was fast.
+
+### Slow request investigation
+
+During subsequent tracing tests, a `GET /api/v1/posts` request following a backend pod startup took approximately 1.3 seconds.
+
+The recorded SQL spans accounted for less than 40 ms of the total request duration, representing less than approximately 3.1% of the observed latency.
+
+Most of the request duration was therefore outside the recorded database spans. This indicates that database query execution was not the dominant measured contributor to latency in this particular request.
+
+Potential explanations include JVM warm-up, application initialization, Hibernate processing and other application operations that are not individually instrumented.
+
+This observation is also consistent with the increased CPU saturation of newly created backend pods during the production autoscaling test.
+
+The evidence suggests that application warm-up and uninstrumented backend processing are relevant performance risks during scaling and deployment. However, the precise operation responsible for the uninstrumented delay has not been confirmed.
+
+Distributed tracing was not available during the original stepped load test on 12 December. Consequently, the exact cause of the six slow requests from that test cannot be retrospectively confirmed.
+
+Further tracing evidence is available in [Distributed tracing](../architecture/tracing.md).
 
 ## Production spike and autoscaling
 
-**Status: Pending**
+**Status: Tested – autoscaling demonstrated, dropped-iteration threshold not achieved**
 
-A production spike test will be performed after autoscaling has been configured and deployed.
+Production autoscaling was configured using KEDA, which manages a Kubernetes HorizontalPodAutoscaler for the `reddit-api` deployment.
 
-The test will follow the course load testing restrictions and measure:
+The autoscaler uses the incoming HTTP request rate measured by Traefik rather than CPU utilisation.
 
-- Initial and maximum replica counts.
-- Scaling trigger and observed metric.
-- Time from increased load to new replicas becoming Ready.
-- Failed requests and requests exceeding 500 ms.
-- Availability and latency error budget consumption.
-- Scaling behaviour after the load decreases.
+### Autoscaling configuration
 
-No production spike results are available yet.
+| Parameter | Value |
+|---|---|
+| Environment | Production |
+| Scaled deployment | `reddit-api` |
+| Autoscaler | KEDA with HPA |
+| HPA name | `keda-hpa-reddit-api` |
+| Minimum replicas | 2 |
+| Maximum replicas | 5 |
+| Scaling target | 10 backend RPS per replica |
+| Metric evaluation window | 1 minute |
+| KEDA polling interval | 30 seconds |
+| Downscale stabilization window | 5 minutes |
+
+The expected replica count is calculated by dividing the observed backend request rate by the configured target of 10 RPS per replica, rounding up and applying the configured minimum and maximum replica counts.
+
+The threshold was intentionally selected to demonstrate autoscaling within the course load testing restrictions. It does not represent the measured maximum capacity of an individual backend replica.
+
+### Production autoscaling test
+
+The production autoscaling test was conducted on 16 December 2026 using `loadtest/autoscaling.js`.
+
+The test used the shared read-only workload and remained within the course restrictions.
+
+| Stage | Target rate | Duration | Expected backend replicas |
+|---|---:|---:|---:|
+| 1 | 25 RPS | 20s ramp + 100s hold | 3 |
+| 2 | 50 RPS | 20s ramp + 140s hold | 5 |
+
+The total planned load duration was 4 minutes and 40 seconds, with a maximum of 50 virtual users.
+
+Approximately 90% of the workload requests were directed to the backend.
+
+### Observed scaling behaviour
+
+All times are in EET (UTC+2).
+
+| Time | Observation |
+|---|---|
+| 15:08:05 | Test started, ramping towards 25 RPS |
+| 15:09:12 | HPA increased desired replicas to 3 |
+| 15:10:07 | Third backend replica became Ready |
+| 15:10:10 | HPA increased desired replicas to 4 |
+| 15:11:13 | Fourth backend replica became Ready |
+| 15:11:25 | HPA increased desired replicas to 5 |
+| Approximately 15:12:30 | Fifth backend replica became Ready |
+| 15:12:46 | Test ended |
+| 15:15:11 | Chaos Mesh killed one backend pod, which was subsequently replaced |
+| 15:16:56 | HPA reduced desired replicas to 4 |
+| 15:17:11 | HPA reduced desired replicas to 3 |
+| 15:17:41 | HPA reduced desired replicas to 2 |
+
+The observed scaling sequence was:
+
+`2 → 3 → 4 → 5 → 4 → 3 → 2`
+
+The first scaling decision occurred 67 seconds after the test started. The third replica became Ready 55 seconds after the scaling decision, approximately two minutes after the beginning of the test.
+
+The fourth replica required approximately 63 seconds to become Ready, while the fifth required approximately 65 seconds.
+
+The deployment returned to its minimum replica count approximately five minutes after the test ended.
+
+The Chaos Mesh disruption occurred after the load test and is not included in the test performance results.
+
+### Performance results
+
+| Metric | Result |
+|---|---:|
+| Total HTTP requests | 10,519 |
+| Failed HTTP requests | 0 |
+| Median latency | 38.6 ms |
+| p95 latency | 97.5 ms |
+| Maximum latency | 4.25 s |
+| Dropped iterations | 30 |
+| Dropped iteration proportion | Approximately 0.3% |
+| Maximum observed backend replicas | 5 |
+| Error and latency thresholds | Passed |
+| Dropped-iteration threshold | Failed |
+
+The autoscaler successfully increased the backend replica count from two to five and subsequently returned it to two.
+
+Although no executed HTTP requests failed, 30 scheduled iterations were not started. Therefore, the test did not satisfy all configured k6 thresholds.
+
+### SLO impact
+
+The observed HTTP request failure rate was 0%, and the p95 request latency of 97.5 ms remained substantially below the 500 ms latency objective.
+
+The server error, failed request, slow request and p95 latency thresholds passed during the test.
+
+However, the maximum observed request latency reached 4.25 seconds, demonstrating that individual requests experienced substantial delays despite the acceptable aggregate latency results.
+
+The 30 dropped iterations indicate that some scheduled workload could not be generated on time. These iterations are not failed HTTP requests and are not directly included in the request-based availability SLI.
+
+The exact seven-day availability and latency error budget consumption attributable to this test was not measured. The short-term k6 results do not independently establish compliance with the rolling seven-day SLOs.
+
+### Scaling-related performance observations
+
+Newly created backend pods reached approximately 83–95% of their configured CPU limits during the autoscaling test.
+
+The distributed tracing investigation also identified a slow request immediately following a pod startup, with most of its latency outside the recorded SQL spans.
+
+Together, these observations suggest that JVM warm-up and application startup overhead may contribute to temporary latency increases when new replicas begin receiving traffic.
+
+The autoscaling documentation identifies cold replicas as a potential contributor to the dropped iterations. However, this explanation has not been conclusively established.
+
+Potential improvements include:
+
+- Warming up the application before marking new replicas as Ready.
+- Reducing the scaling threshold to allow earlier replica creation.
+- Investigating additional instrumentation for application processing outside the existing spans.
+
+These improvements have not been tested.
+
+### Autoscaling visibility
+
+The production Grafana dashboard provides two visualisations for monitoring scaling behaviour:
+
+- **Backend Scaling:** desired, current and ready backend replica counts.
+- **Autoscaler input (KEDA):** observed backend request rate and the dynamic scaling threshold based on the number of ready replicas.
+
+These panels allow scaling decisions, pod startup delays and subsequent recovery to be observed alongside application latency, HTTP errors and resource saturation.
+
+![Autoscaler input during the production test](../performance/evidence/autoscaling-keda-input.jpg)
+
+![Backend replica scaling during the production test](../performance/evidence/autoscaling-backend-scaling.jpg)
+
+Detailed configuration, test observations and supporting evidence are available in [Automatic scaling](../cicd/autoscaling.md).
 
 ## Deployment under load
 
@@ -229,7 +381,7 @@ Detailed results and supporting evidence are available in [Load testing](../perf
 
 **Status: Predicted**
 
-The highest tested workload was 50 RPS with two backend and two frontend replicas.
+The highest tested fixed-replica workload was 50 RPS with two backend and two frontend replicas.
 
 To estimate capacity at twice the tested load, a conservative linear scaling approach can be used:
 
@@ -252,6 +404,12 @@ The actual limiting component cannot be confirmed without further testing and tr
 
 A 100 RPS workload has not been tested because it exceeds the course load testing limit.
 
+The production autoscaling test demonstrated that five backend replicas can be created successfully. However, this does not establish that the system can sustain a 100 RPS workload.
+
+With the current autoscaling target of 10 backend RPS per replica, a hypothetical workload of 100 total RPS would generate approximately 90 backend RPS. The unconstrained scaling recommendation would therefore be nine replicas, but the configured maximum would restrict the deployment to five.
+
+The current autoscaling threshold is intended to demonstrate scaling behaviour within the permitted test range rather than to represent the measured capacity of a replica.
+
 ### Updated production resource configuration
 
 **Status: Verified configuration, predicted capacity**
@@ -271,9 +429,9 @@ This is an updated theoretical CPU saturation estimate based on measurements fro
 
 ### Namespace resource quota
 
-**Status: Verified quota usage, predicted scaling capacity**
+**Status: Verified quota usage and autoscaling behaviour, predicted additional scaling capacity**
 
-The production namespace resource quota was inspected after the deployment and recovery.
+The production namespace resource quota was inspected after the deployment and recovery and verified again on 17 December 2026.
 
 | Resource | Current usage | Hard limit | Remaining quota |
 |---|---:|---:|---:|
@@ -298,7 +456,7 @@ Assuming that all other components retain their existing resource allocations, t
 
 The conservative estimate of four backend replicas for a hypothetical 100 RPS workload fits within the current namespace quota.
 
-A maximum autoscaling configuration of five backend replicas would also fit within the quota.
+The production autoscaling test on 16 December demonstrated that the configured maximum of five backend replicas could be reached successfully.
 
 With five backend replicas running, one additional backend surge replica could theoretically be created during a rolling update. However, this would leave only 100m of CPU limit quota and 128 MiB of memory limit quota available.
 
@@ -308,7 +466,7 @@ The production deployment already demonstrated this type of temporary quota rest
 
 The quota calculation establishes resource allocation feasibility only. It does not guarantee sufficient physical node capacity, successful scheduling or application throughput.
 
-The estimated replica requirements and scaling behaviour must be validated through autoscaling measurements.
+Scaling to five replicas has been demonstrated, but the feasibility of an additional surge replica while running at maximum autoscaling capacity remains a theoretical estimate.
 
 ## Supporting evidence
 
@@ -324,6 +482,15 @@ The estimated replica requirements and scaling behaviour must be validated throu
 - [Production Grafana dashboard 2](../performance/evidence/production-dashboard-2.png)
 - [Production Grafana dashboard 3](../performance/evidence/production-dashboard-3.png)
 - [Pod spreading and disruption budgets](../cicd/disruption-budgets.md)
+- [Automatic scaling configuration and results](../cicd/autoscaling.md)
+- [Autoscaler input](../performance/evidence/autoscaling-keda-input.jpg)
+- [Backend scaling](../performance/evidence/autoscaling-backend-scaling.jpg)
+- [Distributed tracing](../architecture/tracing.md)
+- [Staging feed request trace](../performance/evidence/tracing-staging-get-posts.png)
+- [Staging image request trace](../performance/evidence/tracing-staging-image.png)
+- [Staging vote request trace](../performance/evidence/tracing-staging-vote.png)
+- [Production dashboard documentation](../monitoring/production-dashboard.md)
+- [SLO analysis](phase4-slo.md)
 
 ## Limitations
 
@@ -337,4 +504,8 @@ The estimated replica requirements and scaling behaviour must be validated throu
 - The production deployment-under-load test did not cover the complete rollout and did not achieve the zero-failure objective.
 - The updated backend resource configuration has not been validated through a new stepped capacity test.
 - Namespace quota calculations do not establish actual node capacity or application throughput.
-- Production autoscaling measurements and trace-based bottleneck confirmation remain pending.
+- Distributed tracing was unavailable during the original stepped load test, preventing retrospective confirmation of the original latency spike.
+- Some backend processing remains uninstrumented, and Silo spans do not include the complete image transfer duration.
+- The production autoscaling test did not meet the zero-dropped-iteration threshold.
+- The precise cause of dropped iterations during autoscaling has not been established.
+- The autoscaling test demonstrated short-term performance but did not quantify its exact impact on the rolling seven-day error budgets.
