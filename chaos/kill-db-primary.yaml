@@ -1,0 +1,21 @@
+# Chaos experiment: kill the PostgreSQL primary under load (production)
+# Plan: docs/analysis/phase4-chaos.md, section "Own experiment"
+# Start:  kubectl apply -f chaos/kill-db-primary.yaml
+# Stop:   kubectl delete -f chaos/kill-db-primary.yaml
+# Pause:  kubectl annotate podchaos kill-db-primary -n ns-catatonics-prod experiment.chaos-mesh.org/pause=true
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: kill-db-primary
+  namespace: ns-catatonics-prod
+spec:
+  action: pod-kill
+  mode: one
+  gracePeriod: 0
+  duration: "30s"
+  selector:
+    namespaces:
+      - ns-catatonics-prod
+    labelSelectors:
+      cnpg.io/cluster: cluster-postgresql
+      cnpg.io/instanceRole: primary
